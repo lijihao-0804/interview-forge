@@ -60,9 +60,10 @@ _DENIED_SUFFIXES = (
 
 
 def uses_navigation_only(path: str) -> bool:
-    """Keep floating controls off standalone code readers and Hot 100 animations."""
+    """Keep floating controls off standalone readers, reports and animations."""
     return path.casefold() in {
         CODE_FOCUS_PATH, CODE_FOCUS_LIVE_PATH, CODE_FOCUS_EDITOR_PATH,
+        "/pages/annual-report.html",
     } or path.startswith("/books/hot100/05-可视化/")
 
 

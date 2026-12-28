@@ -1,515 +1,60 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>年度学习卷宗 · InterviewForge</title>
-<link rel="stylesheet" href="../assets/annual-report.css?v=20261118-study">
-<script src="../assets/guest-auth.js?v=2"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#081537">
+<title>年度学习报告 · InterviewForge</title>
 <link rel="icon" href="../assets/icons/icon-192.png" type="image/png">
+<link rel="preload" as="image" href="../assets/annual-hero.webp" media="(orientation:landscape)">
+<link rel="preload" as="image" href="../assets/annual-phone.webp" media="(orientation:portrait)">
+<link rel="stylesheet" href="../assets/annual-report.css?v=20261228-1">
+<script defer src="../assets/guest-auth.js?v=3"></script>
+<script defer src="../assets/annual-common.js?v=20261228-1"></script>
+<script defer src="../assets/annual-sky.js?v=20261228-1"></script>
+<script defer src="../assets/annual-report.js?v=20261228-1"></script>
 </head>
-<body>
-<main id="app" class="report-state"><p role="status">正在整理这一年的记录…</p></main>
-
-<script>
-(function () {
-  "use strict";
-
-  var CN_NUM = ["", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖", "拾"];
-  var app = document.getElementById("app");
-  var numberFormat = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
-
-  function fmt(value) {
-    return numberFormat.format(Number(value) || 0);
-  }
-
-  function esc(text) {
-    return String(text == null ? "" : text).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-    });
-  }
-
-  function fmtDate(iso) {
-    if (!iso) return "";
-    var m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})[T ]?(\d{2}:\d{2})?/);
-    if (!m) return String(iso);
-    var out = Number(m[2]) + "月" + Number(m[3]) + "日";
-    return m[4] ? out + " " + m[4] : out;
-  }
-
-  function chapter(no, title, lede, body) {
-    return '<section class="chapter report-page" id="chapter-' + no + '" aria-labelledby="title-' + no + '">' +
-      '<div class="chapter-inner"><header class="chapter-head">' +
-        '<span class="chapter-no" aria-hidden="true"></span>' +
-        '<h2 class="chapter-title" id="title-' + no + '">' + esc(title) + '</h2>' +
-        (lede ? '<p class="chapter-lede">' + lede + '</p>' : '') +
-        '</header><div class="chapter-body">' + body + '</div></div></section>';
-  }
-
-  function figures(list) {
-    var animated = !reduceMotion();
-    var needsRows = list.some(function (f) { return fmt(f.value).length > 8; });
-    return '<dl class="figures' + (needsRows ? ' figures-long' : '') + '">' + list.map(function (f) {
-      var value = fmt(f.value);
-      return '<div class="metric" style="--digits:' + value.length +
-        '"><dt>' + esc(f.label) + '</dt><dd class="figure-value">' +
-        '<span class="figure-number" aria-hidden="true" data-value="' + Number(f.value) + '">' +
-        (animated ? '0' : value) + '</span><span class="figure-exact">' + value + '</span>' +
-        (f.unit ? '<small>' + esc(f.unit) + '</small>' : '') +
-        '</dd></div>';
-    }).join("") + "</dl>";
-  }
-
-  // 一句话总结：用真实数据拼，避免空泛
-  function claim(d) {
-    var parts = [];
-    if (d.active_days > 0) parts.push("你在 <b>" + fmt(d.active_days) + "</b> 天里回到这里");
-    if (d.total_contents > 0) parts.push("读过 <b>" + fmt(d.total_contents) + "</b> 章内容");
-    if (d.total_problems > 0) parts.push("练过 <b>" + fmt(d.total_problems) + "</b> 道题");
-    if (!parts.length) return "今年还没有学习记录。你可以从书架选一章开始。";
-    return parts.join("，") + "。";
-  }
-
-  function renderMonths(d) {
-    var months = Array(12).fill(0);
-    var cal = d.daily_calendar || {};
-    Object.keys(cal).forEach(function (day) {
-      var month = Number(day.slice(5, 7)) - 1;
-      if (day.slice(0, 4) === String(d.year) && month >= 0 && month < 12 && cal[day] > 0) months[month]++;
-    });
-    var peak = Math.max.apply(null, months);
-    if (!peak) return '<div class="month-empty"><h2>每月学习天数</h2><p>完成第一次学习后，可以在这里看到活跃月份。</p></div>';
-    return '<figure class="month-chart"><figcaption>每月学习天数</figcaption>' +
-      '<ol class="month-columns">' + months.map(function (days, index) {
-        return '<li' + (days === peak ? ' class="peak-month"' : '') +
-          '><span class="sr-only">' + (index + 1) + ' 月，学习 ' + days + ' 天</span>' +
-          '<div class="month-column" aria-hidden="true"><div class="month-bar" style="height:' +
-          (days / 31 * 100) + '%"><b>' + days + '</b></div></div>' +
-          '<span class="month-label" aria-hidden="true">' + (index + 1) + '</span></li>';
-      }).join("") + '</ol><div class="month-axis" aria-hidden="true">月份</div></figure>';
-  }
-
-  function renderCover(d) {
-    var stats = [
-      ["累计学习", d.total_hours, "小时"], ["最长连续", d.longest_streak, "天"],
-      ["题目提交", d.total_submissions, "次"], ["复习", d.total_reviews, "次"]
-    ];
-    return '<header class="cover report-page" id="cover"><div class="cover-sheet">' +
-      '<div class="cover-intro"><p class="cover-year">' + esc(d.year) + '</p>' +
-      '<h1>年度学习卷宗</h1><p class="cover-claim">' + claim(d) + '</p>' +
-      '<a class="start-reading" href="#chapter-1">开始阅读<span aria-hidden="true">↓</span></a></div>' +
-      renderMonths(d) +
-      '<dl class="cover-meta">' + stats.map(function (s) {
-        return '<div><dt>' + s[0] + '</dt><dd><b>' + fmt(s[1]) + '</b><small>' + s[2] + '</small></dd></div>';
-      }).join("") + '</dl></div></header>';
-  }
-
-  function renderCalendar(d) {
-    var cal = d.daily_calendar || {};
-    var days = Object.keys(cal);
-    if (!days.length) return "";
-    var year = Number(d.year);
-    var dayMs = 86400000;
-    var start = Date.UTC(year, 0, 1);
-    var first = start - new Date(start).getUTCDay() * dayMs;
-    var weeks = Math.ceil((1 + (Date.UTC(year, 11, 31) - first) / dayMs) / 7);
-    var max = Math.max.apply(null, days.map(function (k) { return cal[k]; }).concat([1]));
-    var cells = [];
-    var monthMarks = [];
-    for (var w = 0; w < weeks; w++) {
-      for (var day = 0; day < 7; day++) {
-        var dt = new Date(first + (w * 7 + day) * dayMs);
-        if (dt.getUTCFullYear() !== year) {
-          cells.push('<i class="off-year"></i>');
-          continue;
-        }
-        if (dt.getUTCDate() === 1) {
-          monthMarks.push('<span style="grid-column:' + (w + 1) + '">' + (dt.getUTCMonth() + 1) + '月</span>');
-        }
-        var key = dt.toISOString().slice(0, 10);
-        var v = Number(cal[key]) || 0;
-        var level = v === 0 ? 0 : Math.min(4, Math.ceil((v / max) * 4));
-        cells.push('<i data-level="' + level + '" style="--w:' + w +
-          '" title="' + key + '，' + (v ? fmt(v) + ' 类学习记录' : '无学习记录') + '"></i>');
-      }
-    }
-
-    var weekdays = ["", "一", "", "三", "", "五", ""].map(function (label) {
-      return "<span>" + label + "</span>";
-    }).join("");
-
-    return chapter(2, "出勤", "每列是一周。颜色越深，当天留下记录的学习活动种类越多。",
-      '<div class="calendar" style="--weeks:' + weeks + '">' +
-        '<div class="calendar-weekdays" aria-hidden="true">' + weekdays + '</div>' +
-        '<div class="calendar-scroll" tabindex="0" role="region" aria-label="全年学习日历，可左右滚动">' +
-          '<div class="calendar-months" aria-hidden="true">' + monthMarks.join("") + '</div>' +
-          '<div class="calendar-grid" role="img" aria-label="' + esc(year) + ' 年学习热力图">' +
-            cells.join("") +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-      '<p class="calendar-note">' +
-        '<span class="calendar-hint" hidden>左右滑动查看全年</span>' +
-        '<span>有记录 <b>' + fmt(d.active_days) + '</b> 天</span>' +
-        '<span>最长连续 <b>' + fmt(d.longest_streak) + '</b> 天</span>' +
-        '<span class="calendar-legend">少' +
-          '<i data-level="0"></i><i data-level="1"></i><i data-level="2"></i>' +
-          '<i data-level="3"></i><i data-level="4"></i>多</span>' +
-      '</p>');
-  }
-
-  function renderModules(d) {
-    var mods = d.module_distribution || {};
-    var keys = Object.keys(mods);
-    if (!keys.length) return "";
-    keys.sort(function (a, b) { return mods[b] - mods[a]; });
-    var max = Math.max(1, mods[keys[0]]);
-    var rows = keys.slice(0, 8).map(function (k) {
-      var pct = (mods[k] / max) * 100;
-      var name = (d.module_titles && d.module_titles[k]) || k;
-      return '<li class="bar-row">' +
-        '<span class="bar-name">' + esc(name) + '</span>' +
-        '<span class="bar-track"><span class="bar-fill" style="--w:' + pct + '%"></span></span>' +
-        '<span class="bar-count">' + fmt(mods[k]) + ' 次</span>' +
-      '</li>';
-    }).join("");
-    return chapter(3, "方向", "按章节学习记录排序，最多展示八个方向。",
-      '<ol class="bars">' + rows + '</ol>');
-  }
-
-  function renderClock(d) {
-    var hours = d.hour_histogram || {};
-    var keys = Object.keys(hours);
-    if (!keys.length) return "";
-    var max = Math.max.apply(null, keys.map(function (k) { return hours[k]; }));
-    var bars = [];
-    var axis = [];
-    var peakHour = keys.reduce(function (a, b) { return hours[a] >= hours[b] ? a : b; });
-    for (var h = 0; h < 24; h++) {
-      var v = hours[h] || 0;
-      // 平方根缩放：学习时段天然是「少数高峰 + 大量零散」，线性缩放会让低值几乎看不见，
-      // 平方根能让 1 次和 69 次都读得出来（精确次数仍在 tooltip 里）。
-      var height = v ? Math.max(9, Math.round(Math.sqrt(v / max) * 100)) : 2;
-      bars.push('<i style="--h:' + h + ';height:' + height + '%" class="' +
-        (String(h) === String(peakHour) ? "is-peak" : "") +
-        '" title="' + h + ' 点，' + fmt(v) + ' 次"></i>');
-      axis.push("<span>" + h + "</span>");
-    }
-    return chapter(4, "作息", "题目学习记录最集中在 <b>" + esc(peakHour) + " 点</b>。",
-      '<div class="clock" role="img" aria-label="24 小时学习分布，最高为 ' + esc(peakHour) +
-      ' 点的 ' + fmt(hours[peakHour]) + ' 次">' + bars.join("") + '</div>' +
-      '<div class="clock-axis" aria-hidden="true">' + axis.join("") + '</div>');
-  }
-
-  function renderRecords(d) {
-    var s = d.submission_stats || {};
-    var ring = s.ac_rate != null
-      ? '<div class="ring" style="--p:' + Math.min(100, Math.max(0, Number(s.ac_rate))) + '">' +
-          '<div class="ring-text"><b>' + fmt(s.ac_rate) + '%</b><span>通过率</span></div></div>'
-      : "";
-    var facts = '<dl class="ring-facts">' +
-      '<div><dt>提交次数</dt><dd>' + fmt(s.total) + '</dd></div>' +
-      '<div><dt>通过</dt><dd>' + fmt(s.ac) + '</dd></div>' +
-      (s.fastest_ms != null
-        ? '<div><dt>最快用时</dt><dd>' + fmt(s.fastest_ms) + ' ms</dd></div>' : '') +
-      '<div><dt>模拟考试</dt><dd>' + fmt(d.mock_exams) + '</dd></div>' +
-      '</dl>';
-    var langs = (s.languages || []).length
-      ? '<ul class="lang-list" aria-label="各语言提交次数">' + s.languages.map(function (l) {
-          return '<li><span>' + esc(l.name) + '</span><b>' + fmt(l.count) + '</b></li>';
-        }).join("") + '</ul>'
-      : "";
-    return chapter(5, "提交战绩", s.total ? "这一年的提交、通过与模拟考试记录。" : "今年还没有提交记录。",
-      '<div class="ring-row">' + ring + facts + '</div>' + langs);
-  }
-
-  function renderMemory(d) {
-    var m = d.memory_stats || {};
-    var maxS = 15;
-    var pct = m.avg_stability ? Math.min(100, Math.round((m.avg_stability / maxS) * 100)) : 0;
-    var scale = m.avg_stability != null
-      ? '<div class="memory-scale" style="--w:' + pct + '%">' +
-          '<div class="memory-scale-track"><span class="memory-scale-fill"></span></div>' +
-          '<div class="memory-scale-legend">' +
-            '<span>0</span>' +
-            '<span>平均记忆强度 ' + fmt(m.avg_stability) + '</span>' +
-            '<span>' + maxS + '</span>' +
-          '</div>' +
-        '</div>'
-      : "";
-    return chapter(6, "复习记忆", "今年的复习次数，以及积累的复习卡与收藏。",
-      figures([
-        { value: d.total_reviews || 0, label: "复习次数" },
-        { value: m.cards || 0, label: "复习卡" },
-        { value: d.favorites || 0, label: "收藏内容" }
-      ]) + scale);
-  }
-
-  function renderPersona(d) {
-    var tags = d.persona || [];
-    if (!tags.length) return "";
-    return chapter(7, "学习习惯", "这些习惯来自你这一年的学习记录。",
-      '<ul class="persona">' + tags.map(function (t) {
-        return '<li><b>' + esc(t.label) + '</b><span>' + esc(t.detail) + '</span></li>';
-      }).join("") + '</ul>');
-  }
-
-  function renderFirsts(d) {
-    var f = d.firsts || {};
-    var rows = [];
-    if (f.first_ac) rows.push({ date: f.first_ac, what: "第一次在力扣通过", accent: true });
-    if (f.first_view) rows.push({ date: f.first_view, what: "第一次在这里留下学习记录" });
-    if (f.first_favorite) rows.push({ date: f.first_favorite, what: "第一次把内容收进收藏" });
-    if (f.first_review) rows.push({ date: f.first_review, what: "第一次复习" });
-    if (f.first_gym) rows.push({ date: f.first_gym, what: "第一次约到南大体育馆" });
-    if (!rows.length) return "";
-    rows.sort(function (a, b) { return a.date.localeCompare(b.date); });
-    return chapter(8, "第一次", "这一年，各项学习和活动的起点。",
-      '<ul class="timeline">' + rows.map(function (r) {
-        return '<li' + (r.accent ? ' class="is-accent"' : '') + '>' +
-          '<span class="tl-date">' + esc(fmtDate(r.date)) + '</span>' +
-          '<p class="tl-what">' + r.what + '</p>' +
-        '</li>';
-      }).join("") + '</ul>');
-  }
-
-  function renderLatest(d) {
-    var la = d.latest_activity;
-    if (!la) return "";
-    var clock = String(la.clock || "").slice(0, 5);
-    return chapter(9, "最晚的一次", "",
-      '<div class="big-clock"><strong>' + esc(clock) + '</strong></div>' +
-      '<p class="late-note">' + esc(fmtDate(la.date)) +
-        '，你还在看「<b>' + esc(la.title || "某页内容") + '</b>」。</p>');
-  }
-
-  function renderGym(d) {
-    var g = d.gym || {};
-    if (!g.total) return "";
-    var facts = "";
-    if (g.favorite_slot) {
-      facts += '<div><dt>最常去的时段</dt><dd class="accent">' + esc(g.favorite_slot) + '</dd></div>';
-    }
-    if (g.venue) {
-      facts += '<div><dt>常去的场馆</dt><dd>' +
-        (String(g.venue) === "129" ? "一层" : String(g.venue) === "162" ? "负一层" : esc(g.venue)) + '</dd></div>';
-    }
-    if (g.success_rate != null) {
-      facts += '<div><dt>预约成功率</dt><dd>' + fmt(g.success_rate) + '%</dd></div>';
-    }
-    return chapter(10, "体育馆", "今年成功预约南大体育馆的记录。",
-      '<div class="gym-figure" style="--digits:' + fmt(g.total).length + '"><strong>' + fmt(g.total) + '</strong><span>次预约</span></div>' +
-      '<dl class="gym-facts">' + facts + '</dl>');
-  }
-
-  function renderOutro() {
-    return '<section class="outro report-page" id="end" aria-labelledby="end-title"><div class="outro-inner">' +
-      '<h2 id="end-title">把这一年存下来</h2><p>打印这份卷宗，或回到书架继续学习。</p>' +
-      '<div class="outro-actions"><button class="btn btn-primary" type="button" id="printBtn">打印 / 存为 PDF</button>' +
-        '<a class="btn" href="../library/index.html" data-navigation-policy="same-tab">去书架</a>' +
-        '<a class="btn" href="../cockpit.html" data-navigation-policy="same-tab">回中控台</a>' +
-      '</div></div></section>';
-  }
-
-  function reduceMotion() {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  }
-
-  function countUp(el) {
-    var target = Number(el.dataset.value);
-    if (!target || reduceMotion()) {
-      el.textContent = fmt(target);
-      return;
-    }
-    var start = performance.now();
-    var precision = Number.isInteger(target) ? 0 : 1;
-    function tick(now) {
-      var t = Math.min(1, (now - start) / 700);
-      el.textContent = fmt(t === 1 ? target : (target * (1 - Math.pow(1 - t, 3))).toFixed(precision));
-      if (t < 1) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
-  }
-
-  function reveal(page) {
-    if (page.classList.contains("is-in")) return;
-    page.classList.add("is-in");
-    page.querySelectorAll(".figure-number").forEach(countUp);
-  }
-
-  function renderToolbar() {
-    return '<nav class="report-toolbar" aria-label="报告页面导航"><div class="toolbar-inner">' +
-      '<a class="back-link" href="../cockpit.html" data-navigation-policy="same-tab">' +
-      '<span aria-hidden="true">‹</span> 中控台</a><div class="page-controls">' +
-      '<button type="button" class="page-step" id="pagePrev" aria-label="上一章">‹</button>' +
-      '<label class="chapter-picker"><span class="sr-only">章节目录</span><select id="pageSelect"></select></label>' +
-      '<button type="button" class="page-step" id="pageNext" aria-label="下一章">›</button>' +
-      '</div></div></nav>';
-  }
-
-  function initPaging() {
-    var pages = Array.from(app.querySelectorAll(".report-page"));
-    var toolbar = app.querySelector(".report-toolbar");
-    var select = document.getElementById("pageSelect");
-    var prev = document.getElementById("pagePrev");
-    var next = document.getElementById("pageNext");
-    pages.forEach(function (page, index) {
-      var heading = page.querySelector(".chapter-title");
-      if (heading) page.querySelector(".chapter-no").textContent = CN_NUM[index];
-      var label = heading ? heading.textContent : (index === 0 ? "封面" : "卷末");
-      select.add(new Option((index + 1) + " / " + pages.length + "　" + label, index));
-    });
-    var current = -1;
-    var pending = null;
-    var frame = 0;
-    var revealTimer;
-
-    function setCurrent(index) {
-      if (index === current) return;
-      current = index;
-      select.selectedIndex = index;
-      prev.disabled = index === 0;
-      next.disabled = index === pages.length - 1;
-      toolbar.style.setProperty("--progress", ((index + 1) / pages.length * 100) + "%");
-      clearTimeout(revealTimer);
-      if (reduceMotion()) reveal(pages[index]);
-      else revealTimer = setTimeout(function () { reveal(pages[index]); }, 480);
-    }
-
-    // 以阅读位置所在章节为准。高于视口两倍的长章节也能被选中。
-    function sync() {
-      frame = 0;
-      var marker = toolbar.offsetHeight + (window.innerHeight - toolbar.offsetHeight) * 0.36;
-      var index = pages.length - 1;
-      while (index > 0 && pages[index].getBoundingClientRect().top > marker) index--;
-      setCurrent(index);
-      if (current === pending) pending = null;
-    }
-    function scheduleSync() {
-      if (!frame) frame = requestAnimationFrame(sync);
-    }
-    function go(index) {
-      index = Math.max(0, Math.min(pages.length - 1, index));
-      pending = index;
-      pages[index].scrollIntoView({ behavior: reduceMotion() ? "instant" : "smooth", block: "start" });
-      scheduleSync();
-    }
-    function step(delta) { go((pending == null ? current : pending) + delta); }
-    select.addEventListener("change", function () { go(select.selectedIndex); });
-    prev.addEventListener("click", function () { step(-1); });
-    next.addEventListener("click", function () { step(1); });
-    window.addEventListener("scroll", scheduleSync, { passive: true });
-    window.addEventListener("resize", scheduleSync);
-    function cancelTarget() { pending = null; }
-    window.addEventListener("wheel", cancelTarget, { passive: true });
-    window.addEventListener("touchstart", cancelTarget, { passive: true });
-    window.addEventListener("scrollend", cancelTarget);
-
-    window.addEventListener("keydown", function (event) {
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-      var target = event.target;
-      if (target.isContentEditable || target.closest('a, button, select, input, textarea, [tabindex], [role="dialog"]')) return;
-      var key = event.key;
-      if (key === "Home" || key === "End") {
-        event.preventDefault();
-        go(key === "Home" ? 0 : pages.length - 1);
-        return;
-      }
-      var delta = key === "PageDown" || key === "ArrowDown" || (key === " " && !event.shiftKey) ? 1 :
-        key === "PageUp" || key === "ArrowUp" || (key === " " && event.shiftKey) ? -1 : 0;
-      if (!delta) return;
-      // 长章节先让浏览器滚动正文，到达边缘再翻章。
-      var rect = pages[current].getBoundingClientRect();
-      if (pending == null && (delta > 0 ? rect.bottom > window.innerHeight + 2 : rect.top < toolbar.offsetHeight - 2)) return;
-      event.preventDefault();
-      step(delta);
-    });
-    var anchor = pages.find(function (page) { return "#" + page.id === location.hash; });
-    if (anchor) anchor.scrollIntoView({ behavior: "instant", block: "start" });
-    sync();
-  }
-
-  function render(d) {
-    app.className = "report";
-    app.innerHTML = renderToolbar() +
-      renderCover(d) +
-      chapter(1, "学习总览", "从四项记录，看这一年的学习投入。", figures([
-        { value: d.active_days || 0, unit: "天", label: "有学习记录" },
-        { value: d.total_hours || 0, unit: "小时", label: "累计学习" },
-        { value: d.total_problems || 0, unit: "道", label: "练过的题目" },
-        { value: d.total_contents || 0, unit: "章", label: "读过的章节" }
-      ])) +
-      renderCalendar(d) +
-      renderModules(d) +
-      renderClock(d) +
-      renderRecords(d) +
-      renderMemory(d) +
-      renderPersona(d) +
-      renderFirsts(d) +
-      renderLatest(d) +
-      renderGym(d) +
-      renderOutro();
-    initPaging();
-    var calendar = app.querySelector(".calendar-scroll");
-    if (calendar) {
-      function fitCalendar() {
-        var scrollable = calendar.scrollWidth > calendar.clientWidth + 1;
-        app.querySelector(".calendar-hint").hidden = !scrollable;
-        calendar.tabIndex = scrollable ? 0 : -1;
-      }
-      fitCalendar();
-      window.addEventListener("resize", fitCalendar);
-    }
-    document.getElementById("printBtn").addEventListener("click", function () { window.print(); });
-  }
-
-  function showState(title, message, actions) {
-    app.className = "report-state";
-    app.innerHTML = '<div class="state-sheet"><p class="state-name">年度学习卷宗</p>' +
-      '<h1>' + esc(title) + '</h1><p role="status">' + esc(message) + '</p>' +
-      '<div class="outro-actions">' + actions +
-      '<a class="btn" href="../library/index.html" data-navigation-policy="same-tab">去书架</a></div></div>';
-    var retry = document.getElementById("reportRetry");
-    if (retry) retry.addEventListener("click", function () { location.reload(); });
-  }
-
-  function fail(message) {
-    showState("年度数据暂时无法读取", message, '<button class="btn btn-primary" type="button" id="reportRetry">重试</button>');
-  }
-
-  function showGuestState(session) {
-    var page = location.pathname + location.search + location.hash;
-    var login = guestAuth.authHref("/pages/login.html", page);
-    var register = guestAuth.authHref("/pages/register.html", page);
-    var actions = '<a class="btn btn-primary" href="' + esc(login) + '">登录</a>' +
-      '<a class="btn" href="' + esc(register) + '">注册</a>';
-    if (session && session.status === "error") {
-      showState("登录状态暂未确认", "重新检查网络连接后再试一次。", '<button class="btn btn-primary" type="button" id="reportRetry">重试</button>' +
-        '<a class="btn" href="' + esc(login) + '">登录</a>');
-    } else {
-      showState("登录后查看你的年度报告", "登录或注册后会回到本页。你也可以先去书架阅读。", actions);
-    }
-  }
-
-  var guestAuth = window.InterviewForgeGuestAuth;
-  guestAuth.ready().then(function (session) {
-    if (session.status !== "authenticated") { showGuestState(session); return null; }
-    return fetch("/api/report/annual?year=" + new Date().getFullYear(), {
-      cache: "no-store",
-      credentials: "same-origin"
-    }).then(function (res) {
-      if (res.status === 401) { guestAuth.markGuest("unauthorized"); showGuestState({ status: "guest" }); return null; }
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.json();
-    }).then(function (data) {
-      if (!data) return;
-      if (data.error) { fail(data.error); return; }
-      render(data);
-    });
-  }).catch(function (err) {
-    fail("暂时读不到年度数据（" + err.message + "）");
-  });
-})();
-</script>
+<body data-scene="cover">
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="spark" viewBox="0 0 32 32"><path d="M16 0Q17.7 14.2 32 16Q17.7 17.8 16 32Q14.3 17.8 0 16Q14.3 14.2 16 0Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="book" viewBox="0 0 40 40"><path d="M3 14q10 0 17 10 7-10 17-10v17q-10 0-17 5-7-5-17-5Zm17 10v12M8 19q5 1 8 5m8 0q3-4 8-5"/><use href="#spark" x="11" y="0" width="18" height="18"/><use href="#spark" x="26" y="4" width="8" height="8"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="forward" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></symbol>
+  <symbol id="motion" viewBox="0 0 24 24"><path d="M2 12h2m3-5v10m5-14v18m5-14v10m3-5h2" stroke-width="2"/></symbol>
+  <symbol id="still" viewBox="0 0 24 24"><path d="M2 12h2m3-3v6m5-6v6m5-6v6m3-3h2M3 21 21 3"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+  <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="restart" viewBox="0 0 24 24"><path d="M3 4v6h6m-6 0a9 9 0 1 1 1 7"/></symbol>
+</svg>
+<div class="scenery" aria-hidden="true">
+  <div class="art hero"></div><div class="art night"></div><div class="art dawn"></div>
+  <div class="veil"></div><canvas id="sky"></canvas>
+</div>
+<header id="mast">
+  <div class="brand"><svg aria-hidden="true"><use href="#book"/></svg>InterviewForge</div>
+  <div class="utilities">
+    <button id="auto" class="glass" type="button" aria-label="自动播放" aria-pressed="false" hidden><svg aria-hidden="true"><use href="#play"/></svg><span>自动播放</span></button>
+    <button id="motionBtn" class="glass round" type="button" title="关闭动效" aria-label="关闭动效"><svg aria-hidden="true"><use href="#motion"/></svg></button>
+    <a id="quit" class="glass round" href="../cockpit.html" data-navigation-policy="same-tab" aria-label="关闭报告，返回中控台" title="返回中控台"><svg aria-hidden="true"><use href="#close"/></svg></a>
+  </div>
+</header>
+<main id="app" aria-label="年度学习报告" tabindex="-1">
+  <div class="loading" role="status"><svg aria-hidden="true"><use href="#spark"/></svg>正在整理这一年的学习记录…</div>
+</main>
+<footer id="controls" hidden>
+  <label class="picker"><svg aria-hidden="true"><use href="#list"/></svg><span id="chapterName"></span><select id="pageSelect" aria-label="章节目录"></select></label>
+  <div id="trail" aria-label="章节进度"></div>
+  <div class="steps">
+    <span id="pageCount" aria-hidden="true"></span>
+    <button type="button" id="pagePrev" aria-label="上一章" class="glass round"><svg aria-hidden="true"><use href="#back"/></svg></button>
+    <button type="button" id="pageNext" aria-label="下一章" class="glass round"><svg aria-hidden="true"><use href="#forward"/></svg></button>
+  </div>
+</footer>
+<p id="announcement" class="sr" role="status"></p>
+<noscript>请在浏览器中启用 JavaScript 以查看个人年度学习报告。</noscript>
 </body>
 </html>
