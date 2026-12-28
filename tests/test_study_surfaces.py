@@ -132,6 +132,51 @@ def test_favorites_filter_remove_and_sign_out(site):
     pw.expect(page.locator("#countText")).to_have_text("登录后查看")
 
 
+def test_bookmarks_layout_and_reading_state_follow_the_account(site):
+    page, data, calls = site
+    data["/api/library"] = {
+        "resume": {"book_title": "Redis", "book_url": "redis/index.html",
+                   "chapter_title": "缓存机制", "chapter_url": "redis/chapter-04.html"},
+        "modules": {"redis": {"completed": 3, "total": 9}},
+    }
+    data["/api/daily"] = {"summary": {"contents": 1, "modules": {"redis": {"due": 1}}}}
+    data["/api/favorites/toggle"] = {"favorited": True}
+    page.goto(SITE + "/library/index.html")
+    pw.expect(page.locator("[data-resume-chapter]")).to_have_text("缓存机制")
+    pw.expect(page.locator('[data-module-pct="redis"]')).to_have_text("33%")
+    pw.expect(page.locator('[data-module-due="redis"]')).to_be_visible()
+    page.locator("#shelfMore").click()
+    pw.expect(page.locator("#forge-auth-pill")).to_be_visible()
+    page.keyboard.press("Escape")
+    pw.expect(page.locator("#shelfExtras")).to_be_hidden()
+    page.locator("#shelfSearch").fill("redis")
+    button = page.locator('[data-save-book="redis"]')
+    with page.expect_request("**/api/favorites/toggle") as write:
+        button.click()
+    payload = write.value.post_data_json
+    assert payload["target_id"] == "redis:@book"
+    assert payload["target_type"] == "content"
+    assert payload["url"] == "/library/redis/index.html"
+    pw.expect(button).to_have_attribute("aria-pressed", "true")
+    page.locator("#shelfSearch").clear()
+    page.locator("#shelfSaved").click()
+    pw.expect(page.locator("#moduleGrid .module-card:visible")).to_have_count(1)
+    page.locator('[data-view="list"]').first.click()
+    pw.expect(page.locator("#moduleGrid")).to_have_attribute("data-view", "list")
+    page.evaluate("InterviewForgeAuth.markGuest('logout')")
+    pw.expect(page.locator("#shelfResume")).to_be_hidden()
+    pw.expect(button).to_have_attribute("aria-pressed", "false")
+    pw.expect(page.locator("#shelfSaved")).to_have_attribute("aria-pressed", "false")
+    pw.expect(page.locator('[data-module-due="redis"]')).to_be_hidden()
+    assert calls.count(("POST", "/api/favorites/toggle")) == 1
+    data["/api/favorites"]["items"].append(payload)
+    open_page(page, "favorites")
+    page.locator("#typeBook").click()
+    pw.expect(page.locator(".fav-title")).to_have_text(payload["title"])
+    page.locator("#typeContent").click()
+    pw.expect(page.locator(".fav-title")).to_have_text("检索增强")
+
+
 def test_history_retry_expand_and_deep_link(site):
     page, data, calls = site
     history = data["/api/dashboard"]

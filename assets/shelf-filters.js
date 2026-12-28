@@ -6,6 +6,38 @@
   const notes = document.getElementById('privateTeachingShelf');
   const notesTrack = document.getElementById('projectNotesTrack');
   const search = document.getElementById('shelfSearch');
+  const grid = document.getElementById('moduleGrid');
+  const saved = document.getElementById('shelfSaved');
+  const layouts = document.querySelectorAll('.shelf-layout [data-view]');
+  const more = document.getElementById('shelfMore');
+  const extras = document.getElementById('shelfExtras');
+  more.addEventListener('click', () => {
+    more.setAttribute('aria-expanded', String(more.getAttribute('aria-expanded') !== 'true'));
+  });
+  document.addEventListener('click', event => {
+    if (!extras.contains(event.target) && !more.contains(event.target)) more.setAttribute('aria-expanded', 'false');
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && more.getAttribute('aria-expanded') === 'true') {
+      more.setAttribute('aria-expanded', 'false');
+      more.focus();
+      event.stopPropagation();
+    }
+  }, true);
+  let savedOnly = false;
+  function layout(view) {
+    grid.dataset.view = view === 'list' ? 'list' : 'covers';
+    notes.dataset.view = grid.dataset.view;
+    for (const button of layouts) {
+      button.setAttribute('aria-pressed', String(button.dataset.view === grid.dataset.view));
+    }
+  }
+  layout('covers');
+  try { layout(localStorage.getItem('forge.shelf.view')); } catch (_) {}
+  layouts.forEach(button => button.addEventListener('click', () => {
+    layout(button.dataset.view);
+    try { localStorage.setItem('forge.shelf.view', grid.dataset.view); } catch (_) {}
+  }));
   const scopeToggle = document.getElementById('shelfScope');
   const result = document.getElementById('shelfResult');
   const hits = document.getElementById('chapterHits');
@@ -124,14 +156,15 @@
     jump.hidden = true;
     const inNotes = track === notesTrack.dataset.trackFilter;
     const query = search.value.trim().toLowerCase();
-    const selected = [track, category].filter(Boolean).join(' · ');
+    const selected = [savedOnly ? '已收藏' : track, category].filter(Boolean).join(' · ');
     if (!query || !selected) scopeToggle.checked = false;
     document.getElementById('shelfScopeLabel').hidden = !query || !selected;
-    const globalSearch = !!query && !scopeToggle.checked;
+    const globalSearch = !!query && !scopeToggle.checked && !savedOnly;
+    if (savedOnly) document.getElementById('shelfScopeLabel').hidden = true;
     const modules = new Set();
     let books = 0, noteCount = 0;
     for (const card of publicCards) {
-      const inScope = globalSearch || ((!track || card.dataset.track === track) &&
+      const inScope = savedOnly ? card.dataset.saved === 'true' : globalSearch || ((!track || card.dataset.track === track) &&
         (!category || card.dataset.category === category));
       if (inScope) {
         for (const id of (card.dataset.searchModules || card.dataset.moduleId || '').split(/\s+/)) {
@@ -149,9 +182,11 @@
     notes.style.display = notes.hidden ? 'none' : 'grid';
     books += noteCount;
     document.getElementById('shelfBookHeading').hidden = !query || !books;
+    saved.setAttribute('aria-pressed', String(savedOnly));
+    document.getElementById('shelfNoBooks').hidden = !savedOnly || !!books || !!query;
     for (const button of [...tracks, ...categories]) {
       const active = button.hasAttribute('data-track-filter')
-        ? button.dataset.trackFilter === track : button.dataset.catFilter === category;
+        ? !savedOnly && button.dataset.trackFilter === track : button.dataset.catFilter === category;
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     }
@@ -179,11 +214,13 @@
     } else {
       result.textContent = (selected || '全书架') + ' · ' + books + ' 本';
     }
+    result.hidden = !query && !selected;
     window.__shelfState = { track, cat: category };
     document.dispatchEvent(new Event('shelf-filter-change'));
   }
 
   tracks.forEach(button => button.addEventListener('click', () => {
+    savedOnly = false;
     track = track === button.dataset.trackFilter ? '' : button.dataset.trackFilter;
     category = '';
     if (track && search.value.trim() && window.matchMedia('(max-width:600px)').matches) {
@@ -191,6 +228,16 @@
     }
     apply();
   }));
+  saved.addEventListener('click', async () => {
+    try { await window.InterviewForgeGuestAuth.requireUser('查看收藏的书籍'); } catch (_) { return; }
+    savedOnly = !savedOnly;
+    track = category = '';
+    apply();
+  });
+  document.addEventListener('shelf-saved-change', event => {
+    if (event.detail === 'clear') savedOnly = false;
+    apply();
+  });
   categories.forEach(button => button.addEventListener('click', () => {
     category = button.dataset.catFilter;
     apply();

@@ -23,17 +23,12 @@
     clear();
     document.dispatchEvent(new CustomEvent('shelf-books-change', {detail: 'unavailable'}));
   }
-  function makeCard(entry) {
+  function makeCard(entry, plate) {
     const card = document.createElement('article');
     card.className = 'module-card';
     card.dataset.search = (entry.title + ' ' + entry.description).toLowerCase();
     const head = document.createElement('div');
     head.className = 'card-head';
-    const icon = document.createElement('span');
-    icon.className = 'module-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    icon.textContent = '◇';
-    icon.style.cssText = 'color:var(--brand);background:var(--brand-soft)';
     const title = document.createElement('h2');
     const link = document.createElement('a');
     link.href = entry.url;
@@ -41,20 +36,38 @@
     link.rel = 'noopener noreferrer';
     link.textContent = entry.title;
     title.append(link);
-    head.append(icon, title);
+    head.append(title);
     const description = document.createElement('p');
     description.className = 'module-meta';
     description.textContent = entry.description;
     const action = link.cloneNode(false);
     action.className = 'module-link';
-    action.textContent = '进入学习 →';
-    card.append(head, description, action);
+    action.setAttribute('aria-label', entry.title);
+    action.tabIndex = -1;
+    const cover = document.createElement('span');
+    cover.className = 'book-jacket plate-' + plate;
+    cover.setAttribute('aria-hidden', 'true');
+    const art = document.createElement('img');
+    art.src = 'assets/covers/plate-' + plate + '.svg';
+    art.alt = '';
+    const label = document.createElement('span');
+    label.className = 'jacket-type';
+    label.textContent = 'IF　/　个人书架';
+    const name = document.createElement('b');
+    name.textContent = entry.title;
+    label.append(name);
+    cover.append(art, label);
+    action.append(cover);
+    const info = document.createElement('div');
+    info.className = 'book-info';
+    info.append(head, description);
+    card.append(action, info);
     return card;
   }
-  function showCards(books) {
+  function showCards(books, plates) {
     host.hidden = false;
     host.style.display = '';
-    host.replaceChildren(...books.map(makeCard));
+    host.replaceChildren(...books.map(entry => makeCard(entry, plates.indexOf(entry.url) + 1)));
     host.setAttribute('aria-label', '项目学习笔记');
     track.hidden = false;
     track.style.display = '';
@@ -80,9 +93,10 @@
       if (version !== generation) return;
       if (!canDisplay() || controller.signal.aborted) { markUnavailable(); return; }
       const entries = Array.isArray(status.entries) ? status.entries : (status.available ? [status.entry] : []);
-      const permitted = new Set(['/api/private-archive/index.html', '/library/development-history/index.html',
+      const plates = ['/api/private-archive/index.html', '/library/development-history/index.html',
         '/library/voltedu-study/index.html', '/library/agenthub-study/index.html',
-        '/library/interview-qa-study/index.html']);
+        '/library/interview-qa-study/index.html'];
+      const permitted = new Set(plates);
       const books = entries.filter(entry => entry && permitted.delete(entry.url) &&
         typeof entry.title === 'string' && typeof entry.description === 'string');
       if (!books.length) {
@@ -92,7 +106,7 @@
       const next = JSON.stringify(books);
       if (snapshot === next) return;
       snapshot = next;
-      showCards(books);
+      showCards(books, plates);
       document.dispatchEvent(new CustomEvent('shelf-books-change'));
     } catch (_) {
       if (version !== generation) return;

@@ -45,13 +45,14 @@
     <div class="type-picker" role="group" aria-label="收藏类型">
       <button type="button" class="chip active" id="typeAll" data-type="" aria-pressed="true">全部类型</button>
       <button type="button" class="chip" id="typeProblem" data-type="problem" aria-pressed="false">题目</button>
+      <button type="button" class="chip" id="typeBook" data-type="book" aria-pressed="false">书籍</button>
       <button type="button" class="chip" id="typeContent" data-type="content" aria-pressed="false">章节</button>
     </div>
   </div>
   <div class="list" id="favList"></div>
   <div class="empty" id="emptyBox" hidden>
     <strong>还没有收藏任何内容</strong>
-    <p>在题解页或书架章节页点击「⭐ 收藏」，内容就会出现在这里。</p>
+    <p>在书架、题解或章节页点击收藏，内容就会出现在这里。</p>
   </div>
   </section>
 </div>
@@ -110,11 +111,15 @@
     if (total) total.textContent = items.length;
   }
 
+  function kindOf(it){
+    return it.target_type === "content" && it.target_id === it.module_id + ":@book" ? "book" : it.target_type;
+  }
+
   function render(){
     if (!isCurrent()) return;
     var shown = items.filter(function(it){
       if (activeModule !== "" && (it.module_id || "") !== activeModule) return false;
-      if (activeType && it.target_type !== activeType) return false;
+      if (activeType && kindOf(it) !== activeType) return false;
       if (query) {
         var hay = ((it.title || "") + " " + (it.module_title || "") + " " + (it.note || "")).toLowerCase();
         if (hay.indexOf(query) < 0) return false;
@@ -134,7 +139,7 @@
       var icon = '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
         (isContent ? '<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/>' :
         '<path d="m7 7-5 5 5 5m10-10 5 5-5 5m-3-14-4 18"/>') + '</svg>';
-      var typeLabel = isContent ? "章节" : "题目";
+      var typeLabel = kindOf(it) === "book" ? "书籍" : isContent ? "章节" : "题目";
       var url = "#";
       if (it.url) {
         try {
@@ -274,11 +279,11 @@
     render();
   });
 
-  ["typeAll","typeProblem","typeContent"].forEach(function(id){
+  ["typeAll","typeProblem","typeBook","typeContent"].forEach(function(id){
     var el = document.getElementById(id);
     el.addEventListener("click", function(){
       activeType = el.dataset.type || "";
-      ["typeAll","typeProblem","typeContent"].forEach(function(x){
+      ["typeAll","typeProblem","typeBook","typeContent"].forEach(function(x){
         document.getElementById(x).classList.toggle("active", x === id);
         document.getElementById(x).setAttribute("aria-pressed", String(x === id));
       });

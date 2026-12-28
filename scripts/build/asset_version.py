@@ -28,7 +28,9 @@ DELIVERED_ASSET_VERSIONS = {
     "ai-launcher.js": "9",
     "ai-launcher.css": "7",
     "ai-page-context.js": "6",
-    "shelf-filters.js": "4",
+    "shelf-filters.js": "5",
+    "shelf-reading.js": "2",
+    "bookshelf.css": "1",
     "handwriting.css": INTERACTION_VERSION,
     "handwriting-reader.css": INTERACTION_VERSION,
     "code-focus.css": INTERACTION_VERSION,
@@ -38,7 +40,7 @@ DELIVERED_ASSET_VERSIONS = {
     "practice-reference-overrides.css": INTERACTION_VERSION,
     "practice-reference.js": INTERACTION_VERSION,
 }
-SERVICE_WORKER_VERSION = "hot100-v64-cockpit-tools"
+SERVICE_WORKER_VERSION = "hot100-v65-shelf-covers"
 
 
 def library_style_version(previous: str) -> str:

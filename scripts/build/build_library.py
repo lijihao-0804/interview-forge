@@ -75,7 +75,7 @@ if str(_PROJECT_ROOT) not in sys.path:
 # pygments：代码高亮着色，与高亮函数配合产出带 data-lang 的 codehilite 结构。
 import markdown
 from interview_forge.core.paths import ROOT as HOT100_ROOT
-from scripts.build import build_cache, build_hot200_extra, exam_shelf, transformer_labs
+from scripts.build import bookshelf, build_cache, build_hot200_extra, exam_shelf, transformer_labs
 from scripts.build.asset_version import ASSET_VERSION, DELIVERED_ASSET_VERSIONS, LIBRARY_CSS_VERSION, LIBRARY_DIAGRAM_CSS_VERSION
 from scripts.build.reader_fragment_links import repair_contents
 from pygments import highlight as pygments_highlight
@@ -2295,21 +2295,8 @@ def private_shelf_entry(body: str) -> str:
     anchor = '<main class="module-grid" id="moduleGrid">'
     return _replace_required(body, anchor,
         '<section id="privateTeachingShelf" class="module-grid" hidden style="display:none;margin-bottom:18px"></section>'
-        '<script src="../assets/private-archive-entry.js?v=12" defer></script>' + anchor,
+        '<script src="../assets/private-archive-entry.js?v=13" defer></script>' + anchor,
         'private shelf mount')
-
-
-def shelf_reading_entry(body: str) -> str:
-    anchor = '<section id="shelfDueSummary"'
-    body = _replace_required(body, anchor, '''<section id="shelfResume" class="shelf-resume auth-private" data-phone-before="shelfBookHeading" hidden aria-labelledby="resumeHeading">
-      <div><h2 id="resumeHeading">继续阅读</h2><a data-resume-book></a><span aria-hidden="true"> / </span><span data-resume-chapter></span></div>
-      <a class="resume-open" data-resume-open>继续本章 →</a></section>''' + anchor, "resume mount")
-    # The shared script updates progress and reading position from the same
-    # authenticated request, including after the reader switches tabs.
-    start = body.index("guestAuth.request('/api/library'")
-    end = body.index("fetch('/api/favorites'", start)
-    body = body[:start] + body[end:]
-    return body + '<script src="../assets/shelf-reading.js?v=1"></script>'
 
 
 def prepare_library_assets() -> None:
@@ -3219,19 +3206,24 @@ def build_bookshelf(modules: list[dict[str, object]]) -> None:
                  "../assets/library.css", exam_shelf.EXAM_PROGRESS, extra_head=exam_shelf.EXAM_HEAD),
         encoding="utf-8",
     )
-    exam_card = (
-        '<article class="module-card" data-module-id="exam-practice" data-category="企业题库" data-track="面试题库" '
-        f'data-search-modules="{exam_shelf.EXAM_SEARCH_MODULES}" '
-        'data-search="企业题库 企业笔试与机试 真题 企业高频题解 企业高频算法题库 企业机考真题 '
-        '华为 od 机试题库 ai 岗笔试真题导航 ai 岗机试真题库 选择题练习 acm 编程题 '
-        '算法 术语 手撕 阿里 网易 京东 小米 拼多多 携程 字节 腾讯 美团 机考">'
-        '<div class="card-head"><span class="module-icon" aria-hidden="true">💻</span>'
-        '<h2><a href="exam-practice/index.html">企业笔试与机试</a></h2></div>'
-        '<div class="module-meta"><span>企业题库</span><span>编程题 · 选择题</span></div>'
-        '<a class="module-link" href="exam-practice/index.html">进入题库 →</a></article>'
-    )
     shelf_modules = [m for m in modules if m["id"] not in exam_shelf.TRACKED_MODULES]
-    module_cards = exam_card + "".join(f'<article class="module-card" data-module-id="{html.escape(str(module["id"]))}" data-category="{html.escape(module["category"])}" data-track="{html.escape(_track_of(module["category"]))}" data-search="{html.escape((module["title"] + " " + module["category"]).lower())}"><div class="card-head"><span class="module-icon" aria-hidden="true" style="color:{_cat_icon(module["category"])[1]};background:color-mix(in srgb,{_cat_icon(module["category"])[1]} 13%,transparent)">{_cat_icon(module["category"])[0]}</span><h2><a href="{html.escape(module["url"])}" target="_blank" rel="noopener noreferrer">{html.escape(module["title"])}</a></h2><span class="module-due-badge" data-module-due="{html.escape(str(module["id"]))}" hidden>待复习 0</span></div><div class="module-meta"><span>{html.escape(module["category"])}</span><span>{module["chapter_count"]} {module.get("unit", "章")}</span></div><div class="module-progress-row"><span class="module-progress-pct" data-module-pct="{module["id"]}">0%</span><div class="module-progress"><span data-module-progress="{module["id"]}" data-hue="{_cat_icon(module["category"])[1]}" style="width:0%;background:linear-gradient(90deg,{_cat_icon(module["category"])[1]},var(--success))"></span></div></div><a class="module-link" href="{html.escape(module["url"])}" target="_blank" rel="noopener noreferrer">进入课程 →</a></article>' for module in shelf_modules)
+    exam = {"id": "exam-practice", "category": "企业题库", "title": "企业笔试与机试",
+            "url": "exam-practice/index.html"}
+    exam_card = bookshelf.card(
+        exam, "面试题库", len(modules) + 1, search_modules=exam_shelf.EXAM_SEARCH_MODULES,
+        keywords=("企业高频题解 企业高频算法题库 企业机考真题 华为 od 机试题库 ai 岗笔试真题导航 "
+                  "ai 岗机试真题库 选择题练习 acm 编程题 算法 术语 手撕 阿里 网易 京东 小米 拼多多 携程 字节 腾讯 美团 机考"),
+    )
+    # Keep the exam hub at the position of its first book, before the other exam topics.
+    cards = []
+    for number, module in enumerate(modules, 1):
+        if module["id"] in exam_shelf.TRACKED_MODULES:
+            if exam_card:
+                cards.append(exam_card)
+                exam_card = ""
+        else:
+            cards.append(bookshelf.card(module, _track_of(module["category"]), number))
+    module_cards = "".join(cards) + exam_card
     # ---- 两层导航数据：学习形态（顶层）+ 分类（第二层）----
     # 每个形态下的分类按「模块数从多到少」排，常用的靠前。
     shelf_categories = ["企业题库", *(m["category"] for m in shelf_modules)]
@@ -3275,64 +3267,19 @@ def build_bookshelf(modules: list[dict[str, object]]) -> None:
         )
     cat_groups_html = "".join(cat_groups)
 
-    index_body = f'''<div class="shell">{topbar(".", "学习书架")}<div class="workspace-account" id="workspaceAccount" role="group" aria-label="账号与协作"></div><section class="hero"><h1>学习书架</h1><p>按「学习形态」找到想看的内容：系统学习打基础、面试题库临考背、面经实战看真实情况。每个章节都支持多轮学习记录与到期复习。</p></section><section id="shelfDueSummary" class="shelf-due-summary" data-phone-before="shelfBookHeading" aria-label="全书架待复习"><span>正在读取全书架待复习…</span></section>
-<div class="shelf-nav" aria-label="书架导航">
-  <div class="track-row" id="shelfTracks">{track_cards}</div>
-  <div class="shelf-tools">
-    <label class="shelf-search" data-phone-before="shelfTracks"><span class="sr-only">搜索书籍、章节和题目</span><input id="shelfSearch" type="search" placeholder="搜索书籍、章节和题目…" autocomplete="off"></label>
-    <label id="shelfScopeLabel" hidden><input type="checkbox" id="shelfScope"> 仅搜索当前分类</label>
-    <div class="chip-row" id="chipRow" aria-label="分类筛选" hidden><button type="button" data-cat-filter="" class="active">本类全部<span class="chip-n" id="chipAllCount"></span></button>{cat_groups_html}</div>
-    <p class="shelf-result" id="shelfResult" aria-live="polite"></p>
-  </div>
-</div>
-<h2 id="shelfBookHeading" hidden>书籍</h2><main class="module-grid" id="moduleGrid">{module_cards}</main><section id="chapterHits" class="chapter-hits" aria-label="章节和题目搜索结果" hidden></section><section class="fav-entry" aria-label="收藏中心"><a class="fav-entry-card" href="../pages/favorites.html"><span class="fav-entry-ico" aria-hidden="true">⭐</span><span class="fav-entry-body"><strong>我的收藏</strong><span>集中查看你在题目和章节里收藏的内容，可按来源筛选</span></span><span class="fav-entry-count" id="favEntryCount" hidden></span><span class="fav-entry-go" aria-hidden="true">→</span></a></section><div class="workspace-utilities" id="workspaceUtilities" role="group" aria-label="页面工具"></div></div><script src="../assets/shelf-filters.js?v=3"></script><script>function fetchWithTimeout(input,options,timeout=12000){{const controller=new AbortController();const request=Object.assign({{}},options||{{}},{{signal:controller.signal}});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}}fetch('/api/library',{{cache:'no-store'}}).then(r=>r.ok?r.json():Promise.reject()).then(data=>document.querySelectorAll('[data-module-progress]').forEach(bar=>{{const info=data.modules[bar.dataset.moduleProgress]||{{completed:0,total:1}};const pct=Math.round(info.completed/info.total*100);bar.style.width=`${{pct}}%`;const pctEl=document.querySelector(`[data-module-pct="${{bar.dataset.moduleProgress}}"]`);if(pctEl)pctEl.textContent=pct+'%'}})).catch(()=>{{}});fetch('/api/favorites',{{cache:'no-store'}}).then(function(r){{return r.ok?r.json():Promise.reject()}}).then(function(d){{var n=(d.stats&&d.stats.__total__)||0;var el=document.getElementById('favEntryCount');if(el&&n){{el.textContent=n+' 条';el.hidden=false;}}}}).catch(function(){{}});fetch('/api/daily',{{cache:'no-store'}}).then(r=>r.ok?r.json():Promise.reject()).then(daily=>{{const summary=daily.summary||{{}};const total=summary.contents||0,overdue=summary.overdue_contents||0;const el=document.getElementById('shelfDueSummary');if(el){{el.innerHTML=total?`<span><strong>全书架待复习 ${{total}} 章</strong>${{overdue?`（逾期 ${{overdue}}）`:''}}，完成一轮后自动推进下次复习</span><a class="shelf-due-go" href="#moduleGrid">去各模块复习 →</a>`:`<span>今日全书架没有到期章节，可以继续学习新内容。</span>`}}document.querySelectorAll('[data-module-due]').forEach(badge=>{{const info=(summary.modules||{{}})[badge.dataset.moduleDue];if(info&&info.due){{badge.hidden=false;badge.textContent=`待复习 ${{info.due}}`;badge.classList.toggle('overdue',(info.overdue||0)>0)}}}})}}).catch(()=>{{}});</script>'''
-
-    # 书架总页的两次状态请求使用统一超时，并在失败时给出可重试的可见提示；
-    # 这里集中后处理长模板字符串，避免维护难以阅读的单行 HTML。
-    index_body = index_body.replace(
-        "<script>document.querySelectorAll",
-        "<script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}document.querySelectorAll",
-    )
-    index_body = index_body.replace("fetch('/api/library',", "fetchWithTimeout('/api/library',")
-    index_body = index_body.replace("fetch('/api/daily',", "fetchWithTimeout('/api/daily',")
-    index_body = index_body.replace(
-        ").catch(()=>{});",
-        ").catch(()=>{const el=document.getElementById('shelfDueSummary');if(el)el.innerHTML='<span>暂时无法读取学习记录，请检查网络后重试。</span> <button type=\"button\" onclick=\"location.reload()\">重试</button>';});",
-    )
-    # 书架公开内容先渲染；个人进度、收藏数和待复习只在认证状态确认后读取。
-    index_body = index_body.replace(
-        '<section id="shelfDueSummary" class="shelf-due-summary"',
-        '<section class="guest-mode" id="shelfGuestMode" data-phone-before="shelfBookHeading" hidden aria-live="polite"><div><strong id="shelfGuestTitle">游客模式</strong><p id="shelfGuestCopy">全部课程、章节和全文搜索均可直接阅读；登录后可记录进度、收藏和安排复习。</p></div><div class="guest-mode-actions"><a id="shelfGuestLogin" href="../pages/login.html">登录</a><a class="primary" id="shelfGuestRegister" href="../pages/register.html">注册</a></div></section><section id="shelfDueSummary" class="shelf-due-summary auth-private"',
-        1,
-    )
-    index_body = index_body.replace('class="module-progress-row"', 'class="module-progress-row auth-private"')
-    index_body = index_body.replace('class="module-due-badge"', 'class="module-due-badge auth-private"')
-    personal_start = index_body.rfind("<script>function fetchWithTimeout")
-    personal_fetch = index_body.find("fetchWithTimeout('/api/library'", personal_start)
-    if personal_start < 0 or personal_fetch < 0:
-        raise RuntimeError("书架个人状态脚本锚点缺失")
-    shelf_auth_prefix = (
-        "var guestAuth=window.InterviewForgeGuestAuth;"
-        "function paintShelfAuth(session){var status=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(status==='authenticated'?'is-authenticated':status==='guest'?'is-guest':'auth-error');var gate=document.getElementById('shelfGuestMode');gate.hidden=status==='authenticated';document.getElementById('shelfGuestTitle').textContent=status==='error'?'登录状态暂未确认':'游客模式';document.getElementById('shelfGuestCopy').textContent=status==='error'?'所有课程仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到书架。':'全部课程、章节和全文搜索均可直接阅读；登录后可记录进度、收藏和安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('shelfGuestLogin').href=guestAuth.authHref('../pages/login.html',page);document.getElementById('shelfGuestRegister').href=guestAuth.authHref('../pages/register.html',page);}"
-        "document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')paintShelfAuth(event.detail);});"
-    )
-    index_body = index_body[:personal_fetch] + shelf_auth_prefix + "guestAuth.ready().then(function(session){paintShelfAuth(session);if(session.status!=='authenticated')return;" + index_body[personal_fetch:]
-    personal_script_end = index_body.find("</script>", personal_fetch + len(shelf_auth_prefix))
-    if personal_script_end < 0:
-        raise RuntimeError("书架个人状态脚本结束锚点缺失")
-    index_body = index_body[:personal_script_end] + "}).catch(function(){paintShelfAuth(guestAuth.getState());});" + index_body[personal_script_end:]
-    index_body = index_body.replace("fetchWithTimeout('/api/library'", "guestAuth.request('/api/library'", 1)
-    index_body = index_body.replace("fetchWithTimeout('/api/favorites'", "guestAuth.request('/api/favorites'", 1)
-    index_body = index_body.replace("fetchWithTimeout('/api/daily'", "guestAuth.request('/api/daily'", 1)
-    index_body = private_shelf_entry(index_body)
-    index_body = shelf_reading_entry(index_body)
+    index_body = private_shelf_entry(bookshelf.body(
+        topbar(".", "学习书架"), track_cards, cat_groups_html, module_cards, len(shelf_categories)
+    ))
     # Windows 上索引页可能被浏览器/杀毒软件短暂占用；先写同目录临时文件再
     # 原子替换，避免直接截断写入偶发 OSError 后留下半个页面。
     # 书架首页也要加载埋点脚本（搜索关键词上报）
     index_body += (
         f'<script src="assets/engagement-tracker.js?v={ASSET_VERSION}" defer></script>'
     )
-    _write_shelf_file("index.html", document("学习书架 · InterviewForge", index_body, "assets/library.css"))
+    _write_shelf_file("index.html", document(
+        "学习书架 · InterviewForge", index_body, "assets/library.css",
+        extra_head='<link rel="stylesheet" href="../assets/bookshelf.css?v=1">',
+    ))
 
 
 # 入口约定：直接运行本文件 = 只重建书架；

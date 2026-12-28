@@ -2,6 +2,8 @@
 
 from html import escape
 
+from scripts.build import bookshelf
+
 
 EXAM_GROUPS = (
     ("按公司准备", (
@@ -31,8 +33,12 @@ def exam_hub_body(topbar: str) -> str:
         links = []
         for name, href, description, module_id in rows:
             status = f'<small data-exam-progress="{module_id}" hidden></small>' if module_id else ""
+            cover = ""
+            if module_id:
+                number = list(bookshelf.COVERS).index(module_id) + 1
+                cover = bookshelf.jacket(module_id, "企业题库", number, prefix="../")
             links.append(
-                f'<li><a href="{escape(href)}"><strong>{escape(name)}</strong>'
+                f'<li><a href="{escape(href)}">{cover}<strong>{escape(name)}</strong>'
                 f'<span>{escape(description)}</span>{status}</a></li>'
             )
         groups.append(f'<section><h2>{escape(title)}</h2><ul>{"".join(links)}</ul></section>')
@@ -43,7 +49,7 @@ def exam_hub_body(topbar: str) -> str:
     )
 
 
-EXAM_HEAD = """<style>
+EXAM_HEAD = """<link rel="stylesheet" href="../../assets/bookshelf.css?v=1"><style>
 .exam-hub{max-width:1080px;margin:40px auto}
 .exam-hub h1{font-size:clamp(1.75rem,4vw,2.6rem);line-height:1.2;margin:0}
 .exam-hub header p,.exam-groups a span{color:var(--muted)}
