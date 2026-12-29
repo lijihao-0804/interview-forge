@@ -13,7 +13,7 @@
   const stepMinutes = 5;
 
   function status(card) {
-    if (!card) return "未开始";
+    if (!card) return "未开始（演示后点「排进明天」计入）";
     if (card.done) return "已完成两次练习";
     if (!card.ready) return card.day === 7 ? "等待再次换题" : "等待首次换题";
     return card.hinted ? "待作答 · 已看提示" : "待作答";

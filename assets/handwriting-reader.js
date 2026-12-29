@@ -3,6 +3,11 @@
 document.querySelector('#question').inert = true;
 const languageBar = document.getElementById('forge-lang-bar');
 if (languageBar) document.querySelector('.breadcrumb').before(languageBar);
+const brandLink = document.querySelector('.site-brand');
+if (brandLink && /Hot 100/i.test(brandLink.textContent || '')) {
+  brandLink.textContent = 'AI 手写题库';
+  brandLink.setAttribute('href', 'index.html');
+}
 
 window.handwritingReady.then(ctx => {
   const { $, all, catalog, id, auth, moduleId, read, save, owner, progress, key,
@@ -123,7 +128,14 @@ window.handwritingReady.then(ctx => {
       },'运行代码');
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || '运行服务不可用，请在本地验证。');
-      result.textContent = [data.status, data.stdout, data.stderr, data.error].filter(Boolean).join('\n') || '运行结束，无标准输出。';
+      const raw = [data.status, data.stdout, data.stderr, data.error].filter(Boolean).join('\n');
+      let hint = '';
+      if (/NotImplementedError/.test(raw)) {
+        const lineMatch = raw.match(/line\s+(\d+)/i);
+        const where = lineMatch ? `（第 ${lineMatch[1]} 行）` : '';
+        hint = `提示：当前模板尚未实现目标方法${where}，请先在上方代码区补全实现后再运行。\n\n`;
+      }
+      result.textContent = hint + (raw || '运行结束，无标准输出。');
     } catch (e) { result.textContent = e.message || '请检查网络与沙箱状态。'; }
     finally { b.disabled = false; }
   }
@@ -146,6 +158,20 @@ window.handwritingReady.then(ctx => {
         $('#saved').textContent = save(key(name),el.value) ? '已保存到本机' : '无法保存，请复制备份';
         if (el === code) lines();
       };
+    }
+    const inputEl = $('#input');
+    if (inputEl && !inputEl.placeholder) {
+      inputEl.placeholder = '可选：自定义 stdin；勾选「运行样例」时会直接按方法签名执行内置用例';
+    }
+    const questionHead = document.querySelector('#question h1, .reader h1');
+    if (questionHead && $('#editor') && !$('#jumpToEditor')) {
+      const jump = document.createElement('a');
+      jump.id = 'jumpToEditor';
+      jump.href = '#editor';
+      jump.className = 'pill';
+      jump.textContent = '跳到代码编辑区 ↓';
+      jump.style.cssText = 'display:inline-flex;align-items:center;margin:8px 0 4px;text-decoration:none;cursor:pointer';
+      questionHead.after(jump);
     }
     lines();
     code.onscroll = () => $('#lines').scrollTop = code.scrollTop;

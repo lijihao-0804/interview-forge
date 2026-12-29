@@ -84,7 +84,7 @@
     let size = 16;
     let autoFit = true;
     let autoFitPasses = 0;
-    let fitLow = 12;
+    let fitLow = 14;
     let fitHigh = 0;
     let frame = 0;
 
@@ -182,7 +182,7 @@
       // 新发布可能更长：重新启用自适应，避免手动放大的字号把新增行裁掉。
       autoFit = true;
       autoFitPasses = 0;
-      fitLow = 12;
+      fitLow = 14;
       fitHigh = 0;
       layout();
     }
@@ -261,7 +261,7 @@
         let next = size;
         if (used > space + 1 || wrapped > 0) {
           fitHigh = size;
-          next = fitLow > 0 ? (fitLow + fitHigh) / 2 : Math.max(12, size * space / used);
+          next = fitLow > 0 ? (fitLow + fitHigh) / 2 : Math.max(14, size * space / used);
         } else {
           fitLow = size;
           if (fitHigh > 0) {

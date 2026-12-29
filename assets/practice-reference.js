@@ -539,15 +539,25 @@
     var host = $('suite-results');
     if (host) {
       host.replaceChildren();
+      var firstFailedNode = null;
       results.forEach(function (r, index) {
         var sample = sampleList()[index];
         var details = document.createElement('details');
         details.className = 'suite-case';
         details.setAttribute('data-verdict', r.verdict);
+        var isFail = ['fail', 'runtime_error', 'compile_error', 'timeout', 'output_limit'].indexOf(r.verdict) >= 0;
+        if (isFail && !firstFailedNode) {
+          details.open = true;
+          firstFailedNode = details;
+        }
         var title = document.createElement('summary');
         title.textContent = (index + 1) + '/' + total + ' · ' + (sample.name || (sample.source === 'supplemental' ? '补充用例' : '题面样例')) + ' · ' + CASE_LABELS[r.verdict];
         details.appendChild(title);
-        [['输入', sample.input], ['期望输出', sample.expected], ['实际输出', r.stdout || ''], ['说明', r.message || ''], ['stderr', r.stderr || '']].forEach(function (field) {
+        var note = r.message || '';
+        if (/NotImplementedError/.test(r.stderr || '')) {
+          note = '当前模板尚未实现目标方法（NotImplementedError），请先补全代码后再提交。' + (note ? ' (' + note + ')' : '');
+        }
+        [['输入', sample.input], ['期望输出', sample.expected], ['实际输出', r.stdout || ''], ['说明', note], ['stderr', r.stderr || '']].forEach(function (field) {
           if (!field[1] && field[0] === 'stderr') return;
           var label = document.createElement('strong');
           label.textContent = field[0];
@@ -557,6 +567,9 @@
         });
         host.appendChild(details);
       });
+      if (finished && firstFailedNode && typeof firstFailedNode.scrollIntoView === 'function') {
+        firstFailedNode.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     }
     return { passed: passed, failed: failed, review: review, uncertain: uncertain, executed: executed, summary: summary };
   }

@@ -250,7 +250,7 @@
     $('#loadMore').textContent = '再显示 ' + Math.min(pageSize,results.length - shown.length) + ' 道';
     grid.replaceChildren(...shown.map(card));
     resume();
-    study(results);
+    study(catalog);
   }
   function update() {
     for (const [k,field] of Object.entries(filters)) {

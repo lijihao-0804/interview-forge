@@ -254,6 +254,15 @@ readerVisualFrames.forEach((frame) => {
       chip.setAttribute('aria-pressed', String(chip.dataset.lang === effectiveLang));
       chip.classList.toggle('unavailable', !availableForChip);
       chip.disabled = !availableForChip;
+      chip.title = availableForChip ? '' : `${LANG_NAMES[chip.dataset.lang] || chip.dataset.lang} 版本暂未提供`;
+    });
+    main.querySelectorAll('.legacy-problem-meta .mb-k').forEach((el) => {
+      if (!el.dataset.origLabel) el.dataset.origLabel = el.textContent || '';
+      if (/Java\s*主方法/.test(el.dataset.origLabel)) {
+        el.textContent = effectiveLang === 'java'
+          ? el.dataset.origLabel
+          : `${LANG_NAMES[effectiveLang] || effectiveLang} 主方法`;
+      }
     });
     main.querySelectorAll('iframe').forEach((frame) => {
       try { frame.contentWindow?.postMessage({ type: 'forge-lang', lang: effectiveLang }, '*'); } catch (_) { }

@@ -291,6 +291,9 @@
           outcome.append(node("p", "", "你选了「" + guess + "」。"));
         }
         outcome.append(node("p", "", round.conclusion), node("p", "lab-limit", round.limit));
+        if (onSave) {
+          outcome.append(node("p", "lab-limit", "演示已完成（" + round.frames.length + "/" + round.frames.length + "）。点击下方「排进明天」即可计入学习路线并安排换题自测。"));
+        }
         status.append(outcome);
         actions.append(action("again", "换个条件重答", again));
         if (onSave) actions.append(action("save", "排进明天", () => onSave(topic)));
