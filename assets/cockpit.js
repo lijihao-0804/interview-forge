@@ -181,6 +181,7 @@
   const all=button("全部应用","grid",()=>open("apps"));all.append(make("span",null,"全部应用"));$("accountNav").append(all);
 
   let due=null,plan=null,summaryData=null,filter="all",adviceText="",dashboard=null,catalog=null,epoch=0;
+  const taskPhase={due:"pending",plan:"pending"};
   function showPage() {
     const data=document.body.classList.contains("is-authenticated") &&
       ["#insights","#analysis","#ai-coach-card"].includes(location.hash);
@@ -224,18 +225,40 @@
   function tasks(group,data) {
     if(group==="due") due=data;
     else plan=data;
+    if(group==="due"||group==="plan") taskPhase[group]="ready";
     renderTasks();
   }
+  function setTaskState(group,status) {
+    if((group==="due"||group==="plan")&&["pending","ready","error"].includes(status)) {
+      taskPhase[group]=status;
+      renderTasks();
+    }
+  }
   function renderTasks() {
+    const loading=taskPhase.due==="pending"||taskPhase.plan==="pending";
+    const list=$("due-list").parentElement;
+    list.setAttribute("aria-busy",String(loading));
+    $("taskLoading").hidden=!loading;
+    if(loading) {
+      $("due-list").hidden=true;
+      $("plan-list").hidden=true;
+      $("emptyTasks").hidden=true;
+      $("taskCount").textContent="";
+      $("due-more").textContent="复习记录";
+      $("guideNext").href="index.html";
+      $("guideNext").textContent="进入题库";
+      $("coachBrief").textContent=adviceText || "从一道题开始，先说出思路，再动手实现。";
+      return;
+    }
     const shown=new Set();
     const rows=[["due",due?.problems],["plan",plan?.items]];
     let first;
     for(const [group,items] of rows) {
       const box=$(group+"-list");
       box.hidden=filter!=="all"&&filter!==group;
-      if(!Array.isArray(items)) continue;
+      if(taskPhase[group]==="error") continue;
       box.replaceChildren();
-      if(box.hidden) continue;
+      if(box.hidden||!Array.isArray(items)) continue;
       for(const item of items.filter(valid).slice(0,3)) {
         if(shown.has(String(item.id)))continue;
         shown.add(String(item.id));first ||= item;
@@ -247,7 +270,8 @@
         box.append(a);
       }
     }
-    $("taskCount").textContent=shown.size||"";
+    const failed=taskPhase.due==="error"||taskPhase.plan==="error";
+    $("taskCount").textContent=failed?"":(shown.size||"");
     const more=number(due?.summary?.problems);
     $("due-more").textContent=more>3?"全部复习 · "+more:"复习记录";
     $("emptyTasks").hidden=shown.size>0 || rows.some(([group])=>!$(group+"-list").hidden && $(group+"-list").children.length);
@@ -279,8 +303,10 @@
     const start=s.streak?"已连续学习 "+s.streak+" 天，":"";
     $("heroSubtitle").textContent=start+(total?"今天有 "+total+" 道题待复习。":left?"再通过 "+left+" 道题就能完成今天的目标。":s.daily_goal?"今天的学习目标已达成。":"从一道题或一章书开始。");
   }
-  function summary(data) {
+  function summary(data,state) {
     summaryData=data;
+    const card=$("st-done").closest(".summary");
+    if(card) card.dataset.state=state||(data?"ready":"pending");
     const done=number(data?.today_rounds), goal=number(data?.daily_goal);
     for(const [id,key] of [["st-viewed","today_viewed"],["st-done","today_rounds"],["st-total","completed_problems"],["st-rounds","total_rounds"]]) {
       $(id).textContent=data?.[key]??"—";
@@ -328,6 +354,7 @@
     $("learningInsights").replaceChildren();
     $("coachDetail").hidden=true;
     due=plan=dashboard=catalog=null;adviceText="";
+    taskPhase.due=taskPhase.plan="pending";
     $("briefLink").removeAttribute("title");
     $("briefLink").hidden=true;
     if (token>1) {
@@ -349,6 +376,7 @@
     $("coachBrief").textContent="从一道题开始，先说出思路，再动手实现。";
     $("guideNext").href="index.html";$("guideNext").textContent="进入题库";
     summary(null);recent();banks();
+    renderTasks();
     if(!key) return;
     if (user?.effective_role==="super_admin") {
       api("/api/private-archive-status").then(({data})=>{
@@ -465,5 +493,5 @@
     setWeatherIcon();animate();
   }
   $("coachDetail").onclick=()=>{if($("ai-body").hidden)$("ai-collapse").click();};
-  window.Cockpit=Object.freeze({begin,tasks,summary,refreshGreeting,advice,sky,weather,openTool,openApps:()=>open("apps")});
+  window.Cockpit=Object.freeze({begin,tasks,taskState:setTaskState,summary,refreshGreeting,advice,sky,weather,openTool,openApps:()=>open("apps")});
 })();

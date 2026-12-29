@@ -99,13 +99,13 @@ def body(topbar: str, tracks: str, categories: str, cards: str, count: int) -> s
       <div class="guest-mode-actions"><a id="shelfGuestLogin" href="../pages/login.html">登录</a>
         <a id="shelfGuestRegister" href="../pages/register.html">注册</a></div>
     </section>
-    <section id="shelfResume" class="shelf-resume auth-private" hidden aria-label="继续阅读">
-      <span class="resume-icon">{icon("book")}</span>
-      <div class="resume-info"><strong data-resume-chapter></strong><a data-resume-book></a></div>
+    <section id="shelfResume" class="shelf-resume auth-private" data-state="pending" aria-label="正在读取最近阅读记录" aria-busy="true">
+      <span class="resume-icon" aria-hidden="true">{icon("book")}</span>
+      <div class="resume-info"><strong data-resume-chapter aria-hidden="true">&nbsp;</strong><a data-resume-book aria-hidden="true">&nbsp;</a></div>
       <div class="resume-stats" hidden><span></span><div class="module-progress"><span></span></div></div>
-      <a class="resume-open" data-resume-open>继续阅读 {icon("arrow")}</a>
+      <a class="resume-open" data-resume-open aria-disabled="true">继续阅读 {icon("arrow")}</a>
     </section>
-    <div id="shelfDueSummary" class="auth-private" aria-live="polite" hidden></div>
+    <div id="shelfDueSummary" class="auth-private" data-state="pending" aria-live="polite" aria-busy="true">正在读取复习安排…</div>
     <div class="track-row" id="shelfTracks" aria-label="书架分组">
       <button type="button" data-track-filter="">全部<span class="all-count">{count}</span></button>
       {tracks}

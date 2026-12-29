@@ -227,9 +227,14 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
           <button type="button" data-show="plan" aria-pressed="false">计划</button>
         </div>
       </div>
-      <div class="task-list">
-        <div id="due-list"><div class="empty">正在读取复习任务…</div></div>
-        <div id="plan-list"></div>
+      <div class="task-list" aria-live="polite" aria-busy="true">
+        <div id="taskLoading" class="task-loading" role="status" aria-label="正在读取今日任务">
+          <span class="task-skeleton" aria-hidden="true"></span>
+          <span class="task-skeleton" aria-hidden="true"></span>
+          <span class="task-skeleton" aria-hidden="true"></span>
+        </div>
+        <div id="due-list" hidden></div>
+        <div id="plan-list" hidden></div>
         <p id="emptyTasks" hidden></p>
       </div>
       <div class="task-foot">
@@ -238,7 +243,7 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
         <a href="index.html" data-navigation-policy="same-tab">题解面板<i data-symbol="right"></i></a>
       </div>
     </section>
-    <section class="surface summary" aria-labelledby="todayHeading">
+    <section class="surface summary" data-state="pending" aria-labelledby="todayHeading">
       <div class="section-head">
         <h2 id="todayHeading">今日概览</h2>
         <button class="streak" type="button" data-open="milestones"><i data-symbol="flame"></i><span id="streakLabel">学习里程碑</span></button>
@@ -473,7 +478,7 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
     if (authStatus === "authenticated" && user) {
       greetingName = user.nickname || user.username || "";
       refreshHello(InterviewForgeTime.nowParts().hour);
-      document.getElementById("heroSubtitle").textContent = "可以查看今日计划和待复习内容。";
+      document.getElementById("heroSubtitle").textContent = "正在读取今日学习安排…";
     } else {
       greetingName = "";
       refreshHello(InterviewForgeTime.nowParts().hour);
@@ -867,9 +872,10 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
     button.addEventListener("click", retry);
     box.appendChild(button);
   }
-  function resetDashboardPlaceholders() { Cockpit.summary(null); }
+  function resetDashboardPlaceholders() { Cockpit.summary(null, "error"); }
   function loadBootstrap() {
     var session = activeSessionKey;
+    Cockpit.taskState("due", "pending");
     return api("/api/bootstrap?compact=1").then(function (res) {
       renderDue(res.data.daily);
       renderDash(res.data.dashboard);
@@ -878,17 +884,20 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
       if (session !== activeSessionKey) return;
       resetDashboardPlaceholders();
       renderModuleError("due-list", "今日待复习暂时无法加载，请稍后重试。", "重新加载学习概览", loadBootstrap);
+      Cockpit.taskState("due", "error");
       if (window.console && typeof console.warn === "function") console.warn("[cockpit module] bootstrap", error);
     });
   }
 
   function loadPlan() {
     var session = activeSessionKey;
+    Cockpit.taskState("plan", "pending");
     return api("/api/plan?count=3").then(function (res) {
       renderPlan(res.data);
     }).catch(function (error) {
       if (session !== activeSessionKey) return;
       renderModuleError("plan-list", "今日计划暂时无法加载，请稍后重试。", "重试今日计划", loadPlan);
+      Cockpit.taskState("plan", "error");
       if (window.console && typeof console.warn === "function") console.warn("[cockpit module] plan", error);
     });
   }

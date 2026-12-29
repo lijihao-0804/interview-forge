@@ -1880,7 +1880,7 @@ const moduleDue=document.getElementById('moduleDue');
 const moduleDueList=document.getElementById('moduleDueList');
 const guestAuth=window.InterviewForgeGuestAuth;
 let authStatus='checking';
-const state={online:false,data:{modules:{},contents:{}},due:{today:'',items:{}}};
+const state={online:false,loaded:false,data:{modules:{},contents:{}},due:{today:'',items:{}}};
 function fetchWithTimeout(input,options,timeout=12000){
   const controller=new AbortController();
   const request=Object.assign({},options||{},{signal:controller.signal});
@@ -1902,9 +1902,10 @@ function paintAuthState(session){
   document.getElementById('guestRegisterLink').href=guestAuth.authHref('../../pages/register.html',page);
   status.disabled=authStatus!=='authenticated';
   if(authStatus!=='authenticated'){
-    state.online=false;
+    state.online=false;state.loaded=true;
     connection.classList.remove('online');
     connection.textContent=authStatus==='error'?'账号状态未确认 · 章节可阅读':'游客模式 · 章节可阅读';
+    updateStats();
     renderCards();
   }
 }
@@ -1931,16 +1932,18 @@ function renderDue(){
 function updateStats(){
   const info=moduleInfo();
   const rounds=chapters.reduce((sum,c)=>sum+Number(contentInfo(c.id).rounds||0),0);
-  document.getElementById('completedCount').textContent=info.completed;
-  document.getElementById('totalRounds').textContent=rounds;
-  const percent=Math.round(info.completed/info.total*100);
+  const pending=!state.loaded&&authStatus!=='guest'&&authStatus!=='error';
+  document.getElementById('completedCount').textContent=pending?'—':info.completed;
+  document.getElementById('totalRounds').textContent=pending?'—':rounds;
+  const percent=pending?0:Math.round(info.completed/info.total*100);
   document.getElementById('progress').style.width=`${percent}%`;
-  document.getElementById('progressText').textContent=`${info.completed} / ${info.total}`;
-  document.getElementById('progressBar').setAttribute('aria-valuenow',String(info.completed));
+  document.getElementById('progressText').textContent=pending?`— / ${info.total}`:`${info.completed} / ${info.total}`;
+  document.getElementById('progressBar').setAttribute('aria-valuenow',String(pending?0:info.completed));
 }
 function renderCards(){
   const query=search.value.trim().toLowerCase();
-  const personal=authStatus==='authenticated'&&state.online;
+  const checking=authStatus==='checking'||(authStatus==='authenticated'&&!state.loaded);
+  const personal=authStatus==='authenticated'&&state.online&&state.loaded;
   const list=chapters.filter(c=>{
     const rounds=Number(contentInfo(c.id).rounds||0);
     const due=dueInfo(c.id);
@@ -1959,10 +1962,14 @@ function renderCards(){
     if(c.category)meta.push(`<span class="pill">${esc(c.category)}</span>`);
     if(c.difficulty)meta.push(`<span class="difficulty-${c.difficulty}">${esc(c.difficulty)}</span>`);
     const dueBadge=personal&&due?`<span class="due-pill ${overdue?'overdue':''}">${overdue?'逾期':'待复习'}</span>`:'';
-    const personalStatus=personal?`<span class="round-count">${rounds} 轮</span>${dueBadge}`:'<span class="guest-read-note">公开阅读</span>';
+    const personalStatus=personal
+      ?`<span class="round-count">${rounds} 轮</span>${dueBadge}`
+      :checking?'<span class="round-count">同步中…</span>':'<span class="guest-read-note">公开阅读</span>';
     const actions=personal
       ?`<div class="card-actions"><span class="last-study">最近：${localTime(info.last_activity_at)}</span><button class="round-button" type="button" data-chapter="${esc(c.id)}" ${state.online?'':'disabled'}>完成一轮</button></div>`
-      :`<div class="card-actions"><span class="last-study">登录后可记录学习轮次与复习。</span><a class="round-button" href="${guestAuth.authHref('../../pages/login.html')}">登录后记录</a></div>`;
+      :checking
+        ?'<div class="card-actions"><span class="last-study">正在同步学习进度…</span><button class="round-button" type="button" disabled>同步中…</button></div>'
+        :`<div class="card-actions"><span class="last-study">登录后可记录学习轮次与复习。</span><a class="round-button" href="${guestAuth.authHref('../../pages/login.html')}">登录后记录</a></div>`;
     return `<article class="chapter-card ${personal&&rounds?'studied':''}"><div class="card-head"><h2><a href="${esc(c.href)}" target="_blank" rel="noopener noreferrer">${esc(c.title)}</a></h2>${personalStatus}</div>${meta.length?`<div class="meta">${meta.join('')}</div>`:''}${actions}</article>`;
   }).join('');
   empty.hidden=list.length!==0;
@@ -2024,14 +2031,15 @@ async function refresh(){
     state.due.today=daily.today;
     state.due.items={};
     daily.contents.forEach(item=>{state.due.items[item.content_id]=item.due_date});
-    state.online=true;
+    state.online=true;state.loaded=true;
     connection.classList.add('online');connection.textContent='学习服务已连接';serverNotice.hidden=true;
   }catch(error){
     if(error&&error.category==='unauthorized'){
+      state.loaded=true;
       paintAuthState(guestAuth.getState());
       return;
     }
-    state.online=false;
+    state.online=false;state.loaded=true;
     state.due.today='';state.due.items={};
     connection.classList.remove('online');connection.textContent='暂时无法连接学习服务';serverNotice.hidden=false;
   }
@@ -2104,13 +2112,13 @@ def module_index_page(module: dict[str, object], page_chapters: list[dict[str, o
   </div>
   <div class="module-stats">
     <div class="stat"><span>{unit}数</span><strong>{count}</strong></div>
-    <div class="stat auth-private"><span>已完成</span><strong id="completedCount">0</strong></div>
-    <div class="stat auth-private"><span>累计轮次</span><strong id="totalRounds">0</strong></div>
+    <div class="stat auth-private"><span>已完成</span><strong id="completedCount">—</strong></div>
+    <div class="stat auth-private"><span>累计轮次</span><strong id="totalRounds">—</strong></div>
   </div>
 </header>{after_hero}
 <section class="guest-mode" id="guestMode" hidden aria-live="polite"><div><strong id="guestModeTitle">游客模式</strong><p id="guestModeCopy">本章节及所有公开题解均可直接阅读；登录后可记录轮次、收藏、安排复习并使用 AI。</p></div><div class="guest-mode-actions"><a id="guestLoginLink" href="../../pages/login.html">登录</a><a class="primary" id="guestRegisterLink" href="../../pages/register.html">注册</a></div></section>
 <div id="serverNotice" class="notice" hidden>暂时无法连接学习服务，当前仅可浏览内容；恢复连接后才能记录学习进度。<button id="serverRetry" type="button">重试</button></div>
-<section class="module-progress auth-private" aria-labelledby="progressLabel"><div class="progress-head"><span id="progressLabel">至少完成一轮的{unit}</span><strong id="progressText">0 / {count}</strong></div><div id="progressBar" class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{count}" aria-valuenow="0"><div id="progress"></div></div></section>
+<section class="module-progress auth-private" aria-labelledby="progressLabel"><div class="progress-head"><span id="progressLabel">至少完成一轮的{unit}</span><strong id="progressText">— / {count}</strong></div><div id="progressBar" class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{count}" aria-valuenow="0"><div id="progress"></div></div></section>
 <section id="moduleDue" class="module-due auth-private" aria-labelledby="moduleDueTitle"><div class="due-head"><h2 id="moduleDueTitle">本模块待复习</h2><span id="moduleDueSummary" class="due-summary">正在读取…</span></div><div id="moduleDueList" class="due-list"></div></section>
 <section class="module-controls" aria-label="筛选章节">
   <div class="field"><label for="search">搜索</label><input id="search" type="search" placeholder="标题、方法或简介" autocomplete="off"></div>

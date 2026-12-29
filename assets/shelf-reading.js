@@ -23,17 +23,26 @@
   }
 
   function paintLibrary(data) {
-    resume.hidden = stats.hidden = true;
+    resume.removeAttribute("aria-busy");
+    resume.removeAttribute("aria-label");
+    book.removeAttribute("aria-hidden");
+    chapter.removeAttribute("aria-hidden");
+    start.removeAttribute("aria-disabled");
+    resume.dataset.state = data.resume ? "ready" : "empty";
+    stats.hidden = true;
     book.textContent = chapter.textContent = "";
     book.removeAttribute("href");
     start.removeAttribute("href");
     stats.querySelector("span").textContent = "";
     if (data.resume) {
+      resume.setAttribute("aria-label", "继续阅读");
       book.textContent = data.resume.book_title;
       book.href = data.resume.book_url;
       chapter.textContent = data.resume.chapter_title;
       start.href = data.resume.chapter_url;
       resume.hidden = false;
+    } else {
+      resume.hidden = true;
     }
     for (const card of cards) {
       const bar = card.querySelector("[data-module-progress]");
@@ -50,10 +59,58 @@
     }
   }
 
-  function paintDue(summary = {}) {
-    due.hidden = !summary.contents;
-    due.textContent = summary.contents ? "待复习 " + summary.contents + " 章" +
-      (summary.overdue_contents ? "，其中 " + summary.overdue_contents + " 章已逾期" : "") : "";
+  function setResumePending() {
+    resume.hidden = false;
+    resume.dataset.state = "pending";
+    resume.setAttribute("aria-busy", "true");
+    resume.setAttribute("aria-label", "正在读取最近阅读记录");
+    book.textContent = chapter.textContent = "\u00a0";
+    book.setAttribute("aria-hidden", "true");
+    chapter.setAttribute("aria-hidden", "true");
+    book.removeAttribute("href");
+    start.removeAttribute("href");
+    start.setAttribute("aria-disabled", "true");
+    stats.hidden = true;
+  }
+
+  function setResumeError() {
+    resume.hidden = false;
+    resume.dataset.state = "error";
+    resume.removeAttribute("aria-busy");
+    resume.setAttribute("aria-label", "最近阅读暂时无法读取");
+    book.removeAttribute("aria-hidden");
+    chapter.removeAttribute("aria-hidden");
+    chapter.textContent = "最近阅读暂未同步";
+    book.textContent = "请刷新页面重试";
+    book.removeAttribute("href");
+    start.removeAttribute("href");
+    start.setAttribute("aria-disabled", "true");
+    stats.hidden = true;
+  }
+
+  function setDuePending() {
+    due.hidden = false;
+    due.dataset.state = "pending";
+    due.setAttribute("aria-busy", "true");
+    due.textContent = "正在读取复习安排…";
+  }
+
+  function paintDue(summary = {}, showEmpty = true) {
+    due.removeAttribute("aria-busy");
+    if (summary.contents) {
+      due.hidden = false;
+      due.dataset.state = "ready";
+      due.textContent = "待复习 " + summary.contents + " 章" +
+        (summary.overdue_contents ? "，其中 " + summary.overdue_contents + " 章已逾期" : "");
+    } else if (showEmpty) {
+      due.hidden = false;
+      due.dataset.state = "empty";
+      due.textContent = "今日暂无待复习章节";
+    } else {
+      due.hidden = true;
+      due.dataset.state = "empty";
+      due.textContent = "";
+    }
     for (const card of cards) {
       const badge = card.querySelector("[data-module-due]");
       const n = summary.modules?.[card.dataset.moduleId]?.due;
@@ -127,6 +184,12 @@
     document.body.classList.remove("auth-checking", "is-authenticated", "is-guest", "auth-error");
     document.body.classList.add(status === "authenticated" ? "is-authenticated" : status === "guest" ? "is-guest" : "auth-error");
     $("shelfGuestMode").hidden = status === "authenticated";
+    if (status !== "authenticated") {
+      resume.hidden = true;
+      due.hidden = true;
+      resume.removeAttribute("aria-busy");
+      due.removeAttribute("aria-busy");
+    }
     $("shelfGuestCopy").textContent = status === "error" ?
       "暂时无法确认登录状态，仍可浏览书籍。" : "登录后可同步阅读进度和收藏。";
     const page = location.pathname + location.search + location.hash;
@@ -144,7 +207,11 @@
     if (key !== account) {
       notice.hidden = true;
       paintLibrary({});
-      paintDue();
+      paintDue({}, false);
+      if (key !== null) {
+        setResumePending();
+        setDuePending();
+      }
       for (const card of cards) {
         bookmark(card, false);
         card.querySelector("[data-save-book]").disabled = !!key;
@@ -169,8 +236,13 @@
         clearTimeout(timer);
       }
     }
-    read("/api/library", paintLibrary, () => message("暂时无法读取进度，请刷新重试"));
+    read("/api/library", paintLibrary, () => {
+      setResumeError();
+      message("暂时无法读取进度，请刷新重试");
+    });
     read("/api/daily", data => paintDue(data.summary), () => {
+      due.removeAttribute("aria-busy");
+      due.dataset.state = "error";
       due.textContent = "暂时无法读取复习安排，";
       const retry = document.createElement("button");
       retry.textContent = "重试";

@@ -293,7 +293,7 @@
     if (ctl) return;
     ctl = document.createElement("div");
     ctl.className = "glossary-ctl";
-    ctl.innerHTML = '<button type="button" class="gc-btn" aria-label="术语注释设置" title="术语注释设置">Aa</button>';
+    ctl.innerHTML = '<button type="button" class="gc-btn" aria-label="术语注释设置" title="术语注释（点击切换显示密度）">术语</button>';
     ctlPanel = document.createElement("div");
     ctlPanel.className = "gc-panel";
     ctlPanel.hidden = true;
