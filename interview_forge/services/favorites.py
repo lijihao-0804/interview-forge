@@ -7,9 +7,18 @@
 """
 from __future__ import annotations
 
+import json
+import os
+import re
 from typing import Any
 
 from interview_forge.core.runtime import server_runtime
+from interview_forge.services.private_archive_store import private_directory
+
+_INTERVIEW_QA_MODULE = "interview-qa-study"
+_INTERVIEW_QA_PREFIX = _INTERVIEW_QA_MODULE + ":"
+_QA_CHAPTER_RE = re.compile(r"chapter-\d{2}\.html")
+_QA_ANCHOR_RE = re.compile(r"[A-Za-z0-9_-]+")
 
 
 def _now() -> str:
@@ -21,6 +30,58 @@ def _connect(db_path=None):
         return server_runtime.connect()
     return server_runtime.connect(db_path)
 
+
+def _interview_qa_manifest() -> dict[str, Any]:
+    """Read the deployed private Q&A manifest, failing open to legacy URLs."""
+    value = os.environ.get("INTERVIEW_FORGE_INTERVIEW_QA_DIR", "").strip()
+    if not value:
+        return {}
+    try:
+        directory = private_directory(value)
+    except ValueError:
+        return {}
+    manifest_path = directory / "qa-index.json"
+    try:
+        if (directory.is_symlink() or not manifest_path.is_file()
+                or not manifest_path.resolve().is_relative_to(directory.resolve())):
+            return {}
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _canonical_interview_qa_url(target_id: str, manifest: dict[str, Any]) -> str:
+    """Resolve a private Q&A favorite through the current generated manifest."""
+    if not target_id.startswith(_INTERVIEW_QA_PREFIX) or not manifest:
+        return ""
+    qid = target_id[len(_INTERVIEW_QA_PREFIX):].strip()
+    if not qid:
+        return ""
+    entry = manifest.get(qid)
+    if not isinstance(entry, dict):
+        entry = manifest.get(qid.upper())
+    if not isinstance(entry, dict):
+        return ""
+    filename = entry.get("f")
+    anchor = entry.get("a")
+    if not isinstance(filename, str) or not _QA_CHAPTER_RE.fullmatch(filename):
+        return ""
+    if not isinstance(anchor, str) or not _QA_ANCHOR_RE.fullmatch(anchor):
+        return ""
+    return f"/library/{_INTERVIEW_QA_MODULE}/{filename}#{anchor}"
+
+
+def _is_interview_qa_target(target_type: str, target_id: str) -> bool:
+    return target_type == "content" and str(target_id).startswith(_INTERVIEW_QA_PREFIX)
+
+
+def _normalize_favorite_url(target_type: str, target_id: str, url: str) -> str:
+    """Repair known private Q&A links in memory; leave every other favorite untouched."""
+    if not _is_interview_qa_target(target_type, target_id):
+        return url
+    canonical = _canonical_interview_qa_url(str(target_id), _interview_qa_manifest())
+    return canonical or url
 
 
 def add_favorite(
@@ -38,6 +99,7 @@ def add_favorite(
         raise ValueError("target_type 必须是 problem 或 content")
     if not str(target_id).strip():
         raise ValueError("target_id 不能为空")
+    url = _normalize_favorite_url(target_type, str(target_id), url)
     conn = _connect(db_path)
     try:
         conn.execute(
@@ -110,7 +172,17 @@ def list_favorites(module_id: str = "", target_type: str = "", db_path=None) -> 
         rows = conn.execute(sql, params).fetchall()
     finally:
         conn.close()
-    return [dict(row) for row in rows]
+    items = [dict(row) for row in rows]
+    manifest: dict[str, Any] | None = None
+    for item in items:
+        target_id = str(item.get("target_id") or "")
+        if _is_interview_qa_target(str(item.get("target_type") or ""), target_id):
+            if manifest is None:
+                manifest = _interview_qa_manifest()
+            canonical = _canonical_interview_qa_url(target_id, manifest)
+            if canonical:
+                item["url"] = canonical
+    return items
 
 
 def favorite_ids(target_type: str = "", db_path=None) -> list[str]:

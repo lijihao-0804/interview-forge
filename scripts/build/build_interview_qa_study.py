@@ -915,6 +915,12 @@ def mock_page(study):
 .mk-panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:16px 0;box-shadow:0 8px 24px rgba(31,42,68,.06)}
 .mk-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
 .mk-row .lbl{font-size:13px;color:var(--muted);min-width:52px}
+.mk-module-row{align-items:flex-start}
+.mk-module-row>.lbl{padding-top:4px}
+.mk-modules{display:flex;flex:1;min-width:0;flex-wrap:wrap;align-content:flex-start;gap:7px;
+  height:68px;min-height:68px;max-height:68px;overflow-y:auto;padding:1px 4px 3px 1px;scrollbar-width:thin}
+.mk-modules>.mk-note{width:100%;padding:4px 0}
+.mk-modules .mk-chip{max-width:100%;overflow-wrap:anywhere;text-align:left}
 .mk-seg button,.mk-chip{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:9px;padding:7px 13px;font:inherit;font-size:13px;cursor:pointer}
 .mk-seg button.active,.mk-chip.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .mk-chip{font-size:12.5px;padding:5px 11px}
@@ -952,7 +958,8 @@ def mock_page(study):
   .mk-dialog-actions button{min-height:42px;border:1px solid var(--line);border-radius:9px;padding:9px 15px;font:inherit;font-size:14px;cursor:pointer}
   .mk-dialog-actions .mk-continue{background:var(--panel);color:var(--text)}
   .mk-dialog-actions .mk-end-confirm{border-color:var(--brand);background:var(--brand-soft);color:var(--text);font-weight:650}
-@media(max-width:640px){.mk-wrap{padding:10px}.mk-panel,.mk-q{padding:16px}}
+@media(max-width:640px){.mk-wrap{padding:10px}.mk-panel,.mk-q{padding:16px}
+  .mk-modules{height:98px;min-height:98px;max-height:98px}}
   @media(max-width:400px){.mk-dialog{padding:16px}.mk-dialog-actions{flex-direction:column}.mk-dialog-actions button{width:100%}}
 </style>""" + STUDY_CSS + """</head>
 <body><div class="shell">__TOPBAR__
@@ -965,7 +972,7 @@ def mock_page(study):
       <span class="mk-seg"><button type="button" data-src="qa" class="active">面试题</button><button type="button" data-src="hot100">力扣 Hot100</button></span>
     </div>
     <div id="mkQaOpts">""" + study + """
-      <div class="mk-row"><span class="lbl">模块</span><span id="mkModules" class="mk-row" style="margin:0"></span></div>
+      <div class="mk-row mk-module-row"><span class="lbl">模块</span><div id="mkModules" class="mk-modules" role="group" aria-label="模块筛选" aria-live="polite" aria-busy="true"><span class="mk-note">正在读取模块…</span></div></div>
       <label class="mk-note"><input type="checkbox" id="mkShuffle"> 随机抽题</label>
     </div>
     <div class="mk-row"><span class="lbl">题量</span>
@@ -1004,19 +1011,30 @@ def mock_page(study):
   document.addEventListener('studychange', updatePool);
   $('mkShuffle').onchange=updatePool;
   let loading;
-  function loadQA(){ if(loading) return loading; return loading=fetch('qa-index.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
+  function moduleState(state,text){
+    var box=$('mkModules');
+    box.setAttribute('aria-busy',state==='loading'?'true':'false');
+    if(state==='loading'||state==='error'){
+      var note=document.createElement('span');note.className='mk-note';note.textContent=text;
+      box.replaceChildren(note);
+    }
+  }
+  function loadQA(){ if(loading) return loading; moduleState('loading','正在读取模块…'); return loading=fetch('qa-index.json',{credentials:'same-origin',cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('qa-index');return r.json()}).then(function(d){
     S.qa=Object.keys(d).map(qid=>{
       const v=d[qid];
       return {qid,title:v.t,hint:v.s,file:v.f,anchor:v.a,pri:v.p,mod:v.c||'',type:v.type,order:v.order};
     });
+    var buttons=[];
     for(const mod of new Set(S.qa.map(q=>q.mod))){
       const b=document.createElement('button');
       b.type='button'; b.className='mk-chip on'; b.dataset.mod=mod;
       b.onclick=()=>{S.modsOff[mod]=!b.classList.toggle('on'); updatePool();};
-      $('mkModules').append(b);
+      buttons.push(b);
     }
+    $('mkModules').replaceChildren.apply($('mkModules'),buttons);
+    $('mkModules').setAttribute('aria-busy','false');
     return S.qa;
-  }).catch(error=>{loading=null; throw error;})}
+  }).catch(error=>{loading=null; moduleState('error','模块读取失败，点击开始模拟重试'); throw error;})}
   function loadHot(){ if(S.hot) return Promise.resolve(S.hot); return fetch('/library/manifest.json',{credentials:'same-origin',cache:'force-cache'}).then(function(r){return r.json()}).then(function(d){
     var m=(d.modules||[]).filter(function(x){return x.id==='hot100'})[0];var chs=(m&&m.chapters)||[];
     S.hot=chs.map(function(c){var u=c.url;if(u.indexOf('http')!==0){u=new URL(u,location.origin+'/library/').href;}return {qid:String(c.id).replace(/^hot100:/,''),title:c.title,url:u,pri:'',mod:'Hot100'}});

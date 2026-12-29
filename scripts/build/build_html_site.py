@@ -2826,7 +2826,9 @@ def transform_solution_page(
     右栏 On This Page（toc）；窄屏断点退化为单列（见 SITE_CSS）。"""
     from bs4 import BeautifulSoup
 
-    is_solution = "03-题解" in source.parts or "company-solutions" in source.parts or "huawei-od" in source.parts or "ai-exam" in source.parts
+    is_hot100_solution = "03-题解" in source.parts
+    is_solution = is_hot100_solution or "company-solutions" in source.parts or "huawei-od" in source.parts or "ai-exam" in source.parts
+    inserted_progress = False
     soup = BeautifulSoup(page, "html.parser")
     body = soup.find("article", class_="markdown-body")
     if body is None:
@@ -2957,7 +2959,7 @@ def transform_solution_page(
             h1 = main_card.find("h1")
             if h1 is not None:
                 match = re.match(r"(\d{4})-", source.stem)
-                if collection or match:
+                if collection is not None or (is_hot100_solution and match):
                     problem_id = collection.problem_id if collection else int(match.group(1))
                     progress_bar = (
                         '<section class="solution-progress" id="solutionProgress" '
@@ -2994,6 +2996,7 @@ def transform_solution_page(
                         body_node = main_card.find("article", class_="markdown-body")
                         body_node["data-solution-languages"] = collection.languages
                     h1.insert_after(progress_markup)
+                    inserted_progress = True
                     progress_node = h1.find_next_sibling("section", id="solutionProgress")
                     if progress_node is not None:
                         progress_node.insert_after(BeautifulSoup(SELFTEST_BAR, "html.parser"))
@@ -3005,9 +3008,9 @@ def transform_solution_page(
             # 内联进页面因此离线 file:// 打开同样可用。
             page = page.replace("</head>", "<style>" + SELFTEST_CSS + "</style>\n</head>", 1)
             page = page.replace("</body>", "<script>" + SELFTEST_JS + "</script>\n</body>", 1)
-        if progress_css_href:
+        if inserted_progress and progress_css_href:
             page = page.replace("</head>", '<link rel="stylesheet" href="' + html.escape(progress_css_href) + '">\n</head>', 1)
-        if progress_js_href:
+        if inserted_progress and progress_js_href:
             page = page.replace("</body>", '<script src="' + html.escape(progress_js_href) + '" defer></script>\n</body>', 1)
     return page
 
