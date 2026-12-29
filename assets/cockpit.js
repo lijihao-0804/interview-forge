@@ -412,7 +412,7 @@
     if(remaining===0) {end=0;clearInterval(interval);}
     const clock=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0");
     $("timerDisplay").textContent=clock;
-    $("timerNote").textContent=end?"正在专注，关闭窗口后计时继续":!remaining?"本轮专注已完成":remaining!==minutes*60?"计时已暂停":"选择一段不受打扰的学习时间";
+    $("timerNote").textContent=end?`正在专注（共 ${minutes} 分钟，关闭窗口后计时继续）`:!remaining?"本轮专注已完成":remaining!==minutes*60?`计时已暂停（剩余 ${clock}）`:`已就绪：${minutes} 分钟（点击开始专注）`;
     $("timerSwitch").textContent=end?"暂停":remaining&&remaining!==minutes*60?"继续":"开始专注";
     document.querySelectorAll('[data-open="timer"] span').forEach(n=>n.textContent=end?clock:remaining?"专注计时":"专注完成");
     document.querySelectorAll("[data-minutes]").forEach(n=>{
