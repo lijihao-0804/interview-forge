@@ -6,8 +6,9 @@
 ASSET_VERSION = "20261112-guest-python"
 INTERACTION_VERSION = "20261228-mobile-reader"
 SITE_CSS_VERSION = INTERACTION_VERSION
-LIBRARY_CSS_VERSION = INTERACTION_VERSION
+LIBRARY_CSS_VERSION = "20261229-diagram-viewport"
 LIBRARY_DIAGRAM_CSS_VERSION = LIBRARY_CSS_VERSION + "-compact-diagrams"
+LIBRARY_MERMAID_VERSION = "20261229-diagram-viewport"
 SOLUTION_PROGRESS_VERSION = "20261118-reader-progress"
 SITE_JS_VERSION = "20261228-reader-code"
 DELIVERED_ASSET_VERSIONS = {
@@ -16,6 +17,7 @@ DELIVERED_ASSET_VERSIONS = {
     "ui.js": INTERACTION_VERSION,
     "site.css": SITE_CSS_VERSION,
     "library.css": LIBRARY_CSS_VERSION,
+    "library-mermaid.js": LIBRARY_MERMAID_VERSION,
     "site.js": SITE_JS_VERSION,
     "solution-progress.js": SOLUTION_PROGRESS_VERSION,
     "auth-widget.js": "13",
@@ -23,8 +25,8 @@ DELIVERED_ASSET_VERSIONS = {
     "theme-toggle.js": "4",
     "guest-auth.js": "3",
     "coach-math.js": "4",
-    "ai-assistant.js": "62",
-    "ai-assistant.css": "24",
+    "ai-assistant.js": "63",
+    "ai-assistant.css": "25",
     "ai-launcher.js": "9",
     "ai-launcher.css": "7",
     "ai-page-context.js": "6",

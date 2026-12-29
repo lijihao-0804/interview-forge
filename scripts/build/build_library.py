@@ -76,7 +76,13 @@ if str(_PROJECT_ROOT) not in sys.path:
 import markdown
 from interview_forge.core.paths import ROOT as HOT100_ROOT
 from scripts.build import bookshelf, build_cache, build_hot200_extra, exam_shelf, transformer_labs
-from scripts.build.asset_version import ASSET_VERSION, DELIVERED_ASSET_VERSIONS, LIBRARY_CSS_VERSION, LIBRARY_DIAGRAM_CSS_VERSION
+from scripts.build.asset_version import (
+    ASSET_VERSION,
+    DELIVERED_ASSET_VERSIONS,
+    LIBRARY_CSS_VERSION,
+    LIBRARY_DIAGRAM_CSS_VERSION,
+    LIBRARY_MERMAID_VERSION,
+)
 from scripts.build.reader_fragment_links import repair_contents
 from pygments import highlight as pygments_highlight
 from pygments.formatters import HtmlFormatter
@@ -116,7 +122,7 @@ PARALLEL_WORKERS = min(8, os.cpu_count() or 4)
 # LIBRARY_STYLE_VERSION：通用书架 CSS 版本；LIBRARY_DIAGRAM_STYLE_VERSION 仅供含图章节刷新。
 LIBRARY_STYLE_VERSION = LIBRARY_CSS_VERSION
 LIBRARY_DIAGRAM_STYLE_VERSION = LIBRARY_DIAGRAM_CSS_VERSION
-LIBRARY_MERMAID_VERSION = "20261010-compact-flowcharts"
+# LIBRARY_MERMAID_VERSION is shared with the server-side asset rewriter.
 NOTES_ROOT = HOT100_ROOT / "books"
 OUTPUT_ROOT = HOT100_ROOT / "library"
 _GENERATED_CHAPTER_PAGE = re.compile(r"^chapter-\d+\.html$")
@@ -920,6 +926,19 @@ LIBRARY_CSS += r"""
   .chapter-shell .reader-body :is(th, td) { min-width: 6em; line-height: 1.55; }
   .chapter-shell .reader-body table { max-width: 100%; }
 }
+
+/* Manual dark theme for the private interview QA reader. */
+html[data-theme="dark"] .reader-body.qa-page{background:var(--bg)}
+html[data-theme="dark"] .reader-body.qa-page .qa-toolbar{background:color-mix(in srgb,var(--bg) 94%,transparent)}
+html[data-theme="dark"] .reader-body.qa-page table{color:var(--text);background:var(--panel)}
+html[data-theme="dark"] .reader-body.qa-page :is(th,td){color:var(--text)}
+
+/* Preserve natural diagram type size. Wide/tall SVGs scroll inside the figure
+   instead of being scaled down; ordinary diagrams still center at normal size. */
+.mermaid-diagram.is-rendered .mermaid{max-height:clamp(600px,88vh,780px)}
+.reader pre.mermaid{display:flex;align-items:flex-start;justify-content:flex-start;overflow:auto;overscroll-behavior:contain}
+.reader pre.mermaid svg{display:block;flex:0 0 auto;width:auto!important;max-width:none!important;height:auto;margin:0 auto}
+.mermaid-diagram.is-scrollable pre.mermaid:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 65%,transparent);outline-offset:-3px}
 """
 
 # 章节页 Mermaid 图表的浏览器端渲染驱动，构建时写入 library/assets/library-mermaid.js。
@@ -934,12 +953,38 @@ MERMAID_JS = r"""
     const figure = node.closest('.mermaid-diagram');
     if (figure) figure.classList.add('is-error');
   };
+  const rememberLabel = (node) => {
+    if (!node.dataset.diagramLabel) node.dataset.diagramLabel = node.getAttribute('aria-label') || '图表';
+    return node.dataset.diagramLabel;
+  };
+  const syncDiagramViewport = (node) => {
+    const figure = node.closest('.mermaid-diagram');
+    const svg = node.querySelector('svg');
+    if (!figure || !svg) return;
+    const vb = svg.viewBox?.baseVal;
+    if (vb && vb.width > 0 && vb.height > 0) {
+      svg.style.minWidth = `${Math.ceil(vb.width)}px`;
+      svg.style.minHeight = `${Math.ceil(vb.height)}px`;
+    }
+    const scrollable = node.scrollWidth > node.clientWidth + 2 || node.scrollHeight > node.clientHeight + 2;
+    figure.classList.toggle('is-scrollable', scrollable);
+    if (scrollable) {
+      node.tabIndex = 0;
+      node.setAttribute('aria-label', `${rememberLabel(node)}（可滚动查看完整内容）`);
+    } else {
+      node.removeAttribute('tabindex');
+      node.setAttribute('aria-label', rememberLabel(node));
+    }
+  };
   if (!window.mermaid) {
     diagrams.forEach(markFailed);
     return;
   }
   // 缓存原始源码：mermaid 渲染会把节点内容替换成 svg+样式，切换主题重渲染前需还原
-  diagrams.forEach((node) => { if (!node.dataset.origSrc) node.dataset.origSrc = node.textContent; });
+  diagrams.forEach((node) => {
+    if (!node.dataset.origSrc) node.dataset.origSrc = node.textContent;
+    rememberLabel(node);
+  });
 
   // 配色跟随站内主题：实时读取 library.css 的 --diagram-* 令牌（浅/深两套齐全），
   // 不再写死浅色调色板 —— 否则深色模式下节点/标签的黑色文字在深色底上不可见。
@@ -1005,13 +1050,16 @@ MERMAID_JS = r"""
         yieldAt = performance.now() + 45;
       }
       const figure = node.closest('.mermaid-diagram');
-      figure?.classList.remove('is-error', 'is-rendered');
+      figure?.classList.remove('is-error', 'is-rendered', 'is-scrollable');
+      node.removeAttribute('tabindex');
+      node.setAttribute('aria-label', rememberLabel(node));
       try {
         node.textContent = node.dataset.origSrc || node.textContent;
         delete node.dataset.processed;
         await window.mermaid.run({ nodes: [node], suppressErrors: false });
         if (!node.querySelector('svg')) throw new Error('Mermaid did not create SVG');
         figure?.classList.add('is-rendered');
+        syncDiagramViewport(node);
       } catch (e) {
         console.error('[mermaid] render failed:', e);
         window.__mermaidErr = String(e && (e.message || e));
@@ -1020,7 +1068,26 @@ MERMAID_JS = r"""
         figure?.removeAttribute('aria-busy');
       }
     }
+    requestAnimationFrame(() => diagrams.forEach(syncDiagramViewport));
   };
+
+  let layoutFrame = 0;
+  const scheduleLayout = () => {
+    if (layoutFrame) return;
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0;
+      diagrams.forEach(syncDiagramViewport);
+    });
+  };
+  window.addEventListener('resize', scheduleLayout, { passive: true });
+  window.visualViewport?.addEventListener('resize', scheduleLayout, { passive: true });
+  if ('ResizeObserver' in window) {
+    const observer = new ResizeObserver(scheduleLayout);
+    diagrams.forEach((node) => {
+      const figure = node.closest('.mermaid-diagram');
+      if (figure) observer.observe(figure);
+    });
+  }
 
   const initialTheme = document.documentElement.dataset.theme;
   await renderAll();

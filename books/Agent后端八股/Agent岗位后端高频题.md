@@ -3294,7 +3294,6 @@ private void customer(String message) {
 ```mermaid
 flowchart LR
     subgraph MQ["消息队列三大应用场景"]
-        style MQ fill:#F0F2F5,stroke:#E0E6ED,stroke-width:1.5px
         Async["异步处理"]
         Decouple["解耦"]
         Peak["削峰"]
@@ -3461,21 +3460,21 @@ RocketMQ 中的消息模型就是按照 **主题模型** 所实现的。那么 *
 ```mermaid
 flowchart TB
     subgraph Queue["队列粒度：3 个队列，4 个消费者"]
-        style Queue fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-        direction TB
+        direction LR
         Q1["队列1"] --> C1["消费者1"]
         Q2["队列2"] --> C2["消费者2"]
         Q3["队列3"] --> C3["消费者3"]
-        C4["消费者4(无队列可分配)"]
+        C4["消费者4<br/>(无队列可分配)"]
     end
 
     subgraph Message["消息粒度：同一队列的不同普通消息由组内消费者分担"]
-        style Message fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
-        direction TB
-        MQ1["队列1"] --> MC1["消费者1消费消息1"]
-        MQ1 --> MC2["消费者2消费消息2"]
-        MQ1 --> MC3["消费者3消费消息3"]
+        direction LR
+        MQ1["队列1"] --> MC1["消费者1<br/>消费消息1"]
+        MQ1 --> MC2["消费者2<br/>消费消息2"]
+        MQ1 --> MC3["消费者3<br/>消费消息3"]
     end
+
+    Queue ~~~ Message
 
     classDef queue fill:#4CA497,color:#fff,rx:10,ry:10
     classDef consumer4x fill:#E99151,color:#fff,rx:10,ry:10
@@ -3552,7 +3551,6 @@ NameServer 负责元数据的存储，扮演着集群“中枢神经系统”的
 ```mermaid
 flowchart LR
     subgraph Heartbeat["心跳机制"]
-        style Heartbeat fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
         direction TB
         BK["Broker"] -->|启动时| Reg["注册元数据"]
         BK -->|每隔30秒| HB["发送心跳包"]
@@ -3609,7 +3607,6 @@ Topic 消息量都比较均匀的情况下，如果某个 Broker 上的队列越
 flowchart TB
     subgraph ProducerFlow["生产者发送流程"]
         direction TB
-        style ProducerFlow fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
 
         P["Producer 启动"] -->|1.建立长连接| NS1["连接 NameServer获取路由表"]
         NS1 -->|2.选择队列| LB["负载均衡算法选择 MessageQueue"]
@@ -3646,7 +3643,6 @@ flowchart TB
 flowchart TB
     subgraph ConsumerFlow["消费者消费流程"]
         direction TB
-        style ConsumerFlow fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
 
         C["Consumer 启动"] -->|1.建立长连接| NS2["连接 NameServer获取路由表"]
         NS2 -->|2.建立连接| BK2["与 Broker 建立连接"]
@@ -3879,19 +3875,16 @@ RocketMQ 顺序消息的顺序关系通过消息组（MessageGroup）判定和�
 ```mermaid
 flowchart TB
     subgraph Order["订单系统"]
-        style Order fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
         O1["订单A消息组: orderA"]
         O2["订单B消息组: orderB"]
         O3["订单C消息组: orderC"]
     end
 
     subgraph Queue["队列"]
-        style Queue fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
         Q["队列1(混合存储不同消息组)"]
     end
 
     subgraph Storage["存储顺序"]
-        style Storage fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
         direction LR
         S1["orderA-M1↓"]
         S2["orderB-M1↓"]
@@ -3989,7 +3982,6 @@ RocketMQ 事务消息的方案，具备高性能、可扩展、业务开发简�
 flowchart TB
     subgraph Phase1["阶段一: 发送半事务消息"]
         direction TB
-        style Phase1 fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
         M1["生产者构建消息"] --> M2["发送至服务端"]
         M2 --> M3["服务端持久化消息"]
         M3 --> M4["返回 Ack 确认"]
@@ -3998,7 +3990,6 @@ flowchart TB
 
     subgraph Phase2["阶段二: 执行本地事务"]
         direction TB
-        style Phase2 fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
         L1["生产者开始执行本地事务逻辑"] --> L2{"本地事务执行结果"}
         L2 -->|Commit| L3["提交二次确认 Commit"]
         L2 -->|Rollback| L4["提交二次确认 Rollback"]
@@ -4007,14 +3998,12 @@ flowchart TB
 
     subgraph Phase3["阶段三: 事务回查机制"]
         direction TB
-        style Phase3 fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
         C1["服务端未收到确认或收到 Unknown"] --> C2["固定时间后发起消息回查"]
         C2 --> C3["生产者检查本地事务最终状态"]
         C3 --> C4["再次提交二次确认"]
     end
 
     subgraph Result["最终处理"]
-        style Result fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
         direction TB
         R1["Commit: 消息投递给消费者"]
         R2["Rollback: 回滚事务不投递消息"]
@@ -4348,11 +4337,9 @@ RocketMQ 5.x 新版领域模型里，**生产者是轻量、匿名的运行实�
 flowchart TB
     subgraph ConsumerGroup["消费者组概念"]
         direction TB
-        style ConsumerGroup fill:#F0F2F5,stroke:#E0E6ED,stroke-width:1.5px
 
         subgraph Cluster["集群消费模式（以队列粒度为例）"]
             direction TB
-            style Cluster fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
             CG["消费者组"] --> C1["消费者1消费队列1"]
             CG --> C2["消费者2消费队列2"]
             CG --> C3["消费者3空闲"]
@@ -4361,7 +4348,6 @@ flowchart TB
 
         subgraph Broadcast["广播消费模式"]
             direction TB
-            style Broadcast fill:#F5F7FA,stroke:#E0E6ED,stroke-width:1.5px
             BG["消费者组"] --> B1["消费者1消费所有消息"]
             BG --> B2["消费者2消费所有消息"]
             BG --> B3["消费者3消费所有消息"]

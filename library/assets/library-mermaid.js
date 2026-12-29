@@ -5,12 +5,38 @@
     const figure = node.closest('.mermaid-diagram');
     if (figure) figure.classList.add('is-error');
   };
+  const rememberLabel = (node) => {
+    if (!node.dataset.diagramLabel) node.dataset.diagramLabel = node.getAttribute('aria-label') || '图表';
+    return node.dataset.diagramLabel;
+  };
+  const syncDiagramViewport = (node) => {
+    const figure = node.closest('.mermaid-diagram');
+    const svg = node.querySelector('svg');
+    if (!figure || !svg) return;
+    const vb = svg.viewBox?.baseVal;
+    if (vb && vb.width > 0 && vb.height > 0) {
+      svg.style.minWidth = `${Math.ceil(vb.width)}px`;
+      svg.style.minHeight = `${Math.ceil(vb.height)}px`;
+    }
+    const scrollable = node.scrollWidth > node.clientWidth + 2 || node.scrollHeight > node.clientHeight + 2;
+    figure.classList.toggle('is-scrollable', scrollable);
+    if (scrollable) {
+      node.tabIndex = 0;
+      node.setAttribute('aria-label', `${rememberLabel(node)}（可滚动查看完整内容）`);
+    } else {
+      node.removeAttribute('tabindex');
+      node.setAttribute('aria-label', rememberLabel(node));
+    }
+  };
   if (!window.mermaid) {
     diagrams.forEach(markFailed);
     return;
   }
   // 缓存原始源码：mermaid 渲染会把节点内容替换成 svg+样式，切换主题重渲染前需还原
-  diagrams.forEach((node) => { if (!node.dataset.origSrc) node.dataset.origSrc = node.textContent; });
+  diagrams.forEach((node) => {
+    if (!node.dataset.origSrc) node.dataset.origSrc = node.textContent;
+    rememberLabel(node);
+  });
 
   // 配色跟随站内主题：实时读取 library.css 的 --diagram-* 令牌（浅/深两套齐全），
   // 不再写死浅色调色板 —— 否则深色模式下节点/标签的黑色文字在深色底上不可见。
@@ -76,13 +102,16 @@
         yieldAt = performance.now() + 45;
       }
       const figure = node.closest('.mermaid-diagram');
-      figure?.classList.remove('is-error', 'is-rendered');
+      figure?.classList.remove('is-error', 'is-rendered', 'is-scrollable');
+      node.removeAttribute('tabindex');
+      node.setAttribute('aria-label', rememberLabel(node));
       try {
         node.textContent = node.dataset.origSrc || node.textContent;
         delete node.dataset.processed;
         await window.mermaid.run({ nodes: [node], suppressErrors: false });
         if (!node.querySelector('svg')) throw new Error('Mermaid did not create SVG');
         figure?.classList.add('is-rendered');
+        syncDiagramViewport(node);
       } catch (e) {
         console.error('[mermaid] render failed:', e);
         window.__mermaidErr = String(e && (e.message || e));
@@ -91,7 +120,26 @@
         figure?.removeAttribute('aria-busy');
       }
     }
+    requestAnimationFrame(() => diagrams.forEach(syncDiagramViewport));
   };
+
+  let layoutFrame = 0;
+  const scheduleLayout = () => {
+    if (layoutFrame) return;
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0;
+      diagrams.forEach(syncDiagramViewport);
+    });
+  };
+  window.addEventListener('resize', scheduleLayout, { passive: true });
+  window.visualViewport?.addEventListener('resize', scheduleLayout, { passive: true });
+  if ('ResizeObserver' in window) {
+    const observer = new ResizeObserver(scheduleLayout);
+    diagrams.forEach((node) => {
+      const figure = node.closest('.mermaid-diagram');
+      if (figure) observer.observe(figure);
+    });
+  }
 
   const initialTheme = document.documentElement.dataset.theme;
   await renderAll();
