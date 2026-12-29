@@ -14,22 +14,42 @@
 <link rel="stylesheet" href="../assets/study-lists.css?v=1">
 <script src="../assets/guest-auth.js?v=2"></script>
 <script src="../assets/study-lists.js?v=1"></script>
+<style>
+body[data-forge-page="history"] .history-state {display:grid;justify-items:center;gap:8px;min-width:0;margin:15px 0 18px;padding:34px 20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:center}
+body[data-forge-page="history"] .history-state strong {font-size:17px;line-height:1.45;color:var(--text)}
+body[data-forge-page="history"] .history-state p {max-width:56ch;color:var(--muted);overflow-wrap:anywhere}
+body[data-forge-page="history"] .history-state-icon {width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:history-state-spin .8s linear infinite}
+body[data-forge-page="history"] .notice .ui-error {display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;min-width:0}
+body[data-forge-page="history"] .notice .round-button {display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:7px 15px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--brand);font:inherit;font-weight:650;flex:none}
+@keyframes history-state-spin {to {transform:rotate(360deg)}}
+@media(max-width:420px) {
+  body[data-forge-page="history"] .history-state {padding:28px 15px}
+}
+@media(prefers-reduced-motion:reduce) {
+  body[data-forge-page="history"] .history-state-icon {animation:none}
+}
+</style>
 </head>
 <body class="forge-view" data-forge-page="history">
-<div class="shell">
+<div class="shell" id="historyShell" data-history-state="verifying">
   <div class="study-bar">
     <nav class="page-nav" aria-label="面包屑"><a href="../cockpit.html">中控台</a><span aria-hidden="true">›</span><span aria-current="page">学习记录</span></nav>
     <div class="study-actions"><div id="workspaceAccount"></div><div id="workspaceUtilities"></div></div>
   </div>
   <header class="top"><h1>学习记录</h1><a href="favorites.html">我的收藏 →</a></header>
-  <div id="notice" class="notice" hidden>暂时无法连接学习服务，学习记录未能读取；请检查网络后重试。</div>
-  <section class="stats" aria-label="学习统计">
+  <div id="notice" class="notice" hidden></div>
+  <div id="historyState" class="history-state" role="status" aria-live="polite" aria-atomic="true">
+    <span class="history-state-icon" aria-hidden="true"></span>
+    <strong id="historyStateTitle">正在确认登录状态…</strong>
+    <p id="historyStateCopy" class="muted">正在检查当前账号，请稍候。</p>
+  </div>
+  <section id="historyStats" class="stats" aria-label="学习统计" hidden>
     <div class="stat"><span>今天看题</span><strong id="todayViewed" data-unit="题">—</strong></div>
     <div class="stat"><span>今天通过</span><strong id="todayRounds" data-unit="题">—</strong></div>
     <div class="stat"><span>累计通过</span><strong id="completedCount" data-unit="题">—</strong></div>
     <div class="stat"><span>连续学习</span><strong id="streakCount" data-unit="天">—</strong></div>
   </section>
-  <div class="columns">
+  <div class="columns" id="historyColumns" hidden>
     <section class="card" aria-label="近一年学习日">
       <div class="list-head"><h2>学习日历</h2><span class="muted">浏览量包含题目和章节</span></div>
       <ul id="dayList"></ul>
@@ -40,7 +60,7 @@
       <ul id="eventList"></ul>
     </section>
   </div>
-  <section class="card" style="margin-top:16px" aria-label="最近力扣提交">
+  <section class="card" id="historySubmits" style="margin-top:16px" aria-label="最近力扣提交" hidden>
     <h2>力扣提交记录</h2>
     <ul id="submitList"></ul>
   </section>
@@ -54,17 +74,49 @@ function fetchWithTimeout(input,options,timeout=12000){
   const timer=setTimeout(()=>controller.abort(),timeout);
   return fetch(input,request).finally(()=>clearTimeout(timer));
 }
+const shell=document.getElementById('historyShell');
+const notice=document.getElementById('notice');
+const historyState=document.getElementById('historyState');
+const historyStateTitle=document.getElementById('historyStateTitle');
+const historyStateCopy=document.getElementById('historyStateCopy');
+const historyStateIcon=historyState.querySelector('.history-state-icon');
+const historyStats=document.getElementById('historyStats');
+const historyColumns=document.getElementById('historyColumns');
+const historySubmits=document.getElementById('historySubmits');
 const moreDays = document.getElementById('moreDays');
-function clearHistory(){
+let load;
+
+function hideNotice(){
+  notice.hidden = true;
+  notice.className = 'notice';
+  notice.removeAttribute('role');
+  notice.replaceChildren();
+}
+function setHistoryState(state,title,copy){
+  const busy = state === 'verifying' || state === 'loading';
+  shell.dataset.historyState = state;
+  historyState.hidden = !(busy || state === 'empty');
+  historyStateIcon.hidden = !busy;
+  if (title) historyStateTitle.textContent = title;
+  if (copy) historyStateCopy.textContent = copy;
+  historyStats.hidden = !(state === 'ready' || state === 'empty');
+  historyColumns.hidden = state !== 'ready';
+  historySubmits.hidden = state !== 'ready';
+}
+function resetHistoryData(){
   for (const id of ['todayViewed','todayRounds','completedCount','streakCount']) {
     document.getElementById(id).textContent = '—';
   }
-  for (const id of ['dayList','eventList','submitList','notice']) document.getElementById(id).replaceChildren();
-  document.getElementById('notice').hidden = true;
+  for (const id of ['dayList','eventList','submitList']) document.getElementById(id).replaceChildren();
   moreDays.hidden = true;
   moreDays.textContent = '';
   moreDays.removeAttribute('aria-expanded');
   moreDays.onclick = null;
+}
+function clearHistory(){
+  resetHistoryData();
+  hideNotice();
+  setHistoryState('verifying','正在确认登录状态…','正在检查当前账号，请稍候。');
 }
 function renderDays(days){
   const maxViewed = days.reduce((high, day) => Math.max(high, Number(day.viewed) || 0), 1);
@@ -101,27 +153,42 @@ function revealDate(){
   target.focus({preventScroll:true});
 }
 window.addEventListener('hashchange', revealDate);
-function showGuestState(session){
-  const notice=document.getElementById('notice');
-  notice.hidden=false;notice.className='notice guest-notice';notice.textContent='';
-  if (session?.status === 'error') {
-    InterviewForgeUI.renderError(notice,'暂时无法确认登录状态，请检查网络后重试','重试',()=>location.reload());
+function retryAuth(){
+  const button = notice.querySelector('[data-retry]');
+  if (button) button.disabled = true;
+  const auth = window.InterviewForgeAuth;
+  if (auth && typeof auth.refresh === 'function') {
+    const request = auth.refresh();
+    if (request && typeof request.catch === 'function') request.catch(()=>{});
     return;
   }
+  location.reload();
+}
+function showGuestState(session){
+  resetHistoryData();
+  if (session?.status === 'error') {
+    setHistoryState('error');
+    notice.hidden=false;
+    notice.className='notice error-notice';
+    notice.setAttribute('role','alert');
+    InterviewForgeUI.renderError(notice,'暂时无法确认登录状态，请检查网络后重试','重试',retryAuth);
+    return;
+  }
+  setHistoryState('guest');
+  notice.hidden=false;notice.className='notice guest-notice';notice.setAttribute('role','status');notice.textContent='';
   const copy=document.createElement('span');copy.textContent='游客可继续阅读题解和书架；学习记录需登录后查看。';
-  const login=document.createElement('a');login.href='/pages/login.html?next='+encodeURIComponent(location.pathname+location.search+location.hash);login.textContent='登录';
-  const register=document.createElement('a');register.href='/pages/register.html?next='+encodeURIComponent(location.pathname+location.search+location.hash);register.textContent='注册';
+  const guestAuth=window.InterviewForgeGuestAuth;
+  const login=document.createElement('a');login.href=guestAuth?.authHref?guestAuth.authHref('/pages/login.html'):'/pages/login.html?next='+encodeURIComponent(location.pathname+location.search+location.hash);login.textContent='登录';
+  const register=document.createElement('a');register.href=guestAuth?.authHref?guestAuth.authHref('/pages/register.html'):'/pages/register.html?next='+encodeURIComponent(location.pathname+location.search+location.hash);register.textContent='注册';
   notice.append(copy,document.createTextNode(' '),login,document.createTextNode(' · '),register);
-  ['todayViewed','todayRounds','completedCount','streakCount'].forEach(id=>document.getElementById(id).textContent='—');
-  document.getElementById('dayList').innerHTML='<li class="empty">登录后查看学习日、完成量和提交记录。</li>';
-  document.getElementById('eventList').innerHTML='<li class="empty">登录后查看最近刷题记录。</li>';
-  document.getElementById('submitList').innerHTML='<li class="empty">登录后查看力扣同步记录。</li>';
 }
 async function loadHistory(current){
+  resetHistoryData();
+  hideNotice();
+  setHistoryState('loading','正在加载学习记录…','正在读取学习日历、最近刷题和提交记录。');
   const dayList=document.getElementById('dayList');
   const eventList=document.getElementById('eventList');
   const submitList=document.getElementById('submitList');
-  const notice=document.getElementById('notice');
   try{
     const auth=window.InterviewForgeAuth;
     const [dashboardResponse,manifestResponse]=await Promise.all([
@@ -130,20 +197,23 @@ async function loadHistory(current){
     ]);
     if (!current()) return;
     if(dashboardResponse.status===401){
-      auth?.handleUnauthorized('查看学习记录');
-      showGuestState();
+      if (auth?.handleUnauthorized) {
+        auth.handleUnauthorized('查看学习记录');
+        if (current()) showGuestState();
+      } else {
+        showGuestState();
+      }
       return;
     }
     if(!dashboardResponse.ok||!manifestResponse.ok)throw new Error('unavailable');
-    const data=await dashboardResponse.json();
-    const manifest=await manifestResponse.json();
+    const [data,manifest]=await Promise.all([dashboardResponse.json(),manifestResponse.json()]);
     if (!current()) return;
     const manifestUrl=manifestResponse.url||new URL('../library/manifest.json',location.href).href;
     const hotModule=(manifest.modules||[]).find(module=>module.id==='hot100');
     const byKey=new Map((hotModule?.chapters||[]).map(chapter=>[chapter.id,chapter]));
     const learningRecord=window.InterviewForgeLearningRecord;
     const problemInfo=(record)=>{
-      const key=learningRecord.problemKey(record?.problem_id)||learningRecord.problemKey(record?.content_id);
+      const key=learningRecord?(learningRecord.problemKey(record?.problem_id)||learningRecord.problemKey(record?.content_id)):'';
       const chapter=key?byKey.get(key):null;
       if(!chapter)return null;
       const url=learningRecord.normalizeHot100Path(chapter.url,manifestUrl);
@@ -155,7 +225,6 @@ async function loadHistory(current){
     document.getElementById('completedCount').textContent=summary.completed_problems||0;
     document.getElementById('streakCount').textContent=summary.streak||0;
     const allDays=(data.activity||[]).filter(day=>day.viewed||day.rounds||day.submits).reverse();
-    renderDays(allDays);
     const events=(data.recent||[]).slice(0,20);
     eventList.innerHTML=events.length?events.map(event=>{
       const info=problemInfo(event);
@@ -170,16 +239,25 @@ async function loadHistory(current){
       const status=String(item.status||'').toUpperCase();
       return `<li><div class="event-title">${name}</div><div class="submit-meta"><span class="status-pill ${esc(status.toLowerCase())}">${esc(status)}</span><span class="muted">${esc(item.lang||'')} · ${localTime(item.submitted_at)}</span></div></li>`;
     }).join(''):'<li class="empty">还没有同步力扣提交记录</li>';
+    hideNotice();
+    if (!allDays.length && !events.length && !submits.length) {
+      setHistoryState('empty','还没有学习记录','打开题解或阅读章节后，这里会显示学习日历、最近刷题和提交记录。');
+      renderDays([]);
+      return;
+    }
+    setHistoryState('ready');
+    renderDays(allDays);
   }catch(_){
     if (!current()) return;
+    resetHistoryData();
+    setHistoryState('error');
     notice.hidden=false;
+    notice.className='notice error-notice';
+    notice.setAttribute('role','alert');
     InterviewForgeUI.renderError(notice,'学习记录暂时无法加载，请检查网络后重试','重试',load);
-    dayList.innerHTML='<li class="empty">等待学习记录加载</li>';
-    eventList.innerHTML='<li class="empty">等待学习记录加载</li>';
-    submitList.innerHTML='<li class="empty">等待学习记录加载</li>';
   }
 }
-const load=bindStudyView({clear:clearHistory,load:loadHistory,signedOut:showGuestState});
+load=bindStudyView({clear:clearHistory,load:loadHistory,signedOut:showGuestState});
 </script>
 
 <script>

@@ -13,7 +13,9 @@ class UiRetryContractTests(unittest.TestCase):
             "InterviewForgeUI.renderError(notice,'学习记录暂时无法加载，请检查网络后重试','重试',load)",
             source,
         )
-        self.assertIn("等待学习记录加载", source)
+        self.assertIn("data-history-state=\"verifying\"", source)
+        self.assertIn("正在加载学习记录", source)
+        self.assertNotIn("等待学习记录加载", source)
 
     def test_leetcode_status_query_failure_can_be_retried_without_resubmitting_sync(self):
         source = (ROOT / "pages" / "leetcode-connect.html").read_text(encoding="utf-8")
