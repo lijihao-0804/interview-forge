@@ -1,4 +1,5 @@
 """Run with FORGE_CODE_FOCUS_BROWSER_ACCEPTANCE=1 and Playwright with Chrome installed."""
+import json
 import os
 import unittest
 from pathlib import Path
@@ -33,6 +34,9 @@ class CodeFocusEditorTests(unittest.TestCase):
         self.hold_next = False
         self.held = None
         self.fail_get = False
+        self.hold_get = False
+        self.held_get = None
+        self.get_missing = False
         self.reject_write = None
         self.context.route("**/*", self.serve)
         self.page.add_init_script("""sessionStorage.setItem('hot100.codeFocus.answers.standalone', 'SECRET');""")
@@ -62,6 +66,11 @@ class CodeFocusEditorTests(unittest.TestCase):
         elif path == PUBLIC:
             if self.fail_get:
                 route.abort()
+            elif self.hold_get:
+                self.hold_get = False
+                self.held_get = route
+            elif self.get_missing:
+                route.fulfill(status=404, body="")
             else:
                 route.fulfill(json=self.published)
         else:
@@ -76,7 +85,11 @@ class CodeFocusEditorTests(unittest.TestCase):
         self.page.get_by_text("尚未发布内容", exact=True).wait_for()
         self.assertTrue(self.publish.is_disabled())
         self.assertEqual(self.answers.input_value(), "")
+        self.assertEqual(self.page.locator(".answer-box-input").count(), 1)
         self.assertEqual(self.writes, [])
+
+    def answer_box(self, index=0):
+        return self.page.locator(".answer-box-input").nth(index)
 
     def test_only_publish_click_sends_snapshot_and_later_edits_stay_private(self):
         self.start()
@@ -89,7 +102,9 @@ class CodeFocusEditorTests(unittest.TestCase):
             self.publish.click()
         self.assertEqual(first_request.value.post_data_json, dict(version=0, code="print(7)", language="python", answers=""))
         self.assertTrue(self.publish.is_disabled())
-        self.answers.fill("A, BC")
+        self.answer_box().fill("A")
+        self.page.locator("#answer-add").click()
+        self.answer_box(1).fill("BC")
         self.code.fill("print(8)")
         self.held.fulfill(json=self.published)
         self.page.get_by_text("有未发布的修改", exact=True).wait_for()
@@ -99,8 +114,8 @@ class CodeFocusEditorTests(unittest.TestCase):
         self.publish.click()
         self.page.get_by_text("已发布 · 版本 2", exact=True).wait_for()
         self.assertTrue(self.publish.is_disabled())
-        self.assertEqual(self.writes[-1], dict(version=1, code="print(8)", language="python", answers="A, BC"))
-        self.assertEqual(self.page.locator(".answer-value").all_text_contents(), ["A", "BC"])
+        self.assertEqual(self.writes[-1], dict(version=1, code="print(8)", language="python", answers="A\nBC"))
+        self.assertEqual(self.page.locator(".answer-box-input").evaluate_all("items => items.map(item => item.value)"), ["A", "BC"])
 
     def test_conflict_can_compare_rebase_or_discard_without_publishing(self):
         self.start()
@@ -114,7 +129,7 @@ class CodeFocusEditorTests(unittest.TestCase):
         self.assertEqual(self.page.locator("#remote-answers").inner_text(), "D")
         self.assertEqual(self.code.input_value(), "local draft")
         self.code.fill("merged")
-        self.answers.fill("D")
+        self.answer_box().fill("D")
         self.page.locator("#use-local").click()
         self.assertEqual(len(self.writes), 1)
         self.publish.click()
@@ -154,7 +169,7 @@ class CodeFocusEditorTests(unittest.TestCase):
     def test_stale_draft_keeps_original_base_across_reloads(self):
         self.start()
         self.code.fill("private draft")
-        self.answers.fill("ABC")
+        self.answer_box().fill("ABC")
         self.page.locator("#language").select_option("go")
         self.page.reload()
         self.page.get_by_text("有未发布的修改", exact=True).wait_for()
@@ -211,9 +226,10 @@ class CodeFocusEditorTests(unittest.TestCase):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.start()
         self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth"))
-        self.answers.evaluate("""el => {
+        self.code.fill("print(1)")
+        self.code.evaluate("""el => {
             el.dispatchEvent(new CompositionEvent('compositionstart'));
-            el.value = 'ni';
+            el.value = 'print("ni")';
             el.dispatchEvent(new InputEvent('input', {isComposing: true}));
             Object.defineProperty(document, 'hidden', {value: true, configurable: true});
             document.dispatchEvent(new Event('visibilitychange'));
@@ -221,13 +237,145 @@ class CodeFocusEditorTests(unittest.TestCase):
         self.assertTrue(self.publish.is_disabled())
         self.page.clock.run_for(9000)
         self.assertEqual(self.writes, [])
-        self.answers.evaluate("""el => {
-            el.value = 'Ａ，Ｂ';
+        self.code.evaluate("""el => {
+            el.value = 'print("你好")';
             el.dispatchEvent(new CompositionEvent('compositionend'));
         }""")
         self.page.get_by_text("有未发布的修改", exact=True).wait_for()
+        self.assertFalse(self.publish.is_disabled())
         self.page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         self.page.clock.run_for(9000)
-        self.assertEqual(self.page.locator(".answer-value").all_text_contents(), ["A", "B"])
+        stored = json.loads(self.page.evaluate("sessionStorage.getItem('hot100.codeFocus.publisher.draft.v1')"))
+        self.assertEqual(stored["code"], 'print("你好")')
         self.page.close(run_before_unload=True)
         self.assertEqual(self.writes, [])
+
+    def test_initial_load_stays_locked_and_restores_local_draft_after_remote_arrives(self):
+        self.published.update(version=1, code="remote code", language="python", answers="R")
+        draft = dict(version=1, code="local draft", language="go", answers="L\nM")
+        self.page.add_init_script(
+            "sessionStorage.setItem('hot100.codeFocus.publisher.draft.v1', " + json.dumps(json.dumps(draft)) + ");"
+        )
+        self.hold_get = True
+        self.page.goto(EDITOR)
+        self.page.get_by_text("正在读取已发布内容…", exact=True).wait_for()
+        self.assertEqual(self.page.locator("#editor").get_attribute("data-state"), "loading")
+        self.assertTrue(self.code.is_disabled())
+        self.assertTrue(self.page.locator("#language").is_disabled())
+        self.assertTrue(self.page.locator("#answer-add").is_disabled())
+        self.assertTrue(self.publish.is_disabled())
+        self.assertTrue(self.page.locator("#retry").is_hidden())
+        self.assertEqual(self.page.locator(".answer-box-input").count(), 0)
+        self.assertEqual(
+            self.code.get_attribute("placeholder"),
+            "正在读取已发布内容…",
+        )
+        # Programmatic events must not edit, save or publish before the baseline is known.
+        self.code.evaluate("""el => {
+            el.value = 'tampered';
+            el.dispatchEvent(new Event('input', {bubbles: true}));
+        }""")
+        self.page.locator("#answer-add").evaluate("el => el.click()")
+        self.assertEqual(
+            json.loads(self.page.evaluate("sessionStorage.getItem('hot100.codeFocus.publisher.draft.v1')")),
+            draft,
+        )
+        self.assertEqual(self.writes, [])
+        self.held_get.fulfill(json=self.published)
+        self.held_get = None
+        self.page.get_by_text("有未发布的修改", exact=True).wait_for()
+        self.assertEqual(self.page.locator("#editor").get_attribute("data-state"), "ready")
+        self.assertFalse(self.code.is_disabled())
+        self.assertFalse(self.publish.is_disabled())
+        self.assertEqual(self.code.input_value(), "local draft")
+        self.assertEqual(self.page.locator("#language").input_value(), "go")
+        self.assertEqual(
+            self.page.locator(".answer-box-input").evaluate_all("items => items.map(item => item.value)"),
+            ["L", "M"],
+        )
+        self.publish.click()
+        self.page.get_by_text("已发布 · 版本 2", exact=True).wait_for()
+        self.assertEqual(
+            self.writes,
+            [dict(version=1, code="local draft", language="go", answers="L\nM")],
+        )
+
+    def test_missing_publication_is_an_empty_editable_baseline(self):
+        self.get_missing = True
+        self.page.goto(EDITOR)
+        self.page.get_by_text("尚未发布内容", exact=True).wait_for()
+        self.assertEqual(self.page.locator("#editor").get_attribute("data-state"), "ready")
+        self.assertFalse(self.code.is_disabled())
+        self.assertFalse(self.page.locator("#answer-add").is_disabled())
+        self.assertTrue(self.publish.is_disabled())
+        self.assertTrue(self.page.locator("#retry").is_hidden())
+        self.assertEqual(self.code.get_attribute("placeholder"), "输入或粘贴要公开的代码")
+        self.code.fill("first publication")
+        self.publish.click()
+        self.page.get_by_text("已发布 · 版本 1", exact=True).wait_for()
+        self.assertEqual(
+            self.writes,
+            [dict(version=0, code="first publication", language="auto", answers="")],
+        )
+
+    def test_load_error_locks_editor_keeps_draft_and_recovers_on_retry(self):
+        self.published.update(version=3, code="remote code", language="python", answers="R")
+        draft = dict(version=3, code="local draft", language="go", answers="L")
+        self.page.add_init_script(
+            "sessionStorage.setItem('hot100.codeFocus.publisher.draft.v1', " + json.dumps(json.dumps(draft)) + ");"
+        )
+        self.fail_get = True
+        self.page.goto(EDITOR)
+        self.page.get_by_text("无法读取已发布内容。请检查网络连接后重试。", exact=True).wait_for()
+        self.assertEqual(self.page.locator("#editor").get_attribute("data-state"), "error")
+        self.assertTrue(self.code.is_disabled())
+        self.assertTrue(self.page.locator("#answer-add").is_disabled())
+        self.assertTrue(self.publish.is_disabled())
+        self.assertTrue(self.page.locator("#retry").is_visible())
+        self.assertEqual(self.code.get_attribute("placeholder"), "无法读取已发布内容，请重试后再编辑")
+        self.assertEqual(self.page.locator(".answer-box-input").count(), 0)
+        self.code.evaluate("el => { el.value = 'tampered'; el.dispatchEvent(new Event('input', {bubbles: true})); }")
+        self.assertEqual(self.writes, [])
+        self.assertEqual(
+            json.loads(self.page.evaluate("sessionStorage.getItem('hot100.codeFocus.publisher.draft.v1')")),
+            draft,
+        )
+        self.fail_get = False
+        self.page.locator("#retry").click()
+        self.page.get_by_text("有未发布的修改", exact=True).wait_for()
+        self.assertEqual(self.page.locator("#editor").get_attribute("data-state"), "ready")
+        self.assertEqual(self.code.input_value(), "local draft")
+        self.assertFalse(self.code.is_disabled())
+        self.assertFalse(self.publish.is_disabled())
+        self.assertEqual(self.writes, [])
+
+    def test_permission_failure_keeps_editable_draft_until_authorized(self):
+        self.start()
+        self.code.fill("draft before permission error")
+        self.reject_write = 403
+        self.publish.click()
+        self.page.get_by_text("发布未确认。请在另一标签页登录管理员账号后重试。", exact=True).wait_for()
+        self.assertEqual(len(self.writes), 1)
+        self.assertEqual(self.code.input_value(), "draft before permission error")
+        stored = json.loads(self.page.evaluate("sessionStorage.getItem('hot100.codeFocus.publisher.draft.v1')"))
+        self.assertEqual(stored["code"], "draft before permission error")
+        self.assertFalse(self.publish.is_disabled())
+        self.reject_write = None
+        self.publish.click()
+        self.page.get_by_text("已发布 · 版本 1", exact=True).wait_for()
+        self.assertEqual(self.published["code"], "draft before permission error")
+
+    def test_loaded_editor_fits_desktop_400_and_320_viewports(self):
+        self.published.update(version=1, code="def solve():\n    return 1\n" * 8, language="python", answers="A\nB")
+        for width in (1536, 400, 320):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 864})
+                self.page.goto(EDITOR)
+                self.page.get_by_text("已发布 · 版本 1", exact=True).wait_for()
+                self.assertFalse(self.code.is_disabled())
+                self.assertEqual(
+                    self.page.locator(".answer-box-input").evaluate_all("items => items.map(item => item.value)"),
+                    ["A", "B"],
+                )
+                self.assertTrue(self.page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
+                self.assertTrue(self.publish.is_disabled())

@@ -11,8 +11,10 @@
   const publish = get("publish");
   const retry = get("retry");
   const conflict = get("conflict");
+  const editor = get("editor");
   const draftKey = "hot100.codeFocus.publisher.draft.v1";
   const languageOptions = Array.from(language.options);
+  const emptyPublication = Object.freeze({ version: 0, code: "", language: "auto", answers: "" });
   let published = null;
   let baseVersion = 0;
   let fieldSource = null;
@@ -20,6 +22,7 @@
   let errorMessage = "";
   let storageFailed = false;
   let composing = false;
+  let loadSequence = 0;
 
   function fieldValue(field, previous) {
     // Textareas display CRLF as LF. Keep the original line endings in untouched fields.
@@ -66,6 +69,7 @@
     input.autocapitalize = "characters";
     input.spellcheck = false;
     input.addEventListener("input", () => {
+      if (!published) return;
       input.value = input.value.toUpperCase();
       syncAnswers();
       edited();
@@ -76,7 +80,7 @@
     remove.textContent = "×";
     remove.setAttribute("aria-label", "删除这题");
     remove.addEventListener("click", () => {
-      if (answerBoxInputs().length <= 1) return;
+      if (!published || answerBoxInputs().length <= 1) return;
       box.remove();
       renumberAnswers();
       syncAnswers();
@@ -148,17 +152,23 @@
     code.value = content.code;
     language.value = content.language;
     answers.value = content.answers;
-    for (const field of [code, language, answers]) field.disabled = false;
-    answerAdd.disabled = false;
     renderAnswerBoxes(content.answers);
   }
 
   function render() {
-    const differs = published && !sameContent(draft(), published);
-    const needsReview = published && baseVersion !== published.version;
-    publish.disabled = Boolean(!differs || composing || needsReview || activity);
+    const loaded = Boolean(published);
+    const differs = loaded && !sameContent(draft(), published);
+    const needsReview = loaded && baseVersion !== published.version;
+    for (const field of [code, language, answers]) field.disabled = !loaded;
+    answerAdd.disabled = !loaded;
+    for (const input of answerBoxInputs()) input.disabled = !loaded;
+    for (const remove of answerBoxes.querySelectorAll(".answer-box-remove")) remove.disabled = !loaded;
+    publish.disabled = Boolean(!loaded || !differs || composing || needsReview || activity);
     retry.hidden = activity !== "load-failed";
+    retry.disabled = activity === "loading";
     conflict.hidden = !needsReview;
+    get("use-remote").disabled = Boolean(!loaded || activity);
+    get("use-local").disabled = Boolean(!loaded || activity);
     let message = errorMessage;
     if (activity === "loading") message = "正在读取已发布内容…";
     else if (activity === "publishing") message = "正在发布点击时的内容…";
@@ -167,21 +177,30 @@
     else if (!message && published) message = published.version ? `已发布 · 版本 ${published.version}` : "尚未发布内容";
     if (status.textContent !== message) status.textContent = message;
     status.toggleAttribute("data-attention", Boolean(errorMessage || needsReview || (differs && storageFailed)));
+    const state = loaded ? "ready" : (activity === "load-failed" ? "error" : "loading");
+    if (editor.dataset.state !== state) editor.dataset.state = state;
+    editor.setAttribute("aria-busy", String(state === "loading"));
+    const placeholder = !loaded
+      ? (state === "error" ? "无法读取已发布内容，请重试后再编辑" : "正在读取已发布内容…")
+      : "输入或粘贴要公开的代码";
+    if (code.placeholder !== placeholder) code.placeholder = placeholder;
   }
 
-  async function request(url, options = {}) {
+  async function request(url, options = {}, allowMissing = false) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
     try {
       const response = await fetch(url, {
         credentials: "same-origin", cache: "no-store", ...options, signal: controller.signal,
       });
+      if (allowMissing && (response.status === 204 || response.status === 404 || response.status === 410)) return null;
       if (!response.ok) {
         const error = new Error();
         error.status = response.status;
         throw error;
       }
       const data = await response.json();
+      if (allowMissing && data === null) return null;
       if (!valid(data)) throw new Error("Invalid publication");
       return data;
     } finally {
@@ -197,11 +216,13 @@
   }
 
   async function load() {
+    const requestId = ++loadSequence;
     activity = "loading";
     errorMessage = "";
     render();
     try {
-      const remote = await request("/api/code-focus/publication");
+      const remote = (await request("/api/code-focus/publication", {}, true)) || emptyPublication;
+      if (requestId !== loadSequence) return false;
       if (!published) loadFields(storedDraft() || remote);
       published = remote;
       if (sameContent(draft(), remote)) baseVersion = remote.version;
@@ -212,16 +233,19 @@
         get("remote-code").textContent = remote.code || "（空）";
       }
       activity = "";
+      errorMessage = "";
       remember();
     } catch (error) {
+      if (requestId !== loadSequence) return false;
       activity = "load-failed";
       errorMessage = "无法读取已发布内容。" + reason(error);
     }
     render();
+    return true;
   }
 
   publish.addEventListener("click", async () => {
-    if (publish.disabled) return;
+    if (publish.disabled || !published || activity) return;
     const outgoing = draft();
     activity = "publishing";
     errorMessage = "";
@@ -251,6 +275,7 @@
   });
 
   function edited() {
+    if (!published) return;
     if (!activity) errorMessage = "";
     remember();
     render();
@@ -258,30 +283,38 @@
 
   for (const field of [code]) {
     field.addEventListener("compositionstart", () => {
+      if (!published) return;
       composing = true;
       render();
     });
     field.addEventListener("compositionend", () => {
+      if (!published) return;
       composing = false;
       edited();
     });
     field.addEventListener("input", event => {
-      if (event.isComposing || composing) return;
+      if (!published || event.isComposing || composing) return;
       edited();
     });
   }
   answerAdd.addEventListener("click", () => {
+    if (!published || answerAdd.disabled) return;
     addAnswerBox("", answerBoxInputs().length + 1, true);
     syncAnswers();
     edited();
   });
   language.addEventListener("change", edited);
-  retry.addEventListener("click", load);
+  retry.addEventListener("click", () => {
+    if (activity !== "load-failed") return;
+    load();
+  });
   get("use-remote").addEventListener("click", () => {
+    if (!published || activity) return;
     loadFields(published);
     edited();
   });
   get("use-local").addEventListener("click", () => {
+    if (!published || activity) return;
     baseVersion = published.version;
     edited();
     publish.focus();
