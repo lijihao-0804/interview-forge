@@ -933,7 +933,27 @@ def mock_page(study):
 .mk-actions .ghost{color:var(--muted)}
 .mk-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px}
 .mk-tag{font-size:12px;color:var(--muted);margin-left:8px}
+  .mk-summary{line-height:1.9;overflow-wrap:anywhere}
+  .mk-summary b{font-variant-numeric:tabular-nums}
+  .mk-report-reason{margin:6px 0 0;color:var(--muted);font-size:14px}
+  .mk-report-group{margin-top:16px}
+  .mk-report-group h3{margin:0 0 6px;font-size:15px}
+  .mk-report-group h3 span{color:var(--muted);font-size:13px;font-weight:500}
+  .mk-report-group ul{margin:0;padding-left:1.25em;line-height:1.85}
+  .mk-report-group li{padding-left:2px;overflow-wrap:anywhere}
+  .mk-report-group.done h3{color:var(--success)}
+  .mk-report-group.skipped h3{color:var(--warning)}
+  .mk-report-group.unanswered h3{color:var(--muted)}
+  .mk-dialog{width:min(440px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;padding:20px;border:1px solid var(--line);border-radius:14px;color:var(--text);background:var(--panel);box-shadow:0 24px 70px rgba(10,14,22,.28);overflow-wrap:anywhere}
+  .mk-dialog::backdrop{background:rgba(10,14,22,.52)}
+  .mk-dialog h2{margin:0;font-size:20px;line-height:1.4}
+  .mk-dialog p{margin:10px 0 0;color:var(--muted);line-height:1.7}
+  .mk-dialog-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:20px}
+  .mk-dialog-actions button{min-height:42px;border:1px solid var(--line);border-radius:9px;padding:9px 15px;font:inherit;font-size:14px;cursor:pointer}
+  .mk-dialog-actions .mk-continue{background:var(--panel);color:var(--text)}
+  .mk-dialog-actions .mk-end-confirm{border-color:var(--brand);background:var(--brand);color:#fff;font-weight:650}
 @media(max-width:640px){.mk-wrap{padding:10px}.mk-panel,.mk-q{padding:16px}}
+  @media(max-width:400px){.mk-dialog{padding:16px}.mk-dialog-actions{flex-direction:column}.mk-dialog-actions button{width:100%}}
 </style>""" + STUDY_CSS + """</head>
 <body><div class="shell">__TOPBAR__
 <main class="mk-wrap">
@@ -963,10 +983,18 @@ def mock_page(study):
   </section>
 
   <section id="mkReport" hidden><div class="mk-card" id="mkReportBody"></div><div class="mk-actions"><button type="button" class="primary" id="mkAgain">再来一次</button><a class="mk-chip" href="index.html">返回题库</a></div></section>
+  <dialog id="mkEndDialog" class="mk-dialog" role="dialog" aria-modal="true" aria-labelledby="mkEndTitle" aria-describedby="mkEndDesc">
+    <h2 id="mkEndTitle">提前结束本次模拟？</h2>
+    <p id="mkEndDesc">尚未作答的题目会记为未作答，并保留本次已完成和已跳过的记录。</p>
+    <div class="mk-dialog-actions">
+      <button type="button" class="mk-continue" id="mkContinue" autofocus>继续作答</button>
+      <button type="button" class="mk-end-confirm" id="mkEndConfirm">结束并查看总结</button>
+    </div>
+  </dialog>
 </main></div>""" + STUDY_JS + """
 <script>
 (function(){
-  var S={src:'qa',qa:null,hot:null,modsOff:Object.create(null),queue:[],idx:0,left:0,timer:null,done:[],skipped:[],total:0};
+  var S={src:'qa',qa:null,hot:null,modsOff:Object.create(null),queue:[],idx:0,left:0,limit:0,timer:null,done:[],skipped:[],total:0,finished:false};
   function $(id){return document.getElementById(id)}
   function esc(s){var d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
   document.querySelectorAll('.mk-seg button').forEach(function(b){b.addEventListener('click',function(){
@@ -1024,11 +1052,12 @@ def mock_page(study):
     var load=S.src==='hot100'?loadHot():loadQA();
     load.then(function(){ var p=pool(); if(!p.length){alert('当前筛选没有题目');return;}
       var n=parseInt($('mkCount').value,10)||10; if(S.src==='hot100'||$('mkShuffle').checked) for(var i=p.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=p[i];p[i]=p[j];p[j]=t;}
-      S.queue=p.slice(0,n); S.total=S.queue.length; S.idx=0; S.done=[]; S.skipped=[];
-      var mins=parseInt($('mkTime').value,10)||0; S.left=mins*60;
+      S.queue=p.slice(0,n); S.total=S.queue.length; S.idx=0; S.done=[]; S.skipped=[]; S.finished=false;
+      var mins=parseInt($('mkTime').value,10)||0; S.limit=mins*60; S.left=S.limit;
+      var dialog=$('mkEndDialog'); if(dialog.open) dialog.close('restart');
       $('mkSetup').hidden=true; $('mkReport').hidden=true; $('mkRunner').hidden=false;
-      if(S.timer)clearInterval(S.timer);
-      if(S.left>0){ $('mkTimer').textContent=fmt(S.left); S.timer=setInterval(function(){S.left--; $('mkTimer').textContent=fmt(Math.max(0,S.left)); if(S.left<=0){clearInterval(S.timer);finish();}},1000);} else { $('mkTimer').textContent='不限时'; }
+      if(S.timer){clearInterval(S.timer);S.timer=null;}
+      if(S.left>0){ $('mkTimer').textContent=fmt(S.left); S.timer=setInterval(function(){ if(S.finished)return; S.left=Math.max(0,S.left-1); $('mkTimer').textContent=fmt(S.left); if(S.left<=0)finish('timeout');},1000);} else { $('mkTimer').textContent='不限时'; }
       render();
     }).catch(function(){alert('加载题目失败，请检查网络后重试');});
   }
@@ -1039,17 +1068,46 @@ def mock_page(study):
     $('mkQ').innerHTML=html;
     var hb=$('mkHintBtn'); if(hb) hb.addEventListener('click',function(){var h=$('mkHint'); if(h.hidden){h.hidden=false;hb.textContent='隐藏要点提示';}else{h.hidden=true;hb.textContent='显示要点提示';}});
   }
-  function next(skip){ var q=S.queue[S.idx]; if(!q)return; (skip?S.skipped:S.done).push(q); S.idx++; if(S.idx>=S.total){finish();}else{render();} }
-  function finish(){ if(S.timer)clearInterval(S.timer);
-    var used=(parseInt($('mkTime').value,10)||0)*60 - Math.max(0,S.left); var usedTxt=(parseInt($('mkTime').value,10)||0)?fmt(used):'—';
-    var rows=S.done.map(function(q){return '<li>✔ '+esc(q.qid)+' '+esc(q.title)+'</li>'}).concat(S.skipped.map(function(q){return '<li>⏭ '+esc(q.qid)+' '+esc(q.title)+'</li>'})).join('');
+  function next(skip){ if(S.finished)return; var q=S.queue[S.idx]; if(!q)return; (skip?S.skipped:S.done).push(q); S.idx++; if(S.idx>=S.total){finish('complete');}else{render();} }
+  function finish(reason){
+    if(S.finished||!S.total)return;
+    S.finished=true;
+    if(S.timer){clearInterval(S.timer);S.timer=null;}
+    var dialog=$('mkEndDialog'); if(dialog.open)dialog.close('finished');
+    var usedTxt=S.limit?fmt(S.limit-Math.max(0,S.left)):'—';
+    var unanswered=S.queue.slice(S.idx);
+    function group(kind,label,items,mark){
+      if(!items.length)return '';
+      return '<section class="mk-report-group '+kind+'"><h3>'+label+' <span>'+items.length+' 题</span></h3><ul>'+items.map(function(q){return '<li>'+mark+' '+esc(q.qid)+' '+esc(q.title)+'</li>'}).join('')+'</ul></section>';
+    }
+    var heading=reason==='complete'?'模拟完成':'模拟结束';
+    var note=reason==='timeout'?'<p class="mk-report-reason">时间到，已自动结束本次模拟。</p>':reason==='early'?'<p class="mk-report-reason">已提前结束本次模拟。</p>':'';
+    var groups=group('done','已完成',S.done,'✔')+group('skipped','已跳过',S.skipped,'⏭')+group('unanswered','未作答',unanswered,'○');
     $('mkRunner').hidden=true; $('mkReport').hidden=false;
-    $('mkReportBody').innerHTML='<h2>模拟完成</h2><p>完成 <b>'+S.done.length+'</b> 题 · 跳过 <b>'+S.skipped.length+'</b> 题 · 用时 <b>'+usedTxt+'</b></p><ul style="line-height:1.9">'+rows+'</ul>';
+    $('mkReportBody').innerHTML='<h2 id="mkReportTitle" tabindex="-1">'+heading+'</h2>'+note+'<p class="mk-summary">完成 <b>'+S.done.length+'</b> 题 · 跳过 <b>'+S.skipped.length+'</b> 题 · 未作答 <b>'+unanswered.length+'</b> 题 · 用时 <b>'+usedTxt+'</b></p>'+groups;
+    $('mkReportTitle').focus();
+  }
+  function openEndDialog(){
+    if(S.finished||$('mkRunner').hidden)return;
+    var dialog=$('mkEndDialog');
+    $('mkEndDesc').textContent='已完成 '+S.done.length+' 题，已跳过 '+S.skipped.length+' 题，还有 '+S.queue.slice(S.idx).length+' 题未作答。结束后会生成总结，未作答题目将单独列出。';
+    if(typeof dialog.showModal==='function'){if(!dialog.open)dialog.showModal();}
+    else if(window.confirm($('mkEndDesc').textContent)){finish('early');}
+  }
+  function continueMock(){
+    var dialog=$('mkEndDialog'); if(dialog.open)dialog.close('continue');
+  }
+  function confirmEnd(){
+    if(S.finished)return;
+    var dialog=$('mkEndDialog'); if(dialog.open)dialog.close('end');
+    finish('early');
   }
   $('mkStart').addEventListener('click',start);
   $('mkDone').addEventListener('click',function(){next(false)});
   $('mkSkip').addEventListener('click',function(){next(true)});
-  $('mkEnd').addEventListener('click',finish);
+  $('mkEnd').addEventListener('click',openEndDialog);
+  $('mkContinue').addEventListener('click',continueMock);
+  $('mkEndConfirm').addEventListener('click',confirmEnd);
   $('mkAgain').addEventListener('click',function(){ $('mkReport').hidden=true; $('mkSetup').hidden=false; updatePool(); });
   loadQA().then(updatePool).catch(()=>{$('mkPool').textContent='加载失败，点击开始模拟重试';});
 })();
