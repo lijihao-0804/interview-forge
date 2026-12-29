@@ -1,64 +1,76 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>IO 模型与多路复用 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/os-io.css?v=c8a65844e2"><script defer src="../../assets/transformer-labs/os-io.js?v=03fcb59acf"></script><link rel="stylesheet" href="../../assets/transformer-labs/os-disk.css?v=ccee4d8ab8"><script defer src="../../assets/transformer-labs/os-disk.js?v=881eafa2f5"></script><link rel="stylesheet" href="../../assets/transformer-labs/os-observe.css?v=d9edac0d2f"><script defer src="../../assets/transformer-labs/os-observe.js?v=3cd673c614"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">10 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：操作系统考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">操作系统基础：内核、系统调用与中断</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">进程与线程</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">进程间通信</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">同步互斥与死锁</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">内存管理</span></a><a class="shelf-topic-link current" href="chapter-08.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">IO 模型与多路复用</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">Linux 常用命令与排查</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="operating-system:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">IO 模型与多路复用</span></nav><div class="module-meta">计算机基础 · 第 8 / 10 章 · <span class="muted">更新于 2026-12-29</span></div><h1>IO 模型与多路复用</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-os-polling">轮询能多晚发现数据</a><a href="#lab-os-ready">就绪集合能省多少检查</a><a href="#lab-os-edge">半读后还能收到通知吗</a><a href="#lab-os-backlog">给慢连接设置高低水位</a><a href="#lab-os-blocks">一次跨块读要取几块</a><a href="#lab-os-recovery">断电后能找回哪份成绩</a><a href="#lab-os-copy">沿文件发送路径数搬运</a></nav><p>高并发服务器（Nginx、Redis、Netty、Kafka）的性能密码全在这一章：五种 IO 模型、epoll、Page Cache 持久化与零拷贝。</p>
-<h3 id="81-io">8.1 五种 IO 模型</h3>
-<p>从内核视角看，一次网络 <code>recv</code> / 读操作永远分两个阶段：
-1. <strong>等待数据就绪</strong>：数据从网卡到达内核 socket 接收缓冲区。
-2. <strong>拷贝数据</strong>：把数据从内核缓冲区拷贝到用户态应用缓冲区。</p>
-<p>五种 IO 模型的本质区别，就在于这两个阶段“线程阻不阻塞”：</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="operating-system:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">IO 模型与多路复用</span></nav><div class="module-meta">计算机基础 · 第 8 / 10 章 · <span class="muted">更新于 2026-12-29</span></div><h1>IO 模型与多路复用</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-os-polling">轮询能多晚发现数据</a><a href="#lab-os-ready">就绪集合能省多少检查</a><a href="#lab-os-edge">半读后还能收到通知吗</a><a href="#lab-os-backlog">给慢连接设置高低水位</a><a href="#lab-os-blocks">一次跨块读要取几块</a><a href="#lab-os-recovery">断电后能找回哪份成绩</a><a href="#lab-os-copy">沿文件发送路径数搬运</a></nav><h3 id="81">8.1 先分清三个边界：就绪、完成、业务完成</h3>
+<p>无论是从网络收请求、从管道读子进程输出，还是把结果写进磁盘文件，一次 IO 操作都可以拆成两个内核阶段：<strong>① 等待数据就绪</strong>（比如网卡收齐数据包拷进内核缓冲区，或磁盘块读进 Page Cache），<strong>② 数据拷贝</strong>（在内核缓冲区和用户态缓冲区之间搬运字节）。</p>
+<p>在此基础上，工程里必须分清三个经常被混用的词：
+- <strong>就绪（Ready）</strong>：内核通知你“现在调 <code>read</code>/<code>write</code> 预计不会空等”（注意：能读到 EOF 或立刻返回错误也算就绪！）。它<strong>不会</strong>帮你把数据拷进用户缓冲区。
+- <strong>完成（Completed）</strong>：某一次具体的读写请求已经执行完毕，数据已经放进了你提交的缓冲区，并返回了实际字节数或错误。
+- <strong>业务完成</strong>：应用层协议规定的完整消息已经收齐、校验通过甚至持久化成功。一次 <code>read()</code> 成功返回 12 字节，离 100 字节的业务协议还差 88 字节。</p>
+<h3 id="82-io">8.2 五种经典 IO 模型对比</h3>
 <table>
 <thead>
 <tr>
 <th>IO 模型</th>
-<th>阶段 1：等数据就绪</th>
-<th>阶段 2：内核→用户拷贝</th>
-<th>核心特点与 Java/工程对应</th>
+<th>阶段 1（等数据就绪）</th>
+<th>阶段 2（内核↔用户拷贝）</th>
+<th>特点与适用场景</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>阻塞 IO（BIO）</strong></td>
-<td>阻塞</td>
-<td>阻塞</td>
-<td>编程最简单，但每连接一线程，C10K 时线程栈与切换直接压垮机器</td>
+<td>线程阻塞等待</td>
+<td>阻塞拷贝</td>
+<td>编程最直观；但每条连接占 1 个线程，高并发空连接会把内存和调度拖垮</td>
 </tr>
 <tr>
-<td><strong>非阻塞 IO（NIO 轮询）</strong></td>
-<td>不阻塞（无数据立即返 <code>EAGAIN</code>）</td>
-<td>阻塞</td>
-<td>用户态循环轮询太耗 CPU，极少单独用，通常配合多路复用</td>
+<td><strong>非阻塞 IO（NIO）</strong></td>
+<td>立即返回 <code>EAGAIN</code>，需循环轮询</td>
+<td>阻塞拷贝</td>
+<td>可在等待间隙干别的活，但无脑死循环轮询会空烧 CPU</td>
 </tr>
 <tr>
 <td><strong>IO 多路复用</strong></td>
-<td>阻塞在 <code>select</code>/<code>poll</code>/<code>epoll_wait</code></td>
-<td>阻塞（此时数据已就绪）</td>
-<td><strong>单线程管理数万连接</strong>，Java NIO <code>Selector</code>、Netty、Redis、Nginx 均采用此模型</td>
+<td>阻塞在 <code>select</code>/<code>poll</code>/<code>epoll_wait</code> 同时盯大量 fd</td>
+<td>对就绪 fd 发起 <code>read</code>/<code>write</code>（阻塞拷贝）</td>
+<td><strong>高并发网络服务标配</strong>（Redis、Nginx、Netty），单线程即可管理数万连接</td>
 </tr>
 <tr>
 <td><strong>信号驱动 IO</strong></td>
-<td>不阻塞（就绪时内核发 <code>SIGIO</code>）</td>
-<td>阻塞</td>
-<td>信号队列处理复杂，工程上极少用于 TCP</td>
+<td>注册 <code>SIGIO</code> 后继续执行</td>
+<td>收到信号后同步 <code>read</code> 拷贝</td>
+<td>异步通知但拷贝仍同步；信号易合并且处理函数受限，后端较少直接用</td>
 </tr>
 <tr>
-<td><strong>异步 IO（AIO）</strong></td>
-<td>不阻塞</td>
-<td><strong>不阻塞</strong>（内核拷完再回调）</td>
-<td>真正异步；Linux 传统 AIO 对网络支持差，Netty 默认走 epoll（现代 Linux 演进为 <code>io_uring</code>）</td>
+<td><strong>异步 IO（AIO / <code>io_uring</code>）</strong></td>
+<td>不阻塞，提交带缓冲区的请求即返回</td>
+<td>内核完成后直接通知结果</td>
+<td>两个阶段均非阻塞；需小心管理在途缓冲区生命周期，完成前绝不能复用</td>
 </tr>
 </tbody>
 </table>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant A as 应用线程
+    participant K as 内核
+    Note over A,K: IO 多路复用（同步非阻塞：通知就绪，应用自己读）
+    A-&gt;&gt;K: epoll_wait 监听一组 fd
+    K--&gt;&gt;A: 返回就绪 fd 列表
+    A-&gt;&gt;K: read(fd, buf) 拷贝到用户态
+    K--&gt;&gt;A: 返回实得 12 字节
+    Note over A,K: 异步 IO（完成式：提交缓冲区，内核做完通知）
+    A-&gt;&gt;K: 提交异步读请求 R(fd, buf)
+    K--&gt;&gt;A: 通知 R 已完成 12 字节</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <blockquote>
-<p><strong>关键辨析</strong>：前四种（包括 IO 多路复用和信号驱动）按 POSIX 定义都属于<strong>同步 IO</strong>，因为第二阶段（把数据从内核拷到用户态）必须由应用线程自己同步阻塞完成；只有第五种 AIO 是真正的<strong>异步 IO</strong>。</p>
+<p><strong>核心辨析</strong>：前四种模型在 POSIX 语义下都属于<strong>同步 IO</strong>，因为真正把数据从内核拷到用户态时，调用线程是同步等待的。另外，“阻塞/非阻塞”描述的是单次调用在条件不足时怎么返回，使用非阻塞 socket 的事件循环线程本身照样可以阻塞在 <code>epoll_wait()</code> 上安静等事件。</p>
 </blockquote>
 <section class="tl-lab" data-lab="os-polling" id="lab-os-polling" aria-labelledby="lab-os-polling-title"><div class="tl-header"><strong id="lab-os-polling-title">轮询能多晚发现数据</strong><button class="tl-reset" type="button" hidden aria-label="重置轮询能多晚发现数据">重置</button></div><div class="tl-hint">移动到达时刻，调整轮询间隔，数出空手返回的次数。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="82-selectpoll-epoll">8.2 <code>select</code>、<code>poll</code> 与 <code>epoll</code> 深度对比</h3>
-<p>多路复用的核心思想是：不再让每个连接占一个线程傻等，而是把几万个 fd 交给内核统一盯梢，<strong>谁有数据了再通知应用线程去读</strong>。</p>
+<h3 id="83-selectpoll-epoll">8.3 <code>select</code>、<code>poll</code> 与 <code>epoll</code> 深度对比</h3>
+<p>假设服务端同时维护 10,000 个连接，但同一毫秒内只有 6 个连接发来了数据。怎么高效找出这 6 个活跃 fd？</p>
 <table>
 <thead>
 <tr>
-<th>对比维度</th>
+<th>维度</th>
 <th><code>select</code></th>
 <th><code>poll</code></th>
 <th><code>epoll</code>（Linux 专属）</th>
@@ -66,155 +78,216 @@
 </thead>
 <tbody>
 <tr>
-<td>fd 数量上限</td>
-<td><strong>1024</strong>（<code>FD_SETSIZE</code> 位图限制）</td>
-<td>无硬上限（链表/数组）</td>
-<td>无硬上限（受系统最大 fd 限制）</td>
+<td><strong>底层数据结构</strong></td>
+<td>固定大小位图（<code>fd_set</code>）</td>
+<td>动态 <code>pollfd</code> 结构体数组</td>
+<td>内核维护<strong>红黑树（<code>rbr</code>）</strong>存监听集 + <strong>双向链表（<code>rdllist</code>）</strong>存就绪集</td>
 </tr>
 <tr>
-<td>每次调用的用户→内核拷贝</td>
-<td>每次全量拷贝整个 fd 位图</td>
-<td>每次全量拷贝 <code>pollfd</code> 数组</td>
-<td><strong>仅 <code>epoll_ctl</code> 注册时拷贝一次</strong>；<code>epoll_wait</code> 只拷回就绪事件</td>
+<td><strong>最大 fd 限制</strong></td>
+<td>受 <code>FD_SETSIZE</code> 限制（glibc 默认 <strong>1024</strong>，限制的是 fd 编号上限，不是数量）</td>
+<td>无硬上限（受系统最大打开文件数限制）</td>
+<td>无硬上限</td>
 </tr>
 <tr>
-<td>内核检测方式</td>
-<td><span class="plain-math" aria-label="O(N)">O(N)</span> 全量轮询所有 fd</td>
-<td><span class="plain-math" aria-label="O(N)">O(N)</span> 全量轮询所有 fd</td>
-<td><strong>事件驱动回调</strong>，只返回活跃的 <span class="plain-math" aria-label="k">k</span> 个 fd，<span class="plain-math" aria-label="O(k)">O(k)</span></td>
+<td><strong>每轮传参开销</strong></td>
+<td>每次都把整个位图从用户态拷到内核态，且返回会覆盖原位图，下轮需重建</td>
+<td>每次把整个数组从用户态拷到内核态</td>
+<td>仅首次用 <code>epoll_ctl</code> 注册到内核红黑树，<code>epoll_wait</code> 无需重复拷贝全量集合</td>
 </tr>
 <tr>
-<td>触发模式</td>
-<td>仅水平触发（LT）</td>
-<td>仅水平触发（LT）</td>
-<td>支持 <strong>LT（水平触发）</strong> 和 <strong>ET（边缘触发）</strong></td>
-</tr>
-<tr>
-<td>适用场景</td>
-<td>跨平台、极少连接</td>
-<td>少量活跃连接</td>
-<td><strong>海量连接 + 少量活跃</strong>（高并发互联网服务标配）</td>
+<td><strong>找活跃 fd 复杂度</strong></td>
+<td>内核轮询 + 用户遍历全部 <code>max_fd + 1</code>，<code>O(N)</code></td>
+<td>内核轮询 + 用户遍历整个数组，<code>O(N)</code></td>
+<td>事件驱动回调把就绪 fd 挂入 <code>rdllist</code>，用户只遍历本批返回的 <code>k</code> 个就绪项，<code>O(k)</code></td>
 </tr>
 </tbody>
 </table>
-<p><strong>epoll 的三大系统调用与内部结构</strong>：
-1. <code>epoll_create</code>：在内核创建一个 <code>eventpoll</code> 对象，核心是两样数据结构——一棵<strong>红黑树</strong>（存放所有注册监控的 fd，增删改查 <span class="plain-math" aria-label="O(\log N)">O(log N)</span>）和一条<strong>就绪双向链表</strong>（存放已就绪的 fd）。
-2. <code>epoll_ctl</code>：往红黑树增删改 fd，并向对应设备驱动注册一个回调函数；一旦网卡收到数据，中断回调会把该 fd 直接塞进就绪链表。
-3. <code>epoll_wait</code>：直接检查就绪链表是否为空，不空就把就绪事件拷给用户态返回——完全不需要扫描那几十万个安静的连接！</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
-    A["epoll_ctl 注册 fd"] --&gt; B["内核红黑树（管理全部监控 fd）"]
-    C["网卡收包 / 驱动回调"] --&gt; D["内核就绪链表（仅存活跃 fd）"]
-    D --&gt; E["epoll_wait 直接取走就绪事件 O(k)"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    %% narrow: TD
+    A["epoll_ctl 增删改"] --&gt; B["内核红黑树(rbr：兴趣集合)"]
+    B --&gt;|"数据到达触发回调"| C["就绪链表(rdllist)"]
+    C --&gt;|"epoll_wait 直接取走"| D["返回 k 个就绪事件"]
+    D --&gt; E["应用层读写处理"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>破除“epoll 永远是 O(1)”的迷思</strong>：
+- 如果连接存活时间极短，频繁 <code>epoll_ctl</code> 增删红黑树节点是 <code>O(log N)</code> 且伴随锁竞争。
+- 如果你错误地给 10,000 个连接永久订阅了可写事件（<code>EPOLLOUT</code>），由于发送缓冲区绝大多数时候都有空位，每次 <code>epoll_wait</code> 都会返回全部 10,000 个连接（<code>k ≈ N</code>），瞬间退化为 <code>O(N)</code> 空转！
+- <strong>多线程并发扩展</strong>：可以用 <code>EPOLLONESHOT</code> 让某个 fd 触发一次后自动禁用，避免两个工作线程同时读同一个 socket 乱序，处理完再重新 <code>MOD</code> 启用；多进程/多线程监听同一监听套接字时，可用 <code>EPOLLEXCLUSIVE</code> 缓解<strong>惊群效应（Thundering Herd）</strong>。</p>
 <section class="tl-lab" data-lab="os-ready" id="lab-os-ready" aria-labelledby="lab-os-ready-title"><div class="tl-header"><strong id="lab-os-ready-title">就绪集合能省多少检查</strong><button class="tl-reset" type="button" hidden aria-label="重置就绪集合能省多少检查">重置</button></div><div class="tl-hint">固定连接总数，增大活跃比例，再缩小单批容量。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="83-ltvs-et">8.3 水平触发（LT）vs 边缘触发（ET）与背压控制</h3>
-<p>epoll 有两种事件通知模式，面试几乎必问：</p>
-<ul>
-<li><strong>水平触发（Level-Triggered，默认）</strong>：只要接收缓冲区里<strong>还有未读完的数据</strong>，每次调用 <code>epoll_wait</code> 都会继续通知你。编程容错高，不容易漏数据。</li>
-<li><strong>边缘触发（Edge-Triggered，<code>EPOLLET</code>）</strong>：只在缓冲区状态<strong>从无到有（或新数据到达）</strong>的那一瞬间通知一次。如果你只读了一半就回去 <code>epoll_wait</code>，剩下那半数据还在缓冲区里，但内核<strong>不会再通知你</strong>，直到对端发新包。</li>
-</ul>
-<p>因此，<strong>ET 模式必须配合非阻塞 fd + 循环读到 <code>EAGAIN</code></strong>：</p>
-<div class="codehilite" data-lang="c"><pre><code class="language-c"><span class="c1">// ET 模式标准读循环</span>
-<span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kt">ssize_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">read</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="n">buf</span><span class="p">));</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="n">handle_data</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span><span class="w">      </span><span class="c1">// 处理读到的字节（注意粘包/半包）</span>
-<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="n">close_connection</span><span class="p">(</span><span class="n">fd</span><span class="p">);</span><span class="w">     </span><span class="c1">// 对端关闭连接（EOF）</span>
-<span class="w">        </span><span class="k">break</span><span class="p">;</span>
-<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">errno</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">EAGAIN</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">errno</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">EWOULDBLOCK</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">break</span><span class="p">;</span><span class="w">                    </span><span class="c1">// 内核缓冲区已彻底读空，安全退出</span>
-<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">errno</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">EINTR</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="k">continue</span><span class="p">;</span><span class="w">                 </span><span class="c1">// 被信号打断，重试</span>
-<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="n">handle_error</span><span class="p">(</span><span class="n">fd</span><span class="p">);</span>
-<span class="w">        </span><span class="k">break</span><span class="p">;</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="p">}</span>
+<h3 id="84-ltet">8.4 水平触发（LT）与边缘触发（ET）</h3>
+<p><code>epoll</code> 支持两种事件通知模式：
+- <strong>水平触发（Level-Triggered，LT，默认）</strong>：只要缓冲区里<strong>还有未读数据</strong>（条件仍成立），每次 <code>epoll_wait</code> 都会继续提醒你。容错率高，没读完下次接着读。
+- <strong>边缘触发（Edge-Triggered，ET，<code>EPOLLET</code>）</strong>：只有状态<strong>从未就绪变成就绪</strong>（有新数据到达）的那一刻才通知一次。如果一次没把缓冲区读空，内核不会再提醒你，剩下的字节可能永远躺死在缓冲区里！</p>
+<p>用一段 20 行 Linux Python 对比 LT 和 ET（一次性写入 6 字节 <code>abcdef</code>，每次只读 3 字节）：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span><span class="o">,</span> <span class="nn">select</span>
+
+<span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">flag</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&quot;LT&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;ET&quot;</span><span class="p">,</span> <span class="n">select</span><span class="o">.</span><span class="n">EPOLLET</span><span class="p">)):</span>
+    <span class="n">r</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">pipe</span><span class="p">()</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">set_blocking</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
+        <span class="k">with</span> <span class="n">select</span><span class="o">.</span><span class="n">epoll</span><span class="p">()</span> <span class="k">as</span> <span class="n">ep</span><span class="p">:</span>
+            <span class="n">ep</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">select</span><span class="o">.</span><span class="n">EPOLLIN</span> <span class="o">|</span> <span class="n">flag</span><span class="p">)</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="sa">b</span><span class="s2">&quot;abcdef&quot;</span><span class="p">)</span>
+            <span class="n">first</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ep</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>      <span class="c1"># 都有事件：True</span>
+            <span class="n">part1</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>         <span class="c1"># 只读走 b&#39;abc&#39;，还剩 b&#39;def&#39;</span>
+            <span class="n">again</span> <span class="o">=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">ep</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="mi">0</span><span class="p">))</span>      <span class="c1"># LT 为 True，ET 为 False！</span>
+            <span class="n">part2</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>         <span class="c1"># 即使 ET 没通知，直接读依然能拿到 b&#39;def&#39;</span>
+            <span class="nb">print</span><span class="p">(</span><span class="n">label</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">part1</span><span class="p">,</span> <span class="n">again</span><span class="p">,</span> <span class="n">part2</span><span class="p">)</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">r</span><span class="p">);</span> <span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>
 </code></pre></div>
+<p>输出一目了然：<code>LT True b'abc' True b'def'</code>，而 <code>ET True b'abc' False b'def'</code>。</p>
+<p><strong>ET 模式的两条铁律</strong>：
+1. <strong>必须搭配非阻塞 fd + 循环读到 <code>EAGAIN</code></strong>：每次收到可读事件，必须 <code>while</code> 循环不断 <code>read</code>，直到返回 <code>EAGAIN</code>（读空）或 <code>0</code>（EOF）。如果用阻塞 fd，读空后最后一次 <code>read</code> 会把整个事件循环线程卡死！
+2. <strong>防饥饿预算</strong>：如果某一条恶意或高速连接源源不断发数据，在 ET 下死循环读到 <code>EAGAIN</code> 会饿死其他所有连接。工程做法（如 Nginx/Netty）是给单次循环设<strong>字节预算</strong>（例如最多读 64 KiB），预算用完就把该连接放进应用层自己的待续读队列，下一轮事件循环接着处理。</p>
 <section class="tl-lab" data-lab="os-edge" id="lab-os-edge" aria-labelledby="lab-os-edge-title"><div class="tl-header"><strong id="lab-os-edge-title">半读后还能收到通知吗</strong><button class="tl-reset" type="button" hidden aria-label="重置半读后还能收到通知吗">重置</button></div><div class="tl-hint">领取事件后只读两字节，再等一次，重置后换成边缘触发重试。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>工程实践中的两个经典问题</strong>：
-1. <strong>慢消费者与水位背压</strong>：事件循环不能只顾着疯狂收数据却不管下游发不出去。如果对端接收很慢导致写缓冲区积压，内存会被撑爆。成熟框架（如 Netty 的 <code>WriteBufferWaterMark</code>）会设置<strong>高/低水位线</strong>：发送队列超过高水位就暂时取消该连接上游的 <code>EPOLLIN</code> 读监听，等积压排空降到低水位再恢复读取。
-2. <strong>多进程/多线程惊群与 Netty 空轮询 Bug</strong>：多个工作线程同时 <code>epoll_wait</code> 同一个监听 socket 时，新连接到来可能唤醒所有线程造成“惊群”，Linux 可用 <code>EPOLLEXCLUSIVE</code> 或 <code>SO_REUSEPORT</code> 缓解。另外，早期 Linux 下 Java NIO 的 <code>Selector.select()</code> 遇到过著名的空轮询 Bug（无就绪事件却立即返回 0 导致 CPU 100%），Netty 通过统计连续空轮询次数、超阈值就重建 <code>Selector</code> 绕过。</p>
+<h3 id="85">8.5 写一个工业级的非阻塞事件循环</h3>
+<p>纸上谈 <code>epoll</code> 很容易，真正写事件循环时，最容易出事故的是<strong>短写（Partial Write）</strong>、<strong>慢读者积压（Backpressure）</strong>和<strong>双向状态管理</strong>。</p>
+<h4 id="1">1. 短写与发送进度不变量</h4>
+<p>假设要发送长度 <code>N</code> 的大块数据 <code>data</code>，记本地 <code>send()</code> 已被内核接受的前缀为 <code>sent</code>，对端已 <code>recv()</code> 的前缀为 <code>got</code>，正常情况下始终满足 <strong><code>0 &lt;= got &lt;= sent &lt;= N</code></strong>：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">0                  got                sent                   N
+| 对端已读并校验     | 在内核缓冲/网络在途  | 还在本地待发送队列里     |
+</code></pre></div>
+<p>非阻塞发送的正确套路：
+1. 有待发数据时，先直接 <code>write(fd, buf + sent, N - sent)</code>。
+2. 如果一次性发完（<code>sent == N</code>），根本不需要注册 <code>EPOLLOUT</code>！
+3. 如果只发了一部分（短写）且再试返回 <code>EAGAIN</code>，保留 <code>sent</code> 偏移量，<strong>此时才注册 <code>EPOLLOUT</code></strong>；等下次内核通知可写，<strong>从 <code>sent</code> 处接着发</strong>（千万别从 0 重发！）；发空队列后<strong>立刻撤销 <code>EPOLLOUT</code></strong>，防止 CPU 100% 空转。
+4. 如果只是想发完数据等对方回包，发完后调 <code>shutdown(SHUT_WR)</code>，<strong>只撤写关注、保留读关注</strong>，千万别直接把整个 fd 从 <code>epoll</code> 里注销掉。</p>
+<h4 id="2">2. 慢读者背压与水位线</h4>
+<p>如果上游每秒产 6 MiB、慢客户端每秒只能收 2 MiB，10 秒就会在服务端内存里积压 40 MiB。多路复用能省线程，<strong>省不掉这 40 MiB 的内存差额</strong>！必须给每条连接设置<strong>高水位（High Watermark，如 256 KiB）</strong>和<strong>低水位（Low Watermark，如 128 KiB）</strong>：待发队列超过高水位就暂停上游生产或断连，回落到低水位以下再恢复（留出迟滞区间防止在阈值附近抖动）。</p>
 <section class="tl-lab" data-lab="os-backlog" id="lab-os-backlog" aria-labelledby="lab-os-backlog-title"><div class="tl-header"><strong id="lab-os-backlog-title">给慢连接设置高低水位</strong><button class="tl-reset" type="button" hidden aria-label="重置给慢连接设置高低水位">重置</button></div><div class="tl-hint">降低发送能力，比较持续接收与暂停接收的积压曲线。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="84-page-cache">8.4 文件系统、Page Cache 与持久化安全</h3>
-<p>落盘读写同样绕不开操作系统内核。Linux 文件系统把文件元信息（权限、大小、数据块指针）存在 <strong>inode</strong> 里，文件名到 inode 编号的映射存在<strong>目录项（dentry）</strong>里，真正的文件内容按<strong>数据块（Block，常见 4 KiB）</strong>散落在磁盘上（大文件通过直接/间接指针或 Extent 树索引，未写入的区间还可以形成不占物理块的稀疏空洞）。</p>
+<h4 id="defaultselector-stdout-stderr">实战示例：用 <code>DefaultSelector</code> 并行排空子进程 stdout 和 stderr</h4>
+<p>下面这段代码直接解决了第 5.4 节的双向管道死锁：把两条输出流都设为非阻塞，统一交由多路复用循环按块读取，并加上总字节上限和统一的绝对超时截止时间（不会因为慢速吐字节而被无限续命）：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span><span class="o">,</span> <span class="nn">selectors</span><span class="o">,</span> <span class="nn">subprocess</span><span class="o">,</span> <span class="nn">sys</span><span class="o">,</span> <span class="nn">time</span>
+
+<span class="n">code</span> <span class="o">=</span> <span class="s2">&quot;import sys; sys.stderr.buffer.write(b&#39;x&#39; * 200000); sys.stderr.flush(); print(2 + 3)&quot;</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">subprocess</span><span class="o">.</span><span class="n">Popen</span><span class="p">([</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">&quot;-c&quot;</span><span class="p">,</span> <span class="n">code</span><span class="p">],</span> <span class="n">stdout</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">,</span> <span class="n">stderr</span><span class="o">=</span><span class="n">subprocess</span><span class="o">.</span><span class="n">PIPE</span><span class="p">)</span>
+<span class="n">counts</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;stdout&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&quot;stderr&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
+<span class="n">deadline</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span> <span class="o">+</span> <span class="mi">5</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">selectors</span><span class="o">.</span><span class="n">DefaultSelector</span><span class="p">()</span> <span class="k">as</span> <span class="n">sel</span><span class="p">:</span>
+        <span class="k">for</span> <span class="n">stream</span><span class="p">,</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">((</span><span class="n">p</span><span class="o">.</span><span class="n">stdout</span><span class="p">,</span> <span class="s2">&quot;stdout&quot;</span><span class="p">),</span> <span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">stderr</span><span class="p">,</span> <span class="s2">&quot;stderr&quot;</span><span class="p">)):</span>
+            <span class="n">os</span><span class="o">.</span><span class="n">set_blocking</span><span class="p">(</span><span class="n">stream</span><span class="o">.</span><span class="n">fileno</span><span class="p">(),</span> <span class="kc">False</span><span class="p">)</span>
+            <span class="n">sel</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="n">stream</span><span class="p">,</span> <span class="n">selectors</span><span class="o">.</span><span class="n">EVENT_READ</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+        <span class="k">while</span> <span class="n">sel</span><span class="o">.</span><span class="n">get_map</span><span class="p">():</span>
+            <span class="n">left</span> <span class="o">=</span> <span class="n">deadline</span> <span class="o">-</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">left</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">TimeoutError</span><span class="p">(</span><span class="s2">&quot;output deadline exceeded&quot;</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">sel</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">left</span><span class="p">):</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="n">data</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">key</span><span class="o">.</span><span class="n">fd</span><span class="p">,</span> <span class="mi">8192</span><span class="p">)</span>
+                <span class="k">except</span> <span class="ne">BlockingIOError</span><span class="p">:</span>
+                    <span class="k">continue</span>
+                <span class="k">if</span> <span class="ow">not</span> <span class="n">data</span><span class="p">:</span>
+                    <span class="n">sel</span><span class="o">.</span><span class="n">unregister</span><span class="p">(</span><span class="n">key</span><span class="o">.</span><span class="n">fileobj</span><span class="p">)</span>
+                    <span class="n">key</span><span class="o">.</span><span class="n">fileobj</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+                    <span class="k">continue</span>
+                <span class="n">counts</span><span class="p">[</span><span class="n">key</span><span class="o">.</span><span class="n">data</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
+                <span class="k">if</span> <span class="nb">sum</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">&gt;</span> <span class="mi">300_000</span><span class="p">:</span>
+                    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;output limit exceeded&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="s2">&quot;exit:&quot;</span><span class="p">,</span> <span class="n">p</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">deadline</span> <span class="o">-</span> <span class="n">time</span><span class="o">.</span><span class="n">monotonic</span><span class="p">())))</span>
+<span class="k">finally</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">poll</span><span class="p">()</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">p</span><span class="o">.</span><span class="n">kill</span><span class="p">()</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">wait</span><span class="p">()</span>
+    <span class="n">p</span><span class="o">.</span><span class="n">stdout</span><span class="o">.</span><span class="n">close</span><span class="p">();</span> <span class="n">p</span><span class="o">.</span><span class="n">stderr</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</code></pre></div>
+<h3 id="86-dentryinode">8.6 文件系统结构：dentry、inode 与“删了文件空间没释放”</h3>
+<p>当你打开 <code>results/42.txt</code> 时，Linux 虚拟文件系统（VFS）按三层把“名字”和“磁盘数据”解耦：
+1. <strong>目录项（dentry）</strong>：只负责把<strong>文件名</strong>映射到 <strong>inode 编号</strong>（多个硬链接可以指向同一个 inode）。
+2. <strong>索引节点（inode）</strong>：保存文件的元数据——权限、属主、大小、时间戳、硬链接计数以及指向磁盘数据块的指针。<strong>inode 里不存文件名！</strong>
+3. <strong>打开文件描述（Open File Description）</strong>：每次 <code>open()</code> 创建一份，记录当前读写偏移量和打开标志；<code>dup()</code> 和 <code>fork()</code> 继承的 fd 共享同一份打开文件描述和偏移，独立 <code>open()</code> 则各自维护偏移（多线程并发读同一文件不同区间可用 <code>pread()</code> 显式指定偏移避免竞态）。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    A["fd 3"] --&gt; X["打开文件描述 A(偏移=2)"]
+    B["dup 得到 fd 4"] --&gt; X
+    C["另一次 open 的 fd 5"] --&gt; Y["打开文件描述 B(偏移=0)"]
+    X --&gt; I["inode(元数据 + 块指针)"]
+    Y --&gt; I
+    D["目录项 42.txt"] --&gt; I
+    I --&gt; P["Page Cache / 磁盘数据块"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>经典线上现象：为什么 <code>rm -f huge.log</code> 之后，<code>df -h</code> 看到磁盘还是 100% 满？</strong>
+因为 <code>unlink</code>/<code>rm</code> 只是删掉了目录项、把 inode 的硬链接数减 1；只要还有进程打开着这个文件（打开引用计数 &gt; 0），内核就<strong>不会释放它占用的数据块</strong>，进程甚至还能继续读写它！只有等所有持有该 fd 的进程关闭文件或重启（或日志框架重新打开新文件），空间才会真正归还。排查命令见第 9.7 节的 <code>lsof +L1</code>。</p>
 <section class="tl-lab" data-lab="os-blocks" id="lab-os-blocks" aria-labelledby="lab-os-blocks-title"><div class="tl-header"><strong id="lab-os-blocks-title">一次跨块读要取几块</strong><button class="tl-reset" type="button" hidden aria-label="重置一次跨块读要取几块">重置</button></div><div class="tl-hint">把起点放到块尾，逐渐加长读取范围，跨过空洞。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong><code>write()</code> 返回成功 ≠ 数据已经安全落盘！</strong>
-为了屏蔽磁盘毫秒级延迟，Linux 在内存里维护了 <strong>Page Cache（页缓存）</strong>：
-- 普通 <code>write()</code> 只是把数据拷进内核的 Page Cache 并标为<strong>脏页（Dirty Page）</strong>就立刻返回，后续由内核后台线程异步刷盘。如果此时断电，刚写的数据直接丢失。
-- 要真正抗断电，必须显式调用 <strong><code>fsync(fd)</code></strong> 把文件数据和元数据强制刷到磁盘。
-- <strong>线上配置文件/成绩文件的原子发布协议</strong>：直接覆盖写目标文件，写到一半断电会留下半截损坏文件。标准做法是四步：<strong>① 写入同目录下的临时文件 → ② <code>fsync(临时文件)</code> → ③ <code>rename(临时文件, 目标文件)</code>（同文件系统内原子替换目录项）→ ④ <code>fsync(父目录)</code>（确保持久化目录项变更）</strong>。</p>
+<h3 id="87-page-cachefsync">8.7 Page Cache、<code>fsync</code> 与防断电原子替换协议</h3>
+<p>普通文件读写（Buffered IO）默认经过内核的 <strong>Page Cache（页缓存）</strong>：
+- <strong>读文件</strong>：先查 Page Cache，命中直接从内存返回（零磁盘 IO）；未命中才读磁盘并触发顺序预读（Read-ahead）。多进程读同一份热点文件会共享同一份 Page Cache。
+- <strong>写文件</strong>：<code>write()</code> 通常只是把数据写进 Page Cache 并把对应页标为<strong>脏页（Dirty Page）</strong>就立刻返回！内核后台线程（flusher）稍后异步刷盘。</p>
+<p><strong>注意分清三层“写入成功”的含义</strong>：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["用户态库缓冲(BufferedWriter)"] --&gt;|"flush()"| B["系统调用 write()"]
+    B --&gt; C["内核 Page Cache 脏页"]
+    C --&gt;|"后台异步写回 / fsync()"| D["磁盘持久介质"]
+    E["rename() 替换文件名"] --&gt; F["目录元数据变更"]
+    F --&gt;|"对父目录 fsync()"| D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<ol>
+<li><strong>进程崩溃 ≠ 机器断电</strong>：调用 <code>flush()</code> 进内核后，哪怕业务进程立刻 <code>kill -9</code> 崩溃，数据依然安全躺在内核 Page Cache 里；但如果此时<strong>宿主机突然断电</strong>，未刷盘的脏页会彻底丢失！</li>
+<li><strong><code>fsync(fd)</code> vs <code>fdatasync(fd)</code></strong>：<code>fsync</code> 强制把文件数据和所有元数据（含修改时间等）刷盘并等待落盘完成；<code>fdatasync</code> 只刷数据和读取所必需的元数据（如文件大小），少一次元数据磁盘写，性能更好（MySQL InnoDB / RocksDB / Redis AOF 高频使用）。</li>
+<li><strong>组提交（Group Commit）的权衡</strong>：假设每秒 500 笔记录、每次 <code>fsync</code> 耗时 <code>4 ms</code>，单线程每笔都 <code>fsync</code> 每秒就需要 <code>2000 ms</code> 直接过载；攒成每 10 笔共用一次 <code>fsync</code>，每秒仅需 <code>50 × 4 = 200 ms</code>，代价是第一笔记录要多等后面 9 笔攒齐的延迟。</li>
+</ol>
+<h4 id="_1">怎么把旧文件安全、原子地替换成新文件？</h4>
+<p>如果直接打开 <code>42.txt</code> 截断重写，中途崩溃或并发读取的人会看到空文件或半截损坏数据。本地 Linux 文件系统的标准四步原子协议：
+1. 在<strong>同一目录</strong>下创建临时文件 <code>42.txt.tmp</code> 并写入完整新内容。
+2. 对临时文件 <code>flush()</code> + <code>os.fsync(tmp_fd)</code>，确保文件内容真正落盘。
+3. 调用 <code>os.replace("42.txt.tmp", "42.txt")</code>（底层 <code>rename(2)</code>），在同一文件系统内<strong>原子切换目录项指针</strong>——旧读者手里仍握着旧 inode 读完旧数据，新读者立刻看到完整新文件，绝不会看到半成品。
+4. 打开<strong>父目录</strong>并对父目录执行 <code>os.fsync(dir_fd)</code>，确保新文件名与新 inode 的目录映射关系在断电后也不会回退消失！</p>
 <section class="tl-lab" data-lab="os-recovery" id="lab-os-recovery" aria-labelledby="lab-os-recovery-title"><div class="tl-header"><strong id="lab-os-recovery-title">断电后能找回哪份成绩</strong><button class="tl-reset" type="button" hidden aria-label="重置断电后能找回哪份成绩">重置</button></div><div class="tl-hint">逐步推进临时文件发布，在每个边界模拟断电，检查能否确认成功。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="85-zero-copy">8.5 零拷贝（Zero-Copy）</h3>
-<p>把服务器磁盘上的静态文件发给网络客户端，传统的 <code>read() + write()</code> 路径长这样：</p>
+<h3 id="88-zero-copy">8.8 零拷贝（Zero-Copy）：到底省掉了几次拷贝？</h3>
+<p>服务端把磁盘上的静态文件或日志原样发给网卡时，最朴素的 <code>read() + write()</code> 路径如下：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
     A["磁盘"] --&gt;|"1. DMA 拷贝"| B["内核 Page Cache"]
     B --&gt;|"2. CPU 拷贝"| C["用户态缓冲区"]
-    C --&gt;|"3. CPU 拷贝"| D["内核 Socket 缓冲区"]
+    C --&gt;|"3. CPU 拷贝"| D["内核 Socket 发送缓冲"]
     D --&gt;|"4. DMA 拷贝"| E["网卡"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这趟旅程一共发生了 <strong>4 次上下文切换 + 4 次数据拷贝（2 次 DMA + 2 次 CPU）</strong>。但如果应用根本不需要修改文件内容（比如 Kafka 传消息日志、Nginx 发图片），数据白白绕道用户态纯属浪费 CPU 和内存带宽。</p>
-<p><strong>零拷贝的核心就是消除“内核 ↔ 用户态”之间多余的 CPU 拷贝</strong>：</p>
+<p>一共 <strong>4 次数据拷贝（2 次 DMA + 2 次 CPU）</strong>、<strong>4 次用户态/内核态模式切换</strong>（注意：是 4 次特权级模式切换，<strong>不是 4 次线程上下文切换</strong>！）。如果业务根本不需要修改文件内容，数据进一趟用户态再原封不动拷回内核纯属白忙活。</p>
+<p>常见零拷贝优化方案对比：</p>
 <table>
 <thead>
 <tr>
 <th>方案</th>
-<th style="text-align: right;">上下文切换</th>
-<th style="text-align: right;">DMA 拷贝</th>
-<th style="text-align: right;">CPU 拷贝</th>
-<th>原理与适用边界</th>
+<th style="text-align: right;">拷贝次数</th>
+<th style="text-align: right;">上下文/模式切换</th>
+<th>核心原理与适用边界</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>传统 <code>read + write</code></td>
-<td style="text-align: right;">4 次</td>
-<td style="text-align: right;">2 次</td>
-<td style="text-align: right;">2 次</td>
-<td>通用，可在用户态修改数据</td>
+<td style="text-align: right;">2 DMA + 2 CPU</td>
+<td style="text-align: right;">4 次模式切换</td>
+<td>通用，允许在用户态任意修改/加密/压缩数据</td>
 </tr>
 <tr>
 <td><strong><code>mmap + write</code></strong></td>
-<td style="text-align: right;">4 次</td>
-<td style="text-align: right;">2 次</td>
-<td style="text-align: right;">1 次</td>
-<td>把 Page Cache 直接映射到用户虚拟空间，省去 <code>read</code> 的 CPU 拷贝（适合需要修改或随机读，如 RocketMQ 刷盘）</td>
+<td style="text-align: right;">2 DMA + 1 CPU</td>
+<td style="text-align: right;">4 次模式切换</td>
+<td>把 Page Cache 直接映射到用户地址空间，省去内核→用户拷贝；但首次访问有缺页开销，文件被截断还可能触发 <code>SIGBUS</code></td>
 </tr>
 <tr>
-<td><strong><code>sendfile</code></strong>（无 SG-DMA）</td>
-<td style="text-align: right;"><strong>2 次</strong></td>
-<td style="text-align: right;">2 次</td>
-<td style="text-align: right;">1 次</td>
-<td>数据全程不进用户态，内核内从 Page Cache 拷到 Socket 缓冲</td>
+<td><strong><code>sendfile</code>（无 SG-DMA）</strong></td>
+<td style="text-align: right;">2 DMA + 1 CPU</td>
+<td style="text-align: right;">2 次模式切换</td>
+<td>数据直接在内核从 Page Cache 拷到 Socket 缓冲，完全不进用户态</td>
 </tr>
 <tr>
-<td><strong><code>sendfile</code> + SG-DMA</strong></td>
-<td style="text-align: right;"><strong>2 次</strong></td>
-<td style="text-align: right;">2 次</td>
-<td style="text-align: right;"><strong>0 次</strong></td>
-<td>网卡支持 Gather 拷贝，只需把 Page Cache 的描述符（地址+长度）传给 Socket 缓冲，网卡直接 DMA 拉取；<strong>Java <code>FileChannel.transferTo()</code> 底层即调用它</strong></td>
+<td><strong><code>sendfile</code> + Scatter-Gather DMA</strong></td>
+<td style="text-align: right;"><strong>2 DMA + 0 CPU</strong></td>
+<td style="text-align: right;">2 次模式切换</td>
+<td>Socket 缓冲只记录 Page Cache 的地址与长度描述符，网卡 DMA 直接从 Page Cache 抓取发送——<strong>真正的 CPU 零拷贝</strong>（Kafka、Nginx、Java <code>FileChannel.transferTo()</code> 底层依赖）</td>
 </tr>
 </tbody>
 </table>
 <blockquote>
-<p><strong>边界提醒</strong>：零拷贝不是“CPU 什么都不干”（系统调用、协议栈封装仍需 CPU），而且 <strong><code>sendfile</code> 无法在传输途中篡改数据</strong>（比如做内容脱敏或动态压缩）；另外对于超大文件（几个 GB），<code>sendfile</code> 绕不开 Page Cache 可能把热点缓存冲垮，此时反而要考虑<strong>异步 IO + Direct IO</strong>。</p>
+<p><strong>工程边界</strong>：如果发送前必须在用户态做业务加密、GZIP 压缩或敏感字段脱敏，就无法直接走 <code>sendfile</code> 原样转发；另外 Java 的 <code>FileChannel.transferTo()</code> 单次可能只传输部分字节，必须放在循环里按返回值推进偏移量。</p>
 </blockquote>
 <section class="tl-lab" data-lab="os-copy" id="lab-os-copy" aria-labelledby="lab-os-copy-title"><div class="tl-header"><strong id="lab-os-copy-title">沿文件发送路径数搬运</strong><button class="tl-reset" type="button" hidden aria-label="重置沿文件发送路径数搬运">重置</button></div><div class="tl-hint">改变文件大小和发送路径，分开统计处理器复制与设备传输。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="86">8.6 面试怎么答</h3>
-<ul>
-<li><strong>问：epoll 为什么比 select / poll 快？</strong></li>
-<li>答：三点——① 打破了 <code>select</code> 的 1024 fd 上限；② 注册 fd 时才拷一次到内核红黑树，不用每次调用全量拷贝；③ 靠设备驱动回调把活跃 fd 放进就绪链表，<code>epoll_wait</code> 只返回就绪集合，时间复杂度从 <span class="plain-math" aria-label="O(N)">O(N)</span> 降到 <span class="plain-math" aria-label="O(k)">O(k)</span>。</li>
-<li><strong>问：水平触发和边缘触发有什么区别？使用 ET 要注意什么？</strong></li>
-<li>答：LT 只要缓冲区有数据就持续触发；ET 只在状态变化时触发一次。ET 减少了重复通知次数、效率更高，但必须把 fd 设为<strong>非阻塞</strong>，且每次触发都必须循环读/写直到返回 <code>EAGAIN</code>，否则会漏读数据导致连接假死。</li>
-<li><strong>问：零拷贝到底“零”在哪里？Kafka 和 RocketMQ 分别怎么用？</strong></li>
-<li>答：“零”指的是<strong>0 次 CPU 拷贝</strong>（内核与用户态之间不再搬运载荷，DMA 拷贝仍存在）。Kafka 消费发消息用 <code>sendfile</code>（Java <code>transferTo</code>）直出网卡；RocketMQ 需要对消息做索引/过滤处理，所以用 <code>mmap</code> 映射减少一次拷贝。</li>
-</ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81-io">8.1 五种 IO 模型</a></li><li class="lv3"><a href="#82-selectpoll-epoll">8.2 select、poll 与 epoll 深度对比</a></li><li class="lv3"><a href="#83-ltvs-et">8.3 水平触发（LT）vs 边缘触发（ET）与背压控制</a></li><li class="lv3"><a href="#84-page-cache">8.4 文件系统、Page Cache 与持久化安全</a></li><li class="lv3"><a href="#85-zero-copy">8.5 零拷贝（Zero-Copy）</a></li><li class="lv3"><a href="#86">8.6 面试怎么答</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81">8.1 先分清三个边界：就绪、完成、业务完成</a></li><li class="lv3"><a href="#82-io">8.2 五种经典 IO 模型对比</a></li><li class="lv3"><a href="#83-selectpoll-epoll">8.3 select、poll 与 epoll 深度对比</a></li><li class="lv3"><a href="#84-ltet">8.4 水平触发（LT）与边缘触发（ET）</a></li><li class="lv3"><a href="#85">8.5 写一个工业级的非阻塞事件循环</a></li><li class="lv3"><a href="#86-dentryinode">8.6 文件系统结构：dentry、inode 与“删了文件空间没释放”</a></li><li class="lv3"><a href="#87-page-cachefsync">8.7 Page Cache、fsync 与防断电原子替换协议</a></li><li class="lv3"><a href="#88-zero-copy">8.8 零拷贝（Zero-Copy）：到底省掉了几次拷贝？</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="operating-system:08",moduleId="operating-system";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

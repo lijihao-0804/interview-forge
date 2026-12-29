@@ -1,68 +1,146 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>分布式事务：2PC 与 3PC · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/dist-commit.css?v=5cb1d18e52"><script defer src="../../assets/transformer-labs/dist-commit.js?v=a75faa3d8f"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">11 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：分布式基础考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">从单机到分布式</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CAP 与 BASE</span></a><a class="shelf-topic-link current" href="chapter-05.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">分布式事务：2PC 与 3PC</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">TCC、SAGA 与 Seata</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式 ID</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">接口幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">一致性哈希</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">分布式锁对比</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
 <main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:05"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">分布式事务：2PC 与 3PC</span></nav><div class="module-meta">分布式与工程 · 第 5 / 11 章 · <span class="muted">更新于 2026-12-29</span></div><h1>分布式事务：2PC 与 3PC</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-dist-decision">协调者断电后谁还在等</a><a href="#lab-dist-visibility">两边都提交为何账面少钱</a><a href="#lab-dist-precommit">预提交只送到一边</a><a href="#lab-dist-unanimous">复制决议和同意交易各要几票</a></nav><h3 id="51">5.1 为什么需要分布式事务</h3>
-<p>一次业务操作经常横跨多个数据库或微服务（例如下单同时操作订单库、库存库、账户库）。单机数据库的本地事务只能保证单个库的 ACID，管不了跨库操作——如果订单写成功、库存扣失败，就会出现数据不一致。分布式事务的目标就是让多个参与者<strong>要么全部提交，要么全部回滚</strong>。</p>
-<h3 id="52-2pc-xa">5.2 两阶段提交（2PC / XA）流程与缺陷</h3>
-<p>2PC（Two-Phase Commit）引入一个<strong>事务协调者（Coordinator）</strong>来统一指挥所有<strong>参与者（Participant）</strong>，分为两个阶段：</p>
+<p>单机架构下，创建订单、扣减库存、扣减余额都在同一个 MySQL 实例里，包进一个 <code>BEGIN ... COMMIT</code> 本地事务就能借助 InnoDB 的 undo/redo log 和行锁天然保证 ACID。</p>
+<p>但在微服务拆库之后，订单在订单库、库存在库存库、账户在账务库。Java 里的 <code>@Transactional</code> 只能管理<strong>单个数据源连接</strong>，管不了跨越网络的 RPC 调用——如果订单落库成功、库存扣减成功，最后账户扣款抛了异常，订单库即使回滚了，已经提交的远程库存服务也无法自动回滚。<strong>分布式事务</strong>的目标，就是在多个独立数据库或服务之间保证<strong>原子性（要么全部提交，要么全部回滚）</strong>。</p>
+<h3 id="52-2pc-xawal">5.2 两阶段提交（2PC / XA）流程、WAL 恢复与三大缺陷</h3>
+<p><strong>2PC（Two-Phase Commit）</strong>是经典强一致分布式事务协议（数据库层面的规范叫 <strong>XA</strong>，MySQL InnoDB、PostgreSQL、Oracle 均原生支持）。它引入一个<strong>事务协调者（Coordinator / TM）</strong>统一指挥所有<strong>参与者（Participant / RM）</strong>，将提交拆成两个阶段：</p>
 <figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
-    participant C as 协调者 (TM/TC)
+    participant C as 协调者 (Coordinator)
     participant P1 as 参与者1 (订单库)
     participant P2 as 参与者2 (库存库)
     C-&gt;&gt;P1: 1. Prepare (预提交)
     C-&gt;&gt;P2: 1. Prepare (预提交)
-    Note over P1,P2: 执行 SQL、写 redo/undo 日志、锁定资源、不提交
-    P1--&gt;&gt;C: Yes
-    P2--&gt;&gt;C: Yes
-    Note over C: 收到全部 Yes，持久化 Commit 决议
+    Note over P1,P2: 执行 SQL、写 redo/undo 日志、持有行锁、暂不提交
+    P1--&gt;&gt;C: Vote YES (已落盘 Prepared 状态)
+    P2--&gt;&gt;C: Vote YES (已落盘 Prepared 状态)
+    Note over C: 收集到全部 YES，先将 COMMIT 决议持久化到协调者 WAL
     C-&gt;&gt;P1: 2. Commit
     C-&gt;&gt;P2: 2. Commit
+    Note over P1,P2: 正式提交本地事务，释放行锁
     P1--&gt;&gt;C: Ack
     P2--&gt;&gt;C: Ack</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <ul>
-<li><strong>阶段一（Prepare / 投票阶段）</strong>：协调者询问所有参与者“能否提交”。参与者执行事务操作、写 redo/undo 日志并锁定资源，但不真正提交，回复 Yes 或 No。</li>
-<li><strong>阶段二（Commit / Abort 执行阶段）</strong>：协调者把最终决议写入本地日志——如果所有参与者都回复 Yes，则广播 <code>Commit</code>；只要有一个回复 No 或超时，则广播 <code>Abort</code> 回滚。参与者执行完毕后释放锁并返回 Ack。</li>
+<li><strong>阶段一（Prepare / 投票阶段）</strong>：协调者向所有参与者发送 <code>Prepare</code>。每个参与者执行业务 SQL、写本地 redo/undo 日志并将自身状态持久化为 <code>PREPARED</code>（此时<strong>已经锁住相关数据行，但尚未提交</strong>），然后向协调者回复 <code>YES</code> 或 <code>NO</code>。</li>
+<li><strong>阶段二（Commit / Abort 执行阶段）</strong>：</li>
+<li>协调者必须先在自己的<strong>持久化预写日志（WAL）</strong>中写下最终决议：只有收到<strong>全部参与者</strong>的 <code>YES</code>，才写 <code>COMMIT</code> 并广播 <code>Commit</code>；只要有任意一个返回 <code>NO</code> 或等待超时，就写 <code>ABORT</code> 并广播 <code>Abort</code>。</li>
+<li>参与者执行 <code>Commit</code> 或 <code>Abort</code>、释放行锁，并回复 <code>Ack</code>。协调者收齐 <code>Ack</code> 后标记事务结束。</li>
 </ul>
+<h4 id="_1">关键恢复规则：协调者宕机了怎么办？</h4>
+<p>协调者重启后，直接翻看自己的 WAL 日志：
+- 如果日志里<strong>已经落盘 <code>COMMIT</code> 决议</strong>：不管参与者在不在，协调者都必须坚持向所有参与者不断重发 <code>Commit</code>（<strong>绝不能反悔改回滚</strong>，因为可能已有部分参与者提交了）；
+- 如果日志里<strong>没有 <code>COMMIT</code> 决议</strong>（比如在收集 <code>YES</code> 途中崩溃）：协调者统一按 <code>ABORT</code> 决断并通知所有参与者回滚。</p>
+<h4 id="2pc">2PC 故障排查矩阵：宕机发生在哪一毫秒？</h4>
+<table>
+<thead>
+<tr>
+<th>宕机发生时刻</th>
+<th>协调者 WAL 状态</th>
+<th>参与者状态</th>
+<th>恢复动作与影响</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>阶段一发出 <code>Prepare</code> 前</td>
+<td>无记录</td>
+<td>未开始</td>
+<td>无副作用，直接中止</td>
+</tr>
+<tr>
+<td>部分参与者回复 <code>YES</code> 后，协调者写 <code>COMMIT</code> 前崩溃</td>
+<td>无 <code>COMMIT</code> 记录</td>
+<td>已回复 <code>YES</code> 者处于 <code>PREPARED</code> 并持行锁</td>
+<td>协调者重启后按 <code>ABORT</code> 决断，广播回滚；<strong>宕机期间参与者持续阻塞</strong></td>
+</tr>
+<tr>
+<td>协调者刚落盘 <code>COMMIT</code>，发送二阶段指令前崩溃</td>
+<td>已有 <code>COMMIT</code> 记录</td>
+<td>全部处于 <code>PREPARED</code> 并持行锁</td>
+<td>协调者重启后必须坚持重发 <code>Commit</code>（绝不可反悔），直到全员 Ack</td>
+</tr>
+<tr>
+<td>协调者发完 P1 <code>Commit</code> 后崩溃，P2 尚未收到</td>
+<td>已有 <code>COMMIT</code> 记录</td>
+<td>P1 已提交释放锁；P2 仍 <code>PREPARED</code> 持锁</td>
+<td>出现短暂<strong>部分提交</strong>窗口；协调者恢复后补发 <code>Commit</code> 给 P2 收敛</td>
+</tr>
+</tbody>
+</table>
 <p><strong>2PC 的三大经典缺陷</strong>：
-1. <strong>同步阻塞</strong>：参与者在回复 Yes 之后、收到 Commit/Abort 之前，一直处于“不确定态”，必须持续持有数据库行锁，吞吐量极低。
-2. <strong>协调者单点故障</strong>：如果在参与者回复 Yes 之后协调者崩溃，参与者既不敢自己提交也不敢自己回滚，只能一直持锁等待协调者恢复。
-3. <strong>部分提交（Partial Commit）风险</strong>：在阶段二发送 Commit 期间发生网络分区或协调者宕机，可能只有部分参与者收到 Commit 并提交，其余参与者收不到指令，导致数据短暂甚至长期不一致（恢复后需靠协调者决议日志补发指令）。</p>
+1. <strong>同步阻塞（性能瓶颈）</strong>：参与者从回复 <code>YES</code> 到收到二阶段指令的整个网络往返期间，一直处于“不确定态（In-Doubt）”，必须持续占着数据库行锁。如果协调者慢了或网络抖动，所有竞争这行数据的其他事务全被堵死，高并发下直接拖垮数据库。
+2. <strong>协调者单点故障</strong>：如果所有参与者都回复了 <code>YES</code> 并锁住了资源，协调者此时突然宕机且无法立刻恢复，参与者既不敢自己提交（万一另一个参与者投了 <code>NO</code>）也不敢自己回滚（万一协调者已经落盘 <code>COMMIT</code>），只能一直死等并永久占着行锁。
+3. <strong>二阶段部分提交（Partial Commit）风险</strong>：在阶段二发送 <code>Commit</code> 期间，如果发完 P1 之后发生网络分区或协调者磁盘彻底损坏，P1 已经提交、P2 没收到指令一直处于 <code>PREPARED</code> 态，数据进入不一致窗口（如果协调者 WAL 也永久丢失，甚至只能靠人工逐库核对决议）。</p>
 <section class="tl-lab" data-lab="dist-decision" id="lab-dist-decision" aria-labelledby="lab-dist-decision-title"><div class="tl-header"><strong id="lab-dist-decision-title">协调者断电后谁还在等</strong><button class="tl-reset" type="button" hidden aria-label="重置协调者断电后谁还在等">重置</button></div><div class="tl-hint">改变断电点，再恢复决议日志，数出仍持锁的分支。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p>在数据库层面，MySQL XA 和 PostgreSQL 的两阶段提交都直接暴露了这种准备态：</p>
-<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- PostgreSQL 两阶段提交示例：准备态会跨连接持久化，直到显式提交或回滚</span>
+<h4 id="2pc_1">在真实数据库里看 2PC 的准备态</h4>
+<p>PostgreSQL 原生支持把两阶段提交显式暴露给 SQL 层面（MySQL 对应 <code>XA START / XA END / XA PREPARE / XA COMMIT</code>）：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- PostgreSQL 两阶段提交：Prepared 状态会跨连接持久化到磁盘，直到协调者显式裁决</span>
 <span class="k">BEGIN</span><span class="p">;</span>
-<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">sku_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-<span class="k">PREPARE</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="s1">&#39;tx_order_9001&#39;</span><span class="p">;</span><span class="w">   </span><span class="c1">-- 释放当前会话，但行锁与事务状态落盘保留</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">stock</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">sku_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1001</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">available</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 
-<span class="c1">-- 二阶段由协调者根据全局决议下发：</span>
-<span class="k">COMMIT</span><span class="w"> </span><span class="n">PREPARED</span><span class="w"> </span><span class="s1">&#39;tx_order_9001&#39;</span><span class="p">;</span><span class="w">       </span><span class="c1">-- 或 ROLLBACK PREPARED &#39;tx_order_9001&#39;;</span>
+<span class="c1">-- 一阶段预提交：当前会话结束，但行锁与修改状态依然留在库里不释放</span>
+<span class="k">PREPARE</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="s1">&#39;tx_order_9001&#39;</span><span class="p">;</span>
+
+<span class="c1">-- 此时可以通过系统视图查到所有卡在不确定态的事务：</span>
+<span class="c1">-- SELECT gid, prepared, owner FROM pg_prepared_xacts;</span>
+
+<span class="c1">-- 二阶段由协调者根据 WAL 全局决议下发（可在另一条新连接上执行）：</span>
+<span class="k">COMMIT</span><span class="w"> </span><span class="n">PREPARED</span><span class="w"> </span><span class="s1">&#39;tx_order_9001&#39;</span><span class="p">;</span>
+<span class="c1">-- 或者失败时执行：</span>
+<span class="c1">-- ROLLBACK PREPARED &#39;tx_order_9001&#39;;</span>
 </code></pre></div>
 <h3 id="53">5.3 原子提交不等于跨库全局快照</h3>
-<p>很多同学以为用了 2PC 就等于跨库绝对强隔离，其实<strong>2PC 只保证原子性（全提交或全回滚），不保证所有参与者在完全同一纳秒提交</strong>。</p>
-<p>假设转账事务在 A 库扣 100 元、B 库加 100 元，二阶段协调者先发 Commit 给 A、再发给 B。如果恰好在 A 提交后、B 提交前有一个只读查询分别读了 A 和 B，就会看到“A 少了 100、B 还没加 100”的总额短缺快照。要消除这种跨库读取撕裂，还需要引入全局时间戳/MVCC（如 Spanner TrueTime 或 TiDB TSO）。</p>
+<p>面试里一个很隐蔽的坑：很多同学以为用了 2PC / XA，跨库读写就绝对强隔离了。其实 <strong>2PC 只保证跨库提交的原子性（要么全成、要么全败），不保证所有参与者在完全同一纳秒对外可见</strong>。</p>
+<p>假设转账事务在 A 库扣 100 元、B 库加 100 元。二阶段协调者先给 A 发 <code>Commit</code>、过了 2 ms 再给 B 发 <code>Commit</code>。如果恰好在这个 2 ms 的缝隙里，有一个财务汇总查询先读了 A（已提交，少了 100），再读了 B（还没提交，还没加 100），它就会看到<strong>全行总账凭空少了 100 元</strong>的跨库读撕裂（Read Skew）！</p>
+<p>要消除这种跨库读取撕裂，光靠 2PC 不够，还需要引入全局单调时间戳与跨库 MVCC 快照（例如 Google Spanner 的 TrueTime 或 TiDB 的 PD TSO 全局授时服务，让只读事务按同一个全局时间戳去读所有分片）。</p>
 <section class="tl-lab" data-lab="dist-visibility" id="lab-dist-visibility" aria-labelledby="lab-dist-visibility-title"><div class="tl-header"><strong id="lab-dist-visibility-title">两边都提交为何账面少钱</strong><button class="tl-reset" type="button" hidden aria-label="重置两边都提交为何账面少钱">重置</button></div><div class="tl-hint">拖动两个账户的查询时刻，拼出少钱和多钱的快照。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <h3 id="54-3pc">5.4 三阶段提交（3PC）的改进与局限</h3>
-<p>3PC 在 2PC 基础上做了两项改动：一是把 Prepare 拆成 <strong>CanCommit（仅检查状态，不锁资源）</strong> 和 <strong>PreCommit（执行事务、锁资源）</strong>；二是在协调者和参与者两侧都引入<strong>超时机制</strong>（参与者进入 PreCommit 后，如果等待 DoCommit 超时，会默认执行 Commit，而不是无限阻塞）。</p>
-<p>但这并不能彻底解决分区下的数据不一致：如果协调者在 PreCommit 阶段发出 Abort 或因网络分区只把 PreCommit 送达了一部分节点，未收到后续指令的节点超时自动 Commit，另一侧却执行了 Abort，依然会出现数据分叉。因此 <strong>3PC 在工业界很少直接落地</strong>，生产中更常用 Seata AT、TCC、Saga 或消息最终一致。</p>
+<p>为了缓解 2PC 的同步阻塞与协调者单点问题，学术界提出了 <strong>3PC（Three-Phase Commit）</strong>，主要做了两项改动：
+1. <strong>把 Prepare 拆成两步</strong>：
+   - <strong>CanCommit</strong>：协调者只发轻量级探测询问“你现在健康吗、条件满足吗”，参与者<strong>不执行事务也不锁资源</strong>，直接回复 Yes/No；
+   - <strong>PreCommit</strong>：全部回复 Yes 后才真正执行业务 SQL、写日志并锁资源，回复 Ack；
+   - <strong>DoCommit</strong>：真正提交并释放锁。
+2. <strong>在协调者和参与者两侧都引入超时机制</strong>：在 2PC 里，参与者进入 <code>PREPARED</code> 后超时只能一直死等；在 3PC 里，参与者进入 <code>PreCommit</code> 状态后，如果等待 <code>DoCommit</code> 超时，由于它知道大家在 <code>CanCommit</code> 阶段都健康且进入预提交的概率极高，于是会<strong>默认自动执行 Commit</strong>，避免永久阻塞。</p>
+<p><strong>为什么 3PC 在工业界几乎不用？</strong>
+- <strong>网络分区下反而会破坏一致性！</strong> 看下面这条经典分区事故链：</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant C as 协调者
+    participant P1 as 参与者 1 (被分区隔离)
+    participant P2 as 参与者 2 (正常连通)
+    C-&gt;&gt;P1: PreCommit
+    C-&gt;&gt;P2: PreCommit
+    P1--&gt;&gt;C: Ack (进入 PreCommit 态)
+    P2--&gt;&gt;C: Ack (进入 PreCommit 态)
+    Note over C,P1: 发生网络分区！C 与 P1 断连
+    C-&gt;&gt;P2: Abort (因超时或其他分支失败决定中止)
+    Note over P2: P2 执行回滚
+    Note over P1: P1 等待 DoCommit 超时 -&gt; 按 3PC 规则默认自动 Commit！</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>同一笔事务，P1 提交了、P2 回滚了，直接导致数据永久分叉！
+- <strong>多了一轮完整的网络 RTT</strong>，正常路径延迟更高。</p>
+<p>因此生产环境几乎看不到 3PC，要么在强一致中小并发下用 2PC/XA，要么转向第 6 章的 Seata AT、TCC、Saga 或消息最终一致。</p>
 <section class="tl-lab" data-lab="dist-precommit" id="lab-dist-precommit" aria-labelledby="lab-dist-precommit-title"><div class="tl-header"><strong id="lab-dist-precommit-title">预提交只送到一边</strong><button class="tl-reset" type="button" hidden aria-label="重置预提交只送到一边">重置</button></div><div class="tl-hint">遮断预提交消息，比较互通恢复与各自超时的结局。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="55-vs">5.5 协调者高可用：决议复制 vs 业务全票</h3>
-<p>既然单点协调者宕机会导致参与者长期阻塞，工程上可以用 Raft/Paxos 把协调者的决议日志复制到多个副本（高可用协调者）。但这里要分清两道完全不同的投票门槛：
-- <strong>协调者日志层（多数派）</strong>：只要协调者集群过半节点存活，就能持久化并恢复决议，解决单点阻塞；
-- <strong>业务参与者层（全票通过）</strong>：一笔涉及订单、库存、账户的原子事务，依然要求<strong>所有业务参与者都投赞成票</strong>才能提交，哪怕协调者有 5 个副本，只要 1 个业务库返回 No，全局就必须回滚。</p>
+<h3 id="55-vs">5.5 协调者高可用：多数派决议 vs 业务全票</h3>
+<p>既然 2PC 最怕协调者单点宕机导致参与者永久持锁，工程上（如 Spanner、TiDB、Seata 集群模式）会把协调者做成多副本高可用集群，用 <strong>Raft / Paxos</strong> 把协调者的决议日志复制到多个副本（这也是经典论文 <em>Consensus on Transaction Commit</em> 的核心思想）。</p>
+<p>但面试时必须分清两道完全不同的投票门槛：
+- <strong>协调者高可用层（多数派，<span class="plain-math" aria-label="&gt; N/2">&gt; N/2</span>）</strong>：只要协调者集群 3 台里活 2 台（或 5 台里活 3 台），就能安全持久化 <code>COMMIT / ABORT</code> 决议并接管恢复，彻底消除协调者单点阻塞；
+- <strong>业务参与者层（全票通过，100%）</strong>：一笔跨订单库、库存库、账务库的原子事务，依然要求<strong>每一个业务库都投 <code>YES</code></strong> 才能提交。哪怕协调者有 5 个副本全票存活，只要 1 个业务库因为余额不足投了 <code>NO</code>，全局事务就必须回滚。</p>
 <section class="tl-lab" data-lab="dist-unanimous" id="lab-dist-unanimous" aria-labelledby="lab-dist-unanimous-title"><div class="tl-header"><strong id="lab-dist-unanimous-title">复制决议和同意交易各要几票</strong><button class="tl-reset" type="button" hidden aria-label="重置复制决议和同意交易各要几票">重置</button></div><div class="tl-hint">改变业务赞成数与协调日志在线数，分清两道门槛。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <h3 id="56">5.6 面试追问与常见坑</h3>
 <ul>
 <li><strong>问：2PC 的完整流程和主要缺点是什么？</strong></li>
-<li>答：一阶段 Prepare 锁资源并写日志投票，二阶段根据全票结果 Commit 或 Abort。缺点是同步阻塞（长持数据库锁）、协调者单点故障、二阶段网络异常时存在部分提交风险。</li>
-<li><strong>问：协调者挂了之后，恢复时怎么决定提交还是回滚？</strong></li>
-<li>答：靠协调者的持久化事务日志（WAL）。如果日志里已经落盘 Commit 决议，恢复后必须继续向所有参与者重发 Commit（不可反悔）；如果还没记录 Commit，则统一按 Abort 决断并通知回滚。</li>
+<li>答：一阶段 Prepare 执行 SQL、写 redo/undo 日志并锁资源投票；二阶段协调者把决议落盘 WAL，全票 YES 广播 Commit，否则广播 Abort。缺点是同步阻塞（长持数据库行锁）、协调者单点故障、二阶段部分提交风险。</li>
+<li><strong>问：2PC 协调者崩溃重启后，怎么决定该提交还是回滚？</strong></li>
+<li>答：严格依赖协调者本地持久化日志（WAL）。如果已经写下 <code>COMMIT</code> 记录，必须向所有参与者重发 <code>Commit</code> 直到成功；如果未记录 <code>COMMIT</code>，则统一按 <code>ABORT</code> 决断并通知各参与者回滚。</li>
 <li><strong>问：3PC 解决了 2PC 的什么问题，为什么生产还是很少用？</strong></li>
-<li>答：增加了 CanCommit 减少无谓锁资源，并用超时机制缓解阻塞；但在网络分区下参与者超时默认提交反而可能破坏一致性，且多了一轮网络 RTT，工程上不如 TCC/本地消息表实用。</li>
+<li>答：3PC 增加了不锁资源的 <code>CanCommit</code> 阶段和参与者超时默认提交机制，缓解了阻塞；但在网络分区下参与者超时自动提交与另一侧的 <code>Abort</code> 会导致数据不一致，且多一轮 RTT，工程上不如 AT/TCC/本地消息表实用。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#51">5.1 为什么需要分布式事务</a></li><li class="lv3"><a href="#52-2pc-xa">5.2 两阶段提交（2PC / XA）流程与缺陷</a></li><li class="lv3"><a href="#53">5.3 原子提交不等于跨库全局快照</a></li><li class="lv3"><a href="#54-3pc">5.4 三阶段提交（3PC）的改进与局限</a></li><li class="lv3"><a href="#55-vs">5.5 协调者高可用：决议复制 vs 业务全票</a></li><li class="lv3"><a href="#56">5.6 面试追问与常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#51">5.1 为什么需要分布式事务</a></li><li class="lv3"><a href="#52-2pc-xawal">5.2 两阶段提交（2PC / XA）流程、WAL 恢复与三大缺陷</a></li><li class="lv3"><a href="#53">5.3 原子提交不等于跨库全局快照</a></li><li class="lv3"><a href="#54-3pc">5.4 三阶段提交（3PC）的改进与局限</a></li><li class="lv3"><a href="#55-vs">5.5 协调者高可用：多数派决议 vs 业务全票</a></li><li class="lv3"><a href="#56">5.6 面试追问与常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="distributed-basics:05",moduleId="distributed-basics";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

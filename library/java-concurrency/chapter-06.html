@@ -1,76 +1,166 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>synchronized 原理与锁升级 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/jc-locks.css?v=53a8fcc0be"><script defer src="../../assets/transformer-labs/jc-locks.js?v=02a2679e2e"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">18 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：并发必考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">线程基础：创建、状态与中断</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">并发三要素与 Java 内存模型</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">volatile 深入</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">synchronized 原理与锁升级</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">CAS 与原子类</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AQS 源码精读</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">ReentrantLock 与锁家族</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">并发集合</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">线程池 ThreadPoolExecutor 精读</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">ThreadLocal 与内存泄漏</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">并发工具类</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">CompletableFuture 与异步编程</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">死锁、活锁与饥饿</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">虚拟线程与结构化并发</span></a><a class="shelf-topic-link" href="chapter-17.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">17</span><span class="shelf-topic-label">高并发实战与排查</span></a><a class="shelf-topic-link" href="chapter-18.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">18</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="java-concurrency:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Java 并发编程：线程、锁与高并发</a><span aria-hidden="true">›</span><span aria-current="page">synchronized 原理与锁升级</span></nav><div class="module-meta">Java 语言 · 第 6 / 18 章 · <span class="muted">更新于 2026-12-29</span></div><h1>synchronized 原理与锁升级</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-jc-monitor">通知后谁持有监视器</a></nav><p><code>synchronized</code> 是 Java 语言内置的互斥锁，也是面试必考的重头戏。要从<strong>锁对象、可重入、Monitor 与 <code>wait/notify</code>、HotSpot 锁优化</strong>四个层面讲清楚。</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="java-concurrency:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Java 并发编程：线程、锁与高并发</a><span aria-hidden="true">›</span><span aria-current="page">synchronized 原理与锁升级</span></nav><div class="module-meta">Java 语言 · 第 6 / 18 章 · <span class="muted">更新于 2026-12-29</span></div><h1>synchronized 原理与锁升级</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-jc-monitor">通知后谁持有监视器</a></nav><p><code>synchronized</code> 是 Java 内置的互斥同步关键字，也是校招面试被问得最深、最细的知识点之一。这一章把<strong>锁对象、字节码与 <code>ObjectMonitor</code> 队列、64 位 Mark Word 位布局、轻量级锁 Lock Record 交换过程、<code>identityHashCode</code> 对锁升级的影响、以及 JIT 锁优化</strong>一次讲透。</p>
 <h3 id="61">6.1 三种写法与锁对象</h3>
 <div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">SyncTargetDemo</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Object</span><span class="w"> </span><span class="n">lock</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Object</span><span class="p">();</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Object</span><span class="w"> </span><span class="n">guard</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Object</span><span class="p">();</span>
 
-<span class="w">    </span><span class="c1">// 1. 实例方法：锁的是当前实例 this</span>
+<span class="w">    </span><span class="c1">// 1. 修饰实例方法：锁当前实例 this</span>
 <span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">synchronized</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">instanceMethod</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
 
-<span class="w">    </span><span class="c1">// 2. 静态方法：锁的是 SyncTargetDemo.class 对象</span>
+<span class="w">    </span><span class="c1">// 2. 修饰静态方法：锁当前类的 Class 对象（SyncTargetDemo.class）</span>
 <span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">synchronized</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">staticMethod</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
 
-<span class="w">    </span><span class="c1">// 3. 同步代码块：锁的是括号里的指定对象（推荐，锁粒度最小）</span>
+<span class="w">    </span><span class="c1">// 3. 修饰代码块：锁括号中指定的对象（粒度最细，生产首选）</span>
 <span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">blockMethod</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="kd">synchronized</span><span class="w"> </span><span class="p">(</span><span class="n">lock</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">synchronized</span><span class="w"> </span><span class="p">(</span><span class="n">guard</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">            </span><span class="c1">// 临界区</span>
 <span class="w">        </span><span class="p">}</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
 <p>三条核心认知：
-1. <strong>锁的是对象，不是代码</strong>：两个线程只有竞争<strong>同一个锁对象</strong>才会互斥。不同实例调用 <code>instanceMethod()</code> 互不阻塞；同一个类的 <code>instanceMethod()</code> 和 <code>staticMethod()</code> 也互不阻塞（一个锁 <code>this</code>，一个锁 <code>Class</code>）。
-2. <strong>锁对象要私有且 <code>final</code></strong>：不要锁字符串常量（可能全局复用）、基本类型包装类（如 <code>Integer</code> 缓存池）或可变引用（引用被改掉后新老线程锁的不是同一个对象）。
-3. <strong>可重入</strong>：同一线程再次进入自己已持有的锁时，Monitor 的重入计数 <code>+1</code>，退出时 <code>-1</code>，减到 <code>0</code> 才真正释放。因此同步方法可以安全调用同一个对象上的另一个同步方法，不会自己锁死自己。</p>
-<h3 id="62-monitor-waitnotify">6.2 Monitor 与 wait/notify 机制</h3>
-<p>在字节码层面，同步代码块由 <code>monitorenter</code> 和 <code>monitorexit</code>（编译器自动在正常与异常路径都生成退出指令）实现；同步方法则在方法标志位打上 <code>ACC_SYNCHRONIZED</code>。每个 Java 对象在竞争激烈时都会关联一个 <strong>ObjectMonitor</strong>（包含 <code>_owner</code> 持有者、<code>_recursions</code> 重入次数、<code>_EntryList</code> 抢锁阻塞队列、<code>_WaitSet</code> 等待队列）。</p>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">synchronized</span><span class="w"> </span><span class="p">(</span><span class="n">lock</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">condition</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">  </span><span class="c1">// 必须用 while，防止虚假唤醒或条件被其他线程抢先改回</span>
-<span class="w">        </span><span class="n">lock</span><span class="p">.</span><span class="na">wait</span><span class="p">();</span><span class="w">      </span><span class="c1">// 释放 lock，当前线程进入 WaitSet（WAITING）</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="w">    </span><span class="n">consume</span><span class="p">();</span>
-<span class="w">    </span><span class="n">lock</span><span class="p">.</span><span class="na">notifyAll</span><span class="p">();</span><span class="w">     </span><span class="c1">// 将 WaitSet 线程移回 EntryList；注意 notify 不立即释放锁</span>
-<span class="p">}</span><span class="w"> </span><span class="c1">// 退出同步块时才真正释放锁</span>
-</code></pre></div>
-<p><strong>为什么 <code>wait</code>/<code>notify</code> 必须放在 <code>synchronized</code> 里？</strong>
-除了规范强制（否则抛 <code>IllegalMonitorStateException</code>），核心是防止<strong>丢失唤醒（Lost Wakeup）</strong>：如果“检查条件”和“进入等待”不是原子的，消费者刚看到队列为空、还没来得及 <code>wait()</code>，生产者就塞入数据并调用了 <code>notify()</code>，结果这次唤醒打空，消费者随后永久睡死。锁把“检查 + 等待”与“修改 + 唤醒”互斥开来，消除了这个时间窗。</p>
-<p>下方演示可以单步让线程甲等待、线程乙通知，观察乙退出同步块之前甲能否拿到锁并返回。</p>
-<section class="tl-lab" data-lab="jc-monitor" id="lab-jc-monitor" aria-labelledby="lab-jc-monitor-title"><div class="tl-header"><strong id="lab-jc-monitor-title">通知后谁持有监视器</strong><button class="tl-reset" type="button" hidden aria-label="重置通知后谁持有监视器">重置</button></div><div class="tl-hint">让甲等待、乙通知，观察乙退出前甲能否返回。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
-
-<h3 id="63-jdk">6.3 锁升级：经典路径与现代 JDK 边界</h3>
-<p>JDK 6 为了降低 <code>synchronized</code> 开销，在 HotSpot 中引入了分阶段锁优化（基于对象头 Mark Word 的状态位）：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
-    A["无锁"] --&gt;|"早期 JDK：首个线程进入"| B["偏向锁（JDK 15 起默认禁用）"]
-    B --&gt;|"出现其他线程竞争"| C["轻量级锁（栈帧锁记录 + CAS）"]
-    C --&gt;|"竞争失败/自旋受限"| D["重量级锁（ObjectMonitor 阻塞）"]
-    C --&gt;|"释放"| E["无锁"]
-    D --&gt;|"释放"| E</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<ul>
-<li><strong>偏向锁（历史优化）</strong>：假设锁几乎总由同一线程获取，只在对象头写入线程 ID，省掉 CAS。但现代并发程序里锁撤销（Stop-The-World 安全点开销）的成本往往大于收益，因此 <strong><a href="https://openjdk.org/jeps/374" target="_blank" rel="noopener noreferrer">JEP 374</a> 自 JDK 15 起默认禁用偏向锁</strong>，后续版本逐步移除。</li>
-<li><strong>轻量级锁</strong>：无激烈竞争时，线程在自己的栈帧中创建 Lock Record，用 CAS 将对象头 Mark Word 替换为指向锁记录的指针，避免走操作系统互斥量。</li>
-<li><strong>重量级锁</strong>：竞争加剧时膨胀为 <code>ObjectMonitor</code>，抢不到锁的线程进入 <code>BLOCKED</code> 状态挂起，由操作系统调度唤醒。</li>
-<li><strong>JIT 额外优化</strong>：<strong>锁消除</strong>（逃逸分析确认锁对象不会逃出当前线程，直接去掉加锁，如方法内部局部 <code>StringBuffer</code>）与<strong>锁粗化</strong>（把循环内连续对同一对象的加解锁合并成一次）。</li>
-</ul>
+1. <strong>锁的是对象，不是代码</strong>：两个线程只有竞争<strong>同一个对象实例</strong>的监视器才会互斥。不同实例调用 <code>instanceMethod()</code> 互不阻塞；同一个类的 <code>instanceMethod()</code> 和 <code>staticMethod()</code> 也互不阻塞（分别锁 <code>this</code> 和 <code>Class</code>）。
+2. <strong>锁对象必须私有且 <code>final</code></strong>：严禁锁字符串常量（可能被常量池复用，导致毫不相干的业务互相阻塞）、基本类型包装类（如 <code>Integer</code> 的 <code>-128~127</code> 缓存池）或可变字段（引用被改掉后，新老线程锁的根本不是同一把锁）。
+3. <strong>天然可重入</strong>：同一线程在持锁期间再次进入同一把锁，重入计数 <code>+1</code>，退出时 <code>-1</code>，减至 <code>0</code> 才真正释放。</p>
+<h3 id="62-64-mark-word">6.2 64 位 Mark Word 位布局与锁状态</h3>
+<p>HotSpot 中每个 Java 对象在堆内存里都由三部分组成：<strong>对象头（Mark Word + Klass Pointer，数组还含长度）+ 实例数据 + 对齐填充</strong>。锁信息就保存在 <strong>64 位 Mark Word</strong> 中（以 JDK 8 64 位开启指针压缩为例）：</p>
+<table>
+<thead>
+<tr>
+<th>锁状态</th>
+<th>高 56 bit ~ 低 8 bit 位布局（共 64 bit）</th>
+<th>偏向标志（1 bit）</th>
+<th>锁标志位（2 bit）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>无锁（Normal）</strong></td>
+<td><code>unused(25)</code> | <code>identity_hashCode(31)</code> | <code>unused(1)</code> | <code>分代年龄(4)</code></td>
+<td><code>0</code></td>
+<td><code>01</code></td>
+</tr>
+<tr>
+<td><strong>偏向锁（Biased）</strong></td>
+<td><code>偏向线程 ID(54)</code> | <code>Epoch(2)</code> | <code>unused(1)</code> | <code>分代年龄(4)</code></td>
+<td><code>1</code></td>
+<td><code>01</code></td>
+</tr>
+<tr>
+<td><strong>轻量级锁（Lightweight）</strong></td>
+<td><code>指向当前线程栈帧中 Lock Record 的指针(62)</code></td>
+<td>—</td>
+<td><code>00</code></td>
+</tr>
+<tr>
+<td><strong>重量级锁（Heavyweight）</strong></td>
+<td><code>指向堆/C++ 堆中 ObjectMonitor 的指针(62)</code></td>
+<td>—</td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td><strong>GC 标记（Marked）</strong></td>
+<td><code>空（GC 阶段用于记录转发/标记信息）(62)</code></td>
+<td>—</td>
+<td><code>11</code></td>
+</tr>
+</tbody>
+</table>
+<p>仔细看这张表，立刻就能推出几个经典面试题的答案：
+- <strong>为什么对象分代年龄最大只有 15？</strong> 因为 Mark Word 里只给分代年龄留了 <code>4 bit</code>（<code>0~15</code>）。
+- <strong>为什么 <code>System.identityHashCode()</code> 会禁用偏向锁或触发膨胀？</strong> 看第一行和第二行：无锁状态下 <code>identity_hashCode</code> 占了 <code>31 bit</code>，而偏向锁把这 <code>31 bit</code> 挪去存了 <code>54 bit</code> 的线程 ID 和 <code>2 bit</code> 的 Epoch，<strong>根本没地方放 hashCode</strong>！因此：
+  1. 如果一个对象在<strong>进入偏向锁之前</strong>已经调用过 <code>identityHashCode()</code>（或未重写的 <code>Object.hashCode()</code>），它的 Mark Word 已经存了不可丢弃的 hashCode，JVM 会直接跳过偏向锁，进入<strong>轻量级锁</strong>（把含 hashCode 的 Mark Word 暂存到栈帧的 Displaced Mark Word 里）。
+  2. 如果一个对象<strong>正处于偏向锁状态</strong>时被调用了 <code>identityHashCode()</code>，JVM 必须立刻撤销偏向锁并<strong>直接膨胀为重量级锁</strong>，把 hashCode 存到 <code>ObjectMonitor</code> 的 <code>_header</code> 字段中。</p>
 <blockquote>
 <p>[!NOTE]
-上图是早期 HotSpot（以 JDK 8 为代表）的经典教学模型，而非 Java 语言规范强制的状态机。现代 HotSpot 在 JDK 15+ 默认不走偏向锁，且支持空闲 Monitor 的回收与 JIT 消除，面试时应主动补充版本演进。</p>
+<strong>版本边界</strong>：偏向锁是早期 HotSpot（JDK 6~14）针对单线程反复加锁的优化。由于现代多核高并发应用中，偏向锁撤销需要进入 <strong>STW 安全点（Safepoint）</strong> 暂停所有线程，收益往往抵不上撤销成本，<strong><a href="https://openjdk.org/jeps/374" target="_blank" rel="noopener noreferrer">JEP 374</a> 从 JDK 15 起默认禁用偏向锁</strong>（后续版本逐步移除代码）。面试回答锁升级时，既要讲清经典四态，也要主动点出 JDK 15+ 默认跳过偏向锁。</p>
 </blockquote>
+<h3 id="63-lock-record-displaced-mark-word">6.3 轻量级锁：Lock Record 与 Displaced Mark Word</h3>
+<p>没有激烈竞争（或多线程交替执行）时，HotSpot 使用<strong>轻量级锁</strong>避免走操作系统互斥量（Mutex）挂起线程。它的加锁与解锁过程完全在用户态通过栈帧 + CAS 完成：</p>
+<p><strong>加锁过程</strong>：
+1. 线程进入 <code>synchronized</code> 块时，JVM 在<strong>当前线程的栈帧</strong>中开辟一块空间，称为 <strong>Lock Record（锁记录）</strong>，包含两个字段：<code>Displaced Mark Word</code>（用来备份对象原来的 Mark Word）和 <code>owner</code>（指向锁对象）。
+2. JVM 先把锁对象当前的 Mark Word（无锁态 <code>01</code>）拷贝到栈帧的 <code>Displaced Mark Word</code> 中。
+3. 接着使用 <strong>CAS</strong> 尝试将锁对象的 Mark Word 更新为<strong>指向该 Lock Record 的指针</strong>，并将最低两位改为 <code>00</code>。
+4. <strong>如果 CAS 成功</strong>：当前线程获得轻量级锁。
+5. <strong>如果重入</strong>：同一线程再次进入该锁时，仍会在栈帧新建一条 Lock Record，但它的 <strong><code>Displaced Mark Word</code> 设为 <code>null</code></strong>（作为重入计数标记，退出时每遇到一条 <code>null</code> 记录就弹出，不改对象头）。
+6. <strong>如果 CAS 失败</strong>：说明有其他线程正在持有这把锁（或已膨胀）。此时先短暂自适应自旋（尝试等对方很快释放），若仍失败，则将锁<strong>膨胀（Inflate）为重量级锁</strong>，把对象头 Mark Word 改为指向 <code>ObjectMonitor</code> 的指针（最低两位 <code>10</code>），当前线程阻塞等待。</p>
+<p><strong>解锁过程</strong>：
+1. 遍历栈帧中指向该对象的 Lock Record：若 <code>Displaced Mark Word == null</code>，说明是一次重入退出，直接清除该记录即可。
+2. 退到最外层时，使用 <strong>CAS</strong> 将 <code>Displaced Mark Word</code> 还原回对象的 Mark Word（恢复 <code>01</code> 无锁态）。
+3. <strong>如果 CAS 失败</strong>：说明持锁期间发生了竞争，其他线程已经把这把锁膨胀成了重量级锁（Mark Word 已被改成 <code>10</code> 指针）。此时释放方转入重量级锁解锁路径：释放 <code>ObjectMonitor</code> 并唤醒 <code>_EntryList</code> / <code>_cxq</code> 中挂起的等待线程。</p>
 <div class="demo-embed"><iframe src="../../books/hot100/05-可视化/锁升级可视化.html?embed=1" title="交互演示：锁升级可视化" loading="lazy" scrolling="no"></iframe></div>
 
-<h3 id="64">6.4 锁粒度设计原则</h3>
+<h3 id="64-objectmonitor">6.4 重量级锁：字节码与 ObjectMonitor 内部队列</h3>
+<p>从字节码层面看：
+- <strong>同步代码块</strong>：编译为 <code>monitorenter</code> 和 <code>monitorexit</code> 指令。注意一个 <code>synchronized</code> 块通常会生成<strong>两条 <code>monitorexit</code></strong>——一条在正常退出路径，一条在编译器自动生成的异常处理器（<code>exception table</code>）里，确保抛异常时也能自动释放锁。
+- <strong>同步方法</strong>：不生成 <code>monitorenter/exit</code>，而是在方法访问标志上打上 <code>ACC_SYNCHRONIZED</code>，由方法调用和返回指令隐式完成加解锁。</p>
+<p>重量级锁底层对应 HotSpot 的 C++ 类 <strong><code>ObjectMonitor</code></strong>，核心字段有五个：
+- <code>_owner</code>：指向当前持有锁的线程；
+- <code>_recursions</code>：当前线程的重入次数；
+- <code>_cxq</code>（Contention List）：竞争队列，所有新来抢锁失败的线程先通过 CAS 压入这个无锁栈顶（LIFO）；
+- <code>_EntryList</code>：候选者队列，当 <code>_owner</code> 释放锁时，会按策略把 <code>_cxq</code> 中的线程搬到 <code>_EntryList</code>，唤醒队首（OnDeck 线程）重新竞争锁（非公平：新到的线程仍可能直接 CAS 抢走锁）；
+- <code>_WaitSet</code>：调用 <code>obj.wait()</code> 后释放锁并进入等待的线程集合。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    T["新来抢锁线程"] --&gt;|"CAS 抢 _owner 成功"| OWNER["_owner (持有锁)\n_recursions &gt;= 1"]
+    T --&gt;|"抢锁失败"| CXQ["_cxq (竞争栈)"]
+    CXQ --&gt;|"释放时迁移"| ENTRY["_EntryList (候选队列)"]
+    ENTRY --&gt;|"被唤醒竞争 _owner"| OWNER
+    OWNER --&gt;|"调用 obj.wait()\n释放全部重入层数"| WAIT["_WaitSet (WAITING)"]
+    WAIT --&gt;|"obj.notify() / notifyAll()\n移回竞争队列"| ENTRY</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>为什么 <code>wait()</code> / <code>notify()</code> 必须在 <code>synchronized</code> 内，且判断条件必须用 <code>while</code>？</strong></p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">synchronized</span><span class="w"> </span><span class="p">(</span><span class="n">lock</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">condition</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">  </span><span class="c1">// 必须用 while，绝不能用 if！</span>
+<span class="w">        </span><span class="n">lock</span><span class="p">.</span><span class="na">wait</span><span class="p">();</span><span class="w">      </span><span class="c1">// 1. 释放 lock 的全部重入层数  2. 当前线程进入 _WaitSet (WAITING)</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">consume</span><span class="p">();</span>
+<span class="w">    </span><span class="n">lock</span><span class="p">.</span><span class="na">notifyAll</span><span class="p">();</span><span class="w">     </span><span class="c1">// 把 _WaitSet 中的线程移到 _EntryList，注意此时并不立即释放锁！</span>
+<span class="p">}</span><span class="w"> </span><span class="c1">// 退出同步块时才真正释放 _owner，被唤醒线程从 WAITING 转为 BLOCKED 重新抢锁</span>
+</code></pre></div>
 <ol>
-<li><strong>锁范围尽量小</strong>：只在临界区里做内存读写，把网络调用、DB 查询、序列化和日志挪到锁外。如果在锁内做一次 50 ms 的 RPC，这把锁的全局吞吐上限就直接跌到每秒 20 次。</li>
-<li><strong>不要为了缩小锁范围而破坏快照一致性</strong>：如果锁内只取出可变列表的引用、锁外遍历上传，其他线程同时修改列表照样会触发并发修改异常或脏数据。正确做法是在锁内拷贝一份不可变快照，锁外再做耗时 IO。</li>
-<li><strong>能拆则拆</strong>：对不同业务主键（如不同订单或不同桶）分段加锁，降低无关线程的互相阻塞。</li>
+<li><strong>必须在锁内</strong>：防止<strong>丢失唤醒（Lost Wakeup）</strong>。若不持锁，消费者刚判断 <code>condition == false</code> 准备调 <code>wait()</code> 时被切走，生产者把条件改真并 <code>notify()</code>，这次通知就彻底打空，消费者随后进入永久休眠。锁把“检查条件 + 进入 <code>_WaitSet</code>”与“修改条件 + <code>notify</code>”互斥隔开。</li>
+<li><strong>必须用 <code>while</code></strong>：两个原因——① 操作系统底层可能发生<strong>虚假唤醒（Spurious Wakeup）</strong>；② 即便是正常 <code>notifyAll()</code> 唤醒，从醒来到重新抢回 <code>_owner</code> 这段空档里，条件可能已经被别的线程抢先消费掉了。用 <code>while</code> 重查谓词才能保证继续执行时前提必然成立。</li>
+<li><strong><code>notify()</code> vs <code>notifyAll()</code></strong>：单条件且任意被唤醒者都能推进时 <code>notify()</code> 才安全；如果生产者和消费者共用同一个监视器等待集，<code>notify()</code> 可能正好叫醒同类，导致双方全部睡死（信号丢失死锁）。保守写法一律用 <code>notifyAll()</code>，或换 <code>ReentrantLock</code> 拆分多个 <code>Condition</code>。</li>
 </ol>
-<h3 id="65">6.5 面试追问</h3>
+<section class="tl-lab" data-lab="jc-monitor" id="lab-jc-monitor" aria-labelledby="lab-jc-monitor-title"><div class="tl-header"><strong id="lab-jc-monitor-title">通知后谁持有监视器</strong><button class="tl-reset" type="button" hidden aria-label="重置通知后谁持有监视器">重置</button></div><div class="tl-hint">让甲等待、乙通知，观察乙退出前甲能否返回。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="65-jit">6.5 JIT 编译器锁优化：锁消除与锁粗化</h3>
+<p>除了对象头锁升级，HotSpot 的 C2 JIT 编译器还会结合<strong>逃逸分析（Escape Analysis）</strong>在运行期自动消除或合并多余的锁：</p>
+<p><strong>1. 锁消除（Lock Elimination）</strong><br />
+如果逃逸分析证明某个锁对象只在当前线程栈内创建和使用、绝不会逃逸到其他线程，JIT 会直接删掉该对象上的加解锁指令：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">concat</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// StringBuffer.append 是 synchronized 方法，但 sb 是局部变量，不会逃逸出方法</span>
+<span class="w">    </span><span class="c1">// C2 JIT 经逃逸分析后会直接消除 append 上的锁开销</span>
+<span class="w">    </span><span class="n">StringBuffer</span><span class="w"> </span><span class="n">sb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">StringBuffer</span><span class="p">();</span>
+<span class="w">    </span><span class="n">sb</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+<span class="w">    </span><span class="n">sb</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">sb</span><span class="p">.</span><span class="na">toString</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>2. 锁粗化（Lock Coarsening）</strong><br />
+如果代码在循环内或连续语句中反复对<strong>同一个对象</strong>加锁解锁，频繁进出监视器反而更慢，JIT 会把锁范围扩大合并成一次：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 优化前：循环 100 次反复加锁、解锁同一个 lock</span>
+<span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">synchronized</span><span class="w"> </span><span class="p">(</span><span class="n">lock</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">buf</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="c1">// JIT 锁粗化等价效果：合并为一次加解锁（注意：锁内不能有长时间阻塞或外部调用）</span>
+<span class="kd">synchronized</span><span class="w"> </span><span class="p">(</span><span class="n">lock</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">buf</span><span class="p">.</span><span class="na">append</span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="66">6.6 面试追问</h3>
 <ul>
-<li><strong>问：<code>synchronized</code> 底层怎么保证可重入和异常自动释放？</strong></li>
-<li><strong>答</strong>：可重入靠 Monitor 记录 <code>_owner</code>（当前持有线程）和 <code>_recursions</code>（重入计数），同一线程进入时计数 <code>+1</code>，退出时 <code>-1</code>，归零才真正释放。异常自动释放靠编译器在字节码中为同步块生成异常表，无论是正常结束还是抛异常，都会执行 <code>monitorexit</code>。</li>
-<li><strong>问：为什么 <code>wait()</code> 要写在 <code>while</code> 循环里而不是 <code>if</code> 里？</strong></li>
-<li><strong>答</strong>：两个原因：① 操作系统层可能发生<strong>虚假唤醒（Spurious Wakeup）</strong>，线程在没有 <code>notify</code> 的情况下自己醒来；② 即使是被 <code>notifyAll()</code> 正常唤醒，从醒来到重新抢到锁之间，条件可能已经被别的线程抢先消费掉了。用 <code>while</code> 重新检查条件才能保证继续执行时前提一定成立。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 三种写法与锁对象</a></li><li class="lv3"><a href="#62-monitor-waitnotify">6.2 Monitor 与 wait/notify 机制</a></li><li class="lv3"><a href="#63-jdk">6.3 锁升级：经典路径与现代 JDK 边界</a></li><li class="lv3"><a href="#64">6.4 锁粒度设计原则</a></li><li class="lv3"><a href="#65">6.5 面试追问</a></li></ul></div></aside></div>'
+<li><strong>问：对象调用 <code>hashCode()</code> 后还能用偏向锁吗？</strong></li>
+<li><strong>答</strong>：不能。64 位 Mark Word 中，偏向锁把原本存放 <code>31 bit identity_hashCode</code> 的位置用来存放 <code>54 bit</code> 线程 ID 和 <code>2 bit</code> Epoch 了。如果对象已经计算过 <code>identityHashCode</code>，就无法进入偏向锁，直接走轻量级锁（把原 Mark Word 备份到栈帧 Displaced Mark Word）；如果正在偏向锁状态下调用 <code>identityHashCode</code>，则会撤销偏向锁并直接膨胀为重量级锁，把 hashCode 存入 <code>ObjectMonitor</code>。</li>
+<li><strong>问：为什么不要在 <code>synchronized</code> 里做远程调用或慢 IO？</strong></li>
+<li><strong>答</strong>：一方面，持锁期间其他竞争同一对象的线程全部阻塞在 <code>BLOCKED</code> 状态，假设一次 RPC 耗时 50ms，这把锁的全局吞吐上限立刻被锁死在 20 QPS；另一方面，在 JDK 21~23 中，虚拟线程在 <code>synchronized</code> 内部阻塞还会触发 Pinning 钉住载体线程（详见第 16 章）。正确做法是在锁内只拷贝必要快照或修改内存状态，把 IO 放到锁外执行。</li>
+</ul>
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 三种写法与锁对象</a></li><li class="lv3"><a href="#62-64-mark-word">6.2 64 位 Mark Word 位布局与锁状态</a></li><li class="lv3"><a href="#63-lock-record-displaced-mark-word">6.3 轻量级锁：Lock Record 与 Displaced Mark Word</a></li><li class="lv3"><a href="#64-objectmonitor">6.4 重量级锁：字节码与 ObjectMonitor 内部队列</a></li><li class="lv3"><a href="#65-jit">6.5 JIT 编译器锁优化：锁消除与锁粗化</a></li><li class="lv3"><a href="#66">6.6 面试追问</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="java-concurrency:06",moduleId="java-concurrency";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

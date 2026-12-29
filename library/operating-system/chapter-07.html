@@ -1,141 +1,300 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>内存管理 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/os-vm.css?v=87035435e4"><script defer src="../../assets/transformer-labs/os-vm.js?v=f4d82aeb76"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">10 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：操作系统考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">操作系统基础：内核、系统调用与中断</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">进程与线程</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">进程间通信</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">同步互斥与死锁</span></a><a class="shelf-topic-link current" href="chapter-07.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">内存管理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">IO 模型与多路复用</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">Linux 常用命令与排查</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="operating-system:07"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">内存管理</span></nav><div class="module-meta">计算机基础 · 第 7 / 10 章 · <span class="muted">更新于 2026-12-29</span></div><h1>内存管理</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-os-sparse">空洞需要多少页表</a><a href="#lab-os-address">拆开十六位地址</a><a href="#lab-os-walk">沿两级页表找到数据</a><a href="#lab-os-tlb">同一数组的两种走法</a><a href="#lab-os-replace">沿引用串寻找牺牲页</a><a href="#lab-os-holes">让空闲总量与最大空洞分家</a></nav><p>内存管理本质上回答三个问题：<strong>怎么隔离（互不干扰）、怎么装得下（突破物理内存限制）、怎么查得快（地址翻译加速）</strong>。</p>
-<h3 id="71">7.1 虚拟内存与进程地址空间</h3>
-<p>每个进程都以为自己独占了一整块连续的内存（例如 64 位 Linux 上每个进程拥有巨大的虚拟地址空间）。程序指令里写的全是<strong>虚拟地址（VA）</strong>，由 CPU 内的硬件单元 <strong>MMU（内存管理单元）</strong>配合<strong>页表</strong>动态翻译成<strong>物理地址（PA）</strong>。</p>
-<p><strong>虚拟内存的四大好处</strong>：
-1. <strong>地址隔离与保护</strong>：进程 A 和进程 B 都可以读写虚拟地址 <code>0x4000</code>，但各自页表指向不同的物理页框，互不干扰；同时页表项带有读/写/执行权限位，防止代码段被篡改。
-2. <strong>按需加载（Demand Paging）</strong>：程序启动时不必把整个可执行文件一次性载入内存，真正访问到哪一页再触发缺页装入。
-3. <strong>突破物理内存限制</strong>：结合磁盘交换区（Swap），总虚拟内存可大于物理内存。
-4. <strong>内存共享</strong>：多个进程的页表可以把同一个只读动态库（如 <code>libc.so</code>）或共享内存映射到同一批物理页，节省物理内存。</p>
-<p>Linux 进程虚拟地址空间从低地址到高地址依次是：<strong>代码段（text）→ 已初始化数据段（data）/ 未初始化数据段（BSS）→ 堆（heap，向上增长，由 <code>brk</code>/<code>mmap</code> 扩展）→ 内存映射区（共享库、匿名 <code>mmap</code>）→ 栈（stack，向下增长）→ 内核空间（高地址共享映射）</strong>。JVM 的堆在进程堆/mmap 区，线程栈在栈区。因为虚拟地址空间极度稀疏（中间有大片未映射空洞），所以不能用一整张扁平数组来存页表。</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="operating-system:07"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">内存管理</span></nav><div class="module-meta">计算机基础 · 第 7 / 10 章 · <span class="muted">更新于 2026-12-29</span></div><h1>内存管理</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-os-sparse">空洞需要多少页表</a><a href="#lab-os-address">拆开十六位地址</a><a href="#lab-os-walk">沿两级页表找到数据</a><a href="#lab-os-tlb">同一数组的两种走法</a><a href="#lab-os-replace">沿引用串寻找牺牲页</a><a href="#lab-os-holes">让空闲总量与最大空洞分家</a></nav><h3 id="71-0x1234">7.1 虚拟内存与分页：为什么两个进程都能用地址 <code>0x1234</code>？</h3>
+<p>CPU 执行访存指令时发出的是<strong>虚拟地址（Virtual Address）</strong>，硬件上的<strong>内存管理单元（MMU）</strong>会自动查当前进程的<strong>页表（Page Table）</strong>，把虚拟地址翻译成真正的<strong>物理地址（Physical Address）</strong>，顺带校验读/写/执行权限。</p>
+<p>分页的直觉很简单：把虚拟地址空间和物理内存都切成固定大小的块（常见 <strong>4 KiB</strong>），虚拟块叫<strong>页（Page）</strong>，物理块叫<strong>页框（Frame）</strong>。只要页内偏移量不变，相邻的虚拟页可以分散放在任意不连续的物理页框里。这套间接映射同时干成了三件事：
+1. <strong>进程隔离</strong>：进程 A 和进程 B 的 <code>0x1234</code> 查各自的页表，指向完全不同的物理页框。
+2. <strong>按需分配（延迟提交）</strong>：进程可以 <code>malloc</code> 或 <code>mmap</code> 申请很大一片虚拟地址，只有真正第一次读写到某一页时，内核才给它分配物理页框。
+3. <strong>高效共享</strong>：多个进程运行同一个可执行文件或动态库（如 <code>libc.so</code>），只读代码页在各自页表里指向<strong>同一份</strong>物理页框，省下大量内存。</p>
 <section class="tl-lab" data-lab="os-sparse" id="lab-os-sparse" aria-labelledby="lab-os-sparse-title"><div class="tl-header"><strong id="lab-os-sparse-title">空洞需要多少页表</strong><button class="tl-reset" type="button" hidden aria-label="重置空洞需要多少页表">重置</button></div><div class="tl-hint">把同样多的映射从相邻页撒到不同目录，对比页表占用。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="72">7.2 分页、分段与多级页表</h3>
+<h3 id="72">7.2 手算虚拟地址到物理地址（含跨页访问）</h3>
+<p>先拿一个精简教学机练手：<strong>16 位虚拟地址</strong>、<strong>4 KiB 页面</strong>、<strong>20 位物理地址</strong>，按字节编址。
+- 页面大小 <code>4 KiB = 4096 B = 2^12 B</code>，所以<strong>低 12 位</strong>是页内偏移（十六进制正好占最后 3 位）。
+- 虚拟页号占 <code>16 - 12 = 4</code> 位（共 16 页）；物理页框号占 <code>20 - 12 = 8</code> 位（共 256 框）。</p>
+<p>假设当前进程的页表如下：</p>
 <table>
 <thead>
 <tr>
-<th>对比维度</th>
-<th>分页（Paging）</th>
-<th>分段（Segmentation）</th>
+<th>虚拟页号（VPN）</th>
+<th>有效位（驻留）</th>
+<th>物理页框号（PFN）</th>
+<th>权限/状态</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>划分单位</td>
-<td>固定大小的页（常见 <strong>4 KiB</strong>）</td>
-<td>按程序逻辑（代码/数据/栈）变长划分</td>
+<td><code>0x1</code></td>
+<td>1（在内存）</td>
+<td><code>0x09</code></td>
+<td>可读写数据</td>
 </tr>
 <tr>
-<td>碎片问题</td>
-<td>无外部碎片，仅有少量<strong>内部碎片</strong>（末页不满）</td>
-<td>易产生<strong>外部碎片</strong>，内存紧缩代价高</td>
+<td><code>0x2</code></td>
+<td>1（在内存）</td>
+<td><code>0x31</code></td>
+<td>可读写数据</td>
 </tr>
 <tr>
-<td>换入换出</td>
-<td>按固定页大小交换，非常规整</td>
-<td>段大小不一，换入换出效率差</td>
+<td><code>0x3</code></td>
+<td>1（在内存）</td>
+<td><code>0x0A</code></td>
+<td>只读代码</td>
 </tr>
 <tr>
-<td>现代应用</td>
-<td><strong>主流方案</strong>（x86-64/ARM64 均以多级分页为主）</td>
-<td>逻辑保护辅助，x86-64 下基本弱化为平坦模式</td>
+<td><code>0x4</code></td>
+<td>0（未驻留）</td>
+<td>—</td>
+<td>合法的文件映射</td>
+</tr>
+<tr>
+<td><code>0x5</code></td>
+<td>0（未驻留）</td>
+<td>—</td>
+<td>未分配地址</td>
 </tr>
 </tbody>
 </table>
-<p><strong>地址拆解（以 4 KiB 页为例）</strong>：
-<span class="math-inline-wrap"><math class="math-inline" aria-label="4 KiB = 2^12"><mrow><mn>4</mn><mtext> KiB</mtext><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><msup><mn>2</mn><mrow><mn>12</mn></mrow></msup></mrow></math></span> 字节，因此虚拟地址的<strong>低 12 位是页内偏移（Offset）</strong>，<strong>高位是虚拟页号（VPN）</strong>。MMU 拿 VPN 查页表得到物理页框号（PFN），再把 PFN 和原封不动的低 12 位 Offset 拼起来，就是最终物理地址。</p>
+<ol>
+<li><strong>普通读取 <code>0x1234</code></strong>：页号 = <code>0x1</code>，页内偏移 = <code>0x234</code>。查表得页框 <code>0x09</code>，拼接偏移得到物理地址 <strong><code>0x09234</code></strong>（十进制核对：<code>4660 = 1 × 4096 + 564</code> → <code>9 × 4096 + 564 = 37428</code>）。</li>
+<li><strong>跨页读取：从 <code>0x1FFE</code> 连续读 4 字节</strong>：
+   - 前 2 字节在虚拟页 <code>0x1</code> 的末尾（<code>0x1FFE</code>、<code>0x1FFF</code>）→ 物理地址 <strong><code>0x09FFE</code>、<code>0x09FFF</code></strong>。
+   - 后 2 字节跨进了虚拟页 <code>0x2</code> 的开头（<code>0x2000</code>、<code>0x2001</code>）→ 必须查页 <code>0x2</code> 得页框 <code>0x31</code>，物理地址 <strong><code>0x31000</code>、<code>0x31001</code></strong>！千万别傻傻地把 <code>0x09FFE</code> 直接加 3。</li>
+<li><strong>三条异常访问对比</strong>：
+   - 写 <code>0x3004</code>：页在内存但只读 → 触发<strong>写保护异常</strong>（非法写代码段触发 <code>SIGSEGV</code>）。
+   - 读 <code>0x4004</code>：有效位为 0，但内核查 VMA 发现是合法文件映射 → 触发<strong>可修复缺页异常</strong>，装入数据后重试。
+   - 读 <code>0x5004</code>：有效位为 0，且不在任何合法 VMA 内 → <strong>非法访问</strong>，直接送 <code>SIGSEGV</code>。</li>
+</ol>
 <section class="tl-lab" data-lab="os-address" id="lab-os-address" aria-labelledby="lab-os-address-title"><div class="tl-header"><strong id="lab-os-address-title">拆开十六位地址</strong><button class="tl-reset" type="button" hidden aria-label="重置拆开十六位地址">重置</button></div><div class="tl-hint">保留偏移并切换进程，再把地址移到相邻页。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>为什么必须用多级页表？</strong>
-以 32 位系统、4 KiB 页、每条页表项（PTE）4 字节计算：单级页表需要 <span class="plain-math" aria-label="2^{20}">2<sup>20</sup></span> 项，每个进程光页表就要占 <strong>4 MB 连续物理内存</strong>；到了 64 位系统更完全放不下。
-<strong>多级页表（如 x86-64 的 4 级页表）</strong>把页表组织成按需分配的树：如果进程只用了低地址的代码堆和高地址的栈，中间空洞对应的下级页表<strong>根本不需要创建</strong>，极大地节省了页表内存。</p>
+<h3 id="73">7.3 多级页表手算与空间代价</h3>
+<h4 id="_1">为什么需要多级页表？</h4>
+<p>换成 <strong>32 位虚拟地址</strong>、4 KiB 页、每条页表项（PTE）占 4 字节：单级页表共有 <code>2^(32-12) = 2^20</code> 项，每进程光页表就要占 <strong><code>4 MiB</code></strong> 连续物理内存！哪怕这个小进程只用了开头和末尾 2 个页，也得白白浪费 4 MiB。</p>
+<p><strong>二级页表的解法</strong>：把 20 位虚拟页号拆成 <strong>10 位一级目录索引 + 10 位二级页表索引</strong>。
+- 一级页目录（1024 项 × 4 B = 4 KiB）常驻；每项对应一张覆盖 <code>1024 × 4 KiB = 4 MiB</code> 虚拟空间的二级页表，<strong>只有用到的区间才按需分配二级页表</strong>！
+- 如果进程只用了头尾 2 个页，只需要 <code>1 张根目录 + 2 张二级表 = 12 KiB</code>，比 4 MiB 省了 300 多倍。</p>
+<p><strong>手算 32 位二级翻译</strong>：翻译虚拟地址 <code>0x0040302A</code>（设根目录物理基址 <code>0x1000</code>）：
+- 因为 <code>0x00400000 = 4 MiB</code>，所以 <code>0x0040302A</code> 的一级索引 = <code>1</code>，二级索引 = <code>3</code>，页内偏移 = <code>0x02A</code>。
+- 先读一级目录第 1 项：<code>0x1000 + 1 × 4 = 0x1004</code>，假设读出二级表物理基址 <code>0x8000</code>。
+- 再读二级页表第 3 项：<code>0x8000 + 3 × 4 = 0x800C</code>，假设读出物理页框 <code>0x2B</code>。
+- 拼接偏移得最终物理地址：<strong><code>0x2B02A</code></strong>。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["32位虚拟地址 0x0040302A"] --&gt; D["一级索引 1"]
+    D --&gt; E["查目录 0x1004 -&gt; 二级表基址 0x8000"]
+    E --&gt; G["二级索引 3"]
+    G --&gt; H["查叶表 0x800C -&gt; 页框 0x2B"]
+    H --&gt; J["最终物理地址 0x2B02A"]
+    A --&gt;|"偏移 0x02A"| J</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h4 id="64-x86-64">真实 64 位（x86-64 四级分页）手算</h4>
+<p>现代 x86-64 通常启用 <strong>48 位有效虚拟地址</strong>、4 KiB 页、每项 8 字节（每张 4 KiB 表恰放 <code>4096 / 8 = 512 = 2^9</code> 项），所以地址按 <strong><code>9 + 9 + 9 + 9 + 12</code></strong> 位拆成四级（<code>PML4 → PDPT → PD → PT</code>）：</p>
+<p>以虚拟地址 <code>va = 0x0000_0080_8070_1ABC</code> 为例：
+- 低 12 位偏移：<code>0xABC</code>（<code>2748</code>）。
+- 去掉低 12 位后的页号是 <code>0x8080701</code>，按每 9 位（除以 <code>512 = 0x200</code>）拆出四级索引：<strong><code>[1, 2, 3, 257]</code></strong>（注意最后一级 <code>0x101 = 257</code>，不是只看两位十六进制的 <code>1</code>）。
+- 每级按 <code>基址 + 索引 × 8</code> 读取 8 字节表项，同时在<strong>每一级</strong>都检查有效位和读/写/用户权限——只要上层目录撤掉了写权限，底层叶表写了可写也救不回来！</p>
+<p>用 20 行 Python 可以直接验证四级查表和权限拦截：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">va</span> <span class="o">=</span> <span class="mh">0x0000_0080_8070_1ABC</span>
+<span class="n">ram</span> <span class="o">=</span> <span class="p">{</span><span class="mh">0x1008</span><span class="p">:</span> <span class="mh">0x5007</span><span class="p">,</span> <span class="mh">0x5010</span><span class="p">:</span> <span class="mh">0x9007</span><span class="p">,</span> <span class="mh">0x9018</span><span class="p">:</span> <span class="mh">0xD007</span><span class="p">,</span> <span class="mh">0xD808</span><span class="p">:</span> <span class="mh">0x2B007</span><span class="p">}</span> <span class="c1"># 低3位 0x7 = 有效|可写|用户</span>
+<span class="n">shifts</span> <span class="o">=</span> <span class="p">(</span><span class="mi">39</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">21</span><span class="p">,</span> <span class="mi">12</span><span class="p">)</span>
+
+<span class="k">def</span> <span class="nf">walk</span><span class="p">(</span><span class="n">addr</span><span class="p">,</span> <span class="n">write</span><span class="o">=</span><span class="kc">False</span><span class="p">):</span>
+    <span class="n">base</span> <span class="o">=</span> <span class="mh">0x1000</span>
+    <span class="k">for</span> <span class="n">level</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">shifts</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="n">raw</span> <span class="o">=</span> <span class="n">ram</span><span class="p">[</span><span class="n">base</span> <span class="o">+</span> <span class="p">((</span><span class="n">addr</span> <span class="o">&gt;&gt;</span> <span class="n">s</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mi">511</span><span class="p">)</span> <span class="o">*</span> <span class="mi">8</span><span class="p">]</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">raw</span> <span class="o">&amp;</span> <span class="mi">1</span><span class="p">):</span>
+            <span class="k">return</span> <span class="p">(</span><span class="s2">&quot;missing&quot;</span><span class="p">,</span> <span class="n">level</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">raw</span> <span class="o">&amp;</span> <span class="mi">4</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">write</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">raw</span> <span class="o">&amp;</span> <span class="mi">2</span><span class="p">)):</span>
+            <span class="k">return</span> <span class="p">(</span><span class="s2">&quot;denied&quot;</span><span class="p">,</span> <span class="n">level</span><span class="p">)</span>
+        <span class="n">base</span> <span class="o">=</span> <span class="n">raw</span> <span class="o">&amp;</span> <span class="p">((</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">52</span><span class="p">)</span> <span class="o">-</span> <span class="mi">4096</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">hex</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="p">(</span><span class="n">addr</span> <span class="o">&amp;</span> <span class="mi">4095</span><span class="p">))</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;indices:&quot;</span><span class="p">,</span> <span class="p">[(</span><span class="n">va</span> <span class="o">&gt;&gt;</span> <span class="n">s</span><span class="p">)</span> <span class="o">&amp;</span> <span class="mi">511</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">shifts</span><span class="p">],</span> <span class="s2">&quot;PA:&quot;</span><span class="p">,</span> <span class="n">walk</span><span class="p">(</span><span class="n">va</span><span class="p">))</span> <span class="c1"># [1, 2, 3, 257] PA: 0x2babc</span>
+<span class="n">ram</span><span class="p">[</span><span class="mh">0x5010</span><span class="p">]</span> <span class="o">=</span> <span class="mh">0x9005</span>   <span class="c1"># 第 2 级(PDPT)撤掉写权限</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;read:&quot;</span><span class="p">,</span> <span class="n">walk</span><span class="p">(</span><span class="n">va</span><span class="p">),</span> <span class="s2">&quot;write:&quot;</span><span class="p">,</span> <span class="n">walk</span><span class="p">(</span><span class="n">va</span><span class="p">,</span> <span class="n">write</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>              <span class="c1"># 0x2babc (&#39;denied&#39;, 2)</span>
+</code></pre></div>
+<blockquote>
+<p><strong>稀疏布局的页表膨胀与大页（Huge Page）</strong>：同样写 512 个孤立字节，如果紧挨着放在相邻 512 个 4 KiB 页（连续 2 MiB），只需要 <code>1 张 PT + 3 张上层表 = 16 KiB</code> 页表；如果每隔 2 MiB 放一个，就需要 <code>512 张 PT + 3 张上层表 = 2060 KiB</code> 页表！而如果改用 <strong>2 MiB 大页</strong>，查到第 3 级 <code>PD</code> 就直接指向大页基址（低 21 位作偏移），少查 1 级表、省去整张 <code>PT</code>，还能大幅提高 TLB 覆盖范围；代价是内部碎片变大、连续物理内存分配压力更高。</p>
+</blockquote>
 <section class="tl-lab" data-lab="os-walk" id="lab-os-walk" aria-labelledby="lab-os-walk-title"><div class="tl-header"><strong id="lab-os-walk-title">沿两级页表找到数据</strong><button class="tl-reset" type="button" hidden aria-label="重置沿两级页表找到数据">重置</button></div><div class="tl-hint">改变目录和叶索引，分清表项的存放地址与表项给出的地址。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="73-tlb">7.3 TLB（快表）与局部性原理</h3>
-<p>多级页表省了空间，却拉长了翻译路径：4 级页表下，读取 1 个字节需要先访存 4 次走完页表、第 5 次才能拿到真正的数据，速度慢了 5 倍！</p>
-<p><strong>解决方案是 TLB（Translation Lookaside Buffer，快表）</strong>——集成在 CPU 内部的页表高速缓存，专门缓存最近用过的 <code>VPN → PFN</code> 映射：
-- <strong>TLB 命中</strong>（日常命中率常在 99% 以上）：直接拿到物理地址，总计只需 <strong>1 次访存</strong>。
-- <strong>TLB 未命中</strong>：硬件页表遍历器走多级页表找到映射，填入 TLB，再访问目标数据。</p>
-<p>TLB 和 CPU Cache 之所以管用，全靠程序的<strong>局部性原理</strong>：
-- <strong>时间局部性</strong>：刚访问过的地址，很快会再次访问（如循环变量）。
-- <strong>空间局部性</strong>：访问了某地址，它附近的地址很快也会被访问（如按行顺序遍历二维数组，同一 4 KiB 页内所有元素共享同一条 TLB 项；若按列跨大步长跳跃遍历，每次访问都换页，TLB 和 Cache 命中率会断崖下跌）。</p>
+<h3 id="74-tlb-vs-shootdown">7.4 TLB 快表：有效访问时间、行优先 vs 列优先、跨核 Shootdown</h3>
+<p>四级页表每次访存都要先读 4 次内存查表、再读 1 次数据（共 5 次访存），性能会崩盘。CPU 在 MMU 里内置了一块极高速的硬件缓存——<strong>TLB（Translation Lookaside Buffer，快表）</strong>，专门缓存近期用过的 <code>虚拟页号 → 物理页框号 + 权限</code> 映射。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["CPU 发起访存"] --&gt; B{"TLB 命中？"}
+    B --&gt;|是| C{"权限允许？"}
+    B --&gt;|否| D["硬件遍历多级页表"]
+    D --&gt; E{"页表项有效？"}
+    E --&gt;|是| C
+    C --&gt;|是| F["访问物理内存数据"]
+    E --&gt;|否| G["触发缺页异常 Page Fault"]
+    C --&gt;|否| G
+    G --&gt; H{"内核可修复？"}
+    H --&gt;|是| I["补全映射并重试原指令"]
+    I --&gt; A
+    H --&gt;|否| J["发送 SIGSEGV / SIGBUS"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h4 id="1-eat">1. 手算有效访问时间（EAT）</h4>
+<p>假设 TLB 查询 <code>2 ns</code>，每次物理内存访问 <code>80 ns</code>，二级页表，TLB 命中率 <code>95%</code>（忽略数据缓存与缺页）：
+- <strong>TLB 命中</strong>（95%）：查 TLB + 访问数据 = <code>2 + 80 = 82 ns</code>
+- <strong>TLB 未命中</strong>（5%）：查 TLB + 读 2 次页表 + 访问数据 = <code>2 + 3 × 80 = 242 ns</code>
+- <strong>平均有效访问时间</strong>：<code>0.95 × 82 + 0.05 × 242 = 90 ns</code>（也可写成 <code>82 + 0.05 × 160 = 90 ns</code>）。</p>
+<h4 id="2">2. 为什么“按行遍历”比“按列遍历”快得多？</h4>
+<p>设一个二维数组每行恰占 1 个 4 KiB 页（1024 个 <code>int</code>），访问 8 行 × 4 列，假设全相联 LRU TLB 只有 <strong>4 项</strong>：
+- <strong>按行遍历</strong>：页号序列 <code>0000 1111 2222 ... 7777</code>。每行仅第 1 次未命中，后 3 次全命中，32 次访问仅 <strong>8 次 TLB 未命中</strong>（命中率 75%）。
+- <strong>按列遍历</strong>：页号序列 <code>01234567</code> 重复 4 遍。容量只有 4，每次回到页 0 时它刚被挤出 TLB，32 次访问 <strong>32 次全未命中</strong>（命中率 0%）！
+- <strong>组相联冲突</strong>：哪怕 TLB 有 8 项，如果分成 4 组（每组 2 路，按页号 <code>% 4</code> 选组），访问步长为 4 页的 <code>0, 4, 8</code> 会全部撞在第 0 组互相挤出，其他 6 个槽位全空着却依然连续未命中！</p>
+<h4 id="3-tlb-shootdown">3. 进程切换与跨核 TLB Shootdown</h4>
+<ul>
+<li><strong>进程切换时</strong>：不同进程的页 0 指向不同页框，传统做法是切换页表基址（<code>CR3</code>）时冲刷整个 TLB；现代 CPU 引入 <strong>PCID / ASID</strong>（进程上下文标识符），给 TLB 表项打上地址空间标签，切换进程时不必全量清空。</li>
+<li><strong>跨核 TLB Shootdown（击落）</strong>：如果进程 A 的线程 1 在核 0、线程 2 在核 1 上同时跑，内核把进程 A 某个虚拟页取消映射（<code>munmap</code>）或回收换出时，只改内存里的页表还不够——核 1 的本地 TLB 里还留着旧翻译！内核必须向核 1 发送<strong>核间中断（IPI）</strong>强迫核 1 刷新对应 TLB 条目并等待确认，才能安全复用那块物理页。这就是高频 <code>munmap</code>/修改页权限在多核机器上开销骤增的原因。</li>
+</ul>
 <section class="tl-lab" data-lab="os-tlb" id="lab-os-tlb" aria-labelledby="lab-os-tlb-title"><div class="tl-header"><strong id="lab-os-tlb-title">同一数组的两种走法</strong><button class="tl-reset" type="button" hidden aria-label="重置同一数组的两种走法">重置</button></div><div class="tl-hint">把翻译缓存调到比行数少一项，切换遍历方向。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="74-jvm-swap">7.4 缺页中断与 JVM 的 Swap 灾难</h3>
-<p>当 MMU 查页表发现该页表项的<strong>有效位（Present）为 0</strong>，或者权限不合法（如写只读页）时，CPU 会触发<strong>缺页异常（Page Fault）</strong>：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["MMU 查 PTE 发现有效位为 0"] --&gt; B["CPU 触发缺页异常，陷入内核"]
-    B --&gt; C{"地址是否在进程合法 VMA 内？"}
-    C --&gt;|否| D["非法访问：发送 SIGSEGV（段错误）"]
-    C --&gt;|是| E{"数据在磁盘/Swap 还是首次分配？"}
-    E --&gt;|"匿名页首次写 / 页缓存已有（次缺页）"| F["分配物理页或直接建立映射"]
-    E --&gt;|"需从磁盘或 Swap 读入（主缺页）"| G["发起磁盘 IO 读入物理页（可能触发页面置换）"]
-    F --&gt; H["更新 PTE 并置有效位为 1"]
-    G --&gt; H
-    H --&gt; I["返回用户态，重新执行刚才那条指令"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<ul>
-<li><strong>次缺页（Minor Page Fault）</strong>：不需要磁盘 IO（如匿名页按需分配清零、写时复制 COW、文件页已在 Page Cache 中），微秒级完成。</li>
-<li><strong>主缺页（Major Page Fault）</strong>：必须等磁盘 IO 换入，耗时跳到毫秒级。</li>
-</ul>
+<h3 id="75-page-fault">7.5 缺页中断（Page Fault）：五条出路与次/主缺页</h3>
+<p>当 MMU 发现页表项有效位为 0 或权限不足时，触发<strong>缺页异常（Page Fault）</strong>陷入内核。内核查该进程的 <strong>VMA（虚拟内存区域）链表/红黑树</strong>，共有五种常见出路：</p>
+<ol>
+<li><strong>匿名页按需分配（Demand Zero）</strong>：<code>malloc</code>/<code>mmap</code> 申请的内存第一次写入时，内核分配清零的物理页框并填页表（首次只读时常共享全局零页）。</li>
+<li><strong>写时复制（COW）</strong>：<code>fork</code> 后写入共享只读页，内核复制新页框、改可写后重试。</li>
+<li><strong>文件页在 Page Cache 中</strong>：首次访问动态库或 <code>mmap</code> 文件，若文件页已在内存缓存里，直接建页表映射即可。</li>
+<li><strong>文件冷读或从 Swap 换入</strong>：页面不在物理内存，需要发起磁盘 IO 读入（期间线程阻塞）。</li>
+<li><strong>非法访问</strong>：地址不在任何合法 VMA 或违反权限，发送 <code>SIGSEGV</code>（若访问被截断的文件映射越界页，发送 <code>SIGBUS</code>）。</li>
+</ol>
+<p><strong>次缺页（Minor Fault）vs 主缺页（Major Fault）</strong>：
+- <strong>次缺页</strong>：不需要发起磁盘 IO 就能修复的缺页（上面 1、2、3 类）。
+- <strong>主缺页</strong>：必须从磁盘或 Swap 读数据的缺页（第 4 类），延迟高达毫秒级。</p>
 <blockquote>
-<p><strong>工程避坑（JVM + Swap 灾难）</strong>：Java 的 GC（尤其是 Full GC / 并发标记）需要频繁扫描整个堆内存。如果堆页被操作系统换出到了磁盘 Swap，GC 扫描一碰就触发海量主缺页，STW 停顿会从几十毫秒暴涨到几十秒甚至几分钟，服务彻底假死。因此<strong>Java 生产服务器通常建议关闭 Swap 或将 <code>vm.swappiness</code> 调到极低（如 0 或 1）</strong>，宁可 OOM 快速重启，也不要被 Swap 拖入抖动死循环。</p>
+<p><strong>排查陷阱（条件概率分母 &amp; 尾延迟）</strong>：设 200 万次访存中，2% 未命中 TLB（4 万次），其中 1% 触发缺页（400 次），缺页中 1% 是 5 ms 的主缺页（4 次）。主缺页平均到 200 万次访存上每次仅分摊 <code>20 ms / 2,000,000 = 10 ns</code>，但真正撞上的那个请求会直接多出 <strong>5~20 ms</strong> 的毛刺！做估算时千万别把“TLB 未命中的 1%”错算成“总访存的 1%”，那会把故障率凭空放大 50 倍。</p>
 </blockquote>
-<h3 id="75">7.5 页面置换算法与内核内存分配</h3>
-<p>物理页框耗尽时，内核必须挑一个“牺牲页”换出（脏页需先写回磁盘，干净页直接丢弃）：</p>
+<h3 id="76-belady-lruopt-clock">7.6 页面置换算法：手算 Belady 异常、LRU、OPT 与 Clock</h3>
+<p>当物理内存耗尽、必须腾出页框时，内核要决定<strong>淘汰哪一页</strong>。</p>
+<p>用经典访问串 <code>1 2 3 4 1 2 5 1 2 3 4 5</code>（初始页框全空，左端为最老/候选淘汰者，右端为最新，<code>*</code> 表示缺页）手算对比：</p>
 <table>
 <thead>
 <tr>
-<th>算法</th>
-<th>核心思想</th>
-<th>特点与问题</th>
+<th style="text-align: right;">步</th>
+<th style="text-align: right;">引用</th>
+<th>FIFO（3 框）</th>
+<th>FIFO（4 框）</th>
+<th>LRU（3 框）</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>OPT（最优置换）</strong></td>
-<td>淘汰未来最久不再使用的页</td>
-<td>理论最优但无法预知未来，仅作基准</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">1</td>
+<td><code>1</code>*</td>
+<td><code>1</code>*</td>
+<td><code>1</code>*</td>
 </tr>
 <tr>
-<td><strong>FIFO（先进先出）</strong></td>
-<td>淘汰最早进入内存的页</td>
-<td>简单，但无视热点页，且存在 <strong>Belady 异常</strong>（页框变多，缺页反而变多）</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td><code>1 2</code>*</td>
+<td><code>1 2</code>*</td>
+<td><code>1 2</code>*</td>
 </tr>
 <tr>
-<td><strong>LRU（最近最久未使用）</strong></td>
-<td>淘汰最长时间没被访问的页</td>
-<td>效果好、无 Belady 异常；但硬件精确维护访问时间戳/链表开销太大</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td><code>1 2 3</code>*</td>
+<td><code>1 2 3</code>*</td>
+<td><code>1 2 3</code>*</td>
 </tr>
 <tr>
-<td><strong>Clock（时钟 / 二次机会）</strong></td>
-<td>环形链表 + 访问位 <code>R</code>，指针扫到 <code>R=1</code> 清零跳过，扫到 <code>R=0</code> 淘汰</td>
-<td><strong>LRU 的低成本近似</strong>，实用性强</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td><code>2 3 4</code>*</td>
+<td><code>1 2 3 4</code>*</td>
+<td><code>2 3 4</code>*</td>
 </tr>
 <tr>
-<td><strong>LFU（最不经常使用）</strong></td>
-<td>淘汰历史访问次数最少的页</td>
-<td>刚载入的新热点页易被误杀，且历史热点退热后长期占坑</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1</td>
+<td><code>3 4 1</code>*</td>
+<td><code>1 2 3 4</code>（命中不移动）</td>
+<td><code>3 4 1</code>*</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">2</td>
+<td><code>4 1 2</code>*</td>
+<td><code>1 2 3 4</code>（命中不移动）</td>
+<td><code>4 1 2</code>*</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">5</td>
+<td><code>1 2 5</code>*</td>
+<td><code>2 3 4 5</code>*（淘汰了 1！）</td>
+<td><code>1 2 5</code>*</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">1</td>
+<td><code>1 2 5</code></td>
+<td><code>3 4 5 1</code>*</td>
+<td><code>2 5 1</code>（命中移到最右）</td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">2</td>
+<td><code>1 2 5</code></td>
+<td><code>4 5 1 2</code>*</td>
+<td><code>5 1 2</code>（命中移到最右）</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">3</td>
+<td><code>2 5 3</code>*</td>
+<td><code>5 1 2 3</code>*</td>
+<td><code>1 2 3</code>*</td>
+</tr>
+<tr>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">4</td>
+<td><code>5 3 4</code>*</td>
+<td><code>1 2 3 4</code>*</td>
+<td><code>2 3 4</code>*</td>
+</tr>
+<tr>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">5</td>
+<td><code>5 3 4</code></td>
+<td><code>2 3 4 5</code>*</td>
+<td><code>3 4 5</code>*</td>
+</tr>
+<tr>
+<td style="text-align: right;"><strong>总缺页</strong></td>
+<td style="text-align: right;"></td>
+<td><strong>9 次</strong></td>
+<td><strong>10 次（Belady 异常！）</strong></td>
+<td><strong>10 次</strong></td>
 </tr>
 </tbody>
 </table>
-<p><strong>Belady 异常经典反例</strong>：访问序列 <code>1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5</code>，使用 FIFO 时，分配 3 个页框缺页 <strong>9 次</strong>，分配 4 个页框反而缺页 <strong>10 次</strong>。Linux 实际采用改进的 <strong>Active / Inactive 双 LRU 链表</strong>（类似二次机会）来近似 LRU。</p>
+<p>看懂表里的三个核心考点：
+1. <strong>Belady 异常</strong>：FIFO 给 3 个页框缺页 9 次，<strong>多给 1 个页框反而缺页 10 次</strong>！原因在第 5、6 步：4 框命中 <code>1, 2</code> 时没更新它们的年龄，导致第 7 步把刚用过的 <code>1</code> 赶走了。LRU 满足“栈包含性质”（容量 <span class="plain-math" aria-label="k">k</span> 的驻留集永远是容量 <span class="plain-math" aria-label="k+1">k+1</span> 的子集），<strong>绝不会出现 Belady 异常</strong>（LRU 4 框降到 8 次）。
+2. <strong>OPT（最佳置换，理想下界）</strong>：淘汰<strong>未来最长时间不再使用</strong>的页（3 框仅缺页 7 次，4 框仅 6 次），无法线上实现，但可用来评估算法离理论极限有多远。
+3. <strong>近似 LRU —— Clock（时钟算法）</strong>：每次访存都用软件挪链表维护精确 LRU 代价太高。Clock 把页框连成环，每页配 1 个硬件访问位 <code>A</code>：缺页时指针顺时针扫，遇到 <code>A=1</code> 就清零给“第二次机会”继续走，遇到 <code>A=0</code> 就淘汰并换入新页（置 <code>A=1</code>，指针前移）。例如三框 <code>A:1, B:1, C:0</code>，指针从 A 开始：清 A→清 B→淘汰 C 换入 D(<code>1</code>)，指针指向 A。</p>
+<p><strong>真实 Linux 回收与抖动（Thrashing）</strong>：
+Linux 传统上用双链表（Active / Inactive LRU）分别管理匿名页和文件页，Linux 6.1+ 还引入了更高效的 <strong>MGLRU（多代 LRU）</strong>。当并发进程的热工作集总和超过可用物理内存时，刚换入的页立刻又被别人挤出去，CPU 全在忙着缺页换入换出，业务吞吐断崖式下跌，这就是<strong>内存抖动（Thrashing）</strong>。Java 服务最怕 GC 扫描冷堆时集中踩中 Swap 换出的页，直接把 STW 停顿拉长几十倍。</p>
 <section class="tl-lab" data-lab="os-replace" id="lab-os-replace" aria-labelledby="lab-os-replace-title"><div class="tl-header"><strong id="lab-os-replace-title">沿引用串寻找牺牲页</strong><button class="tl-reset" type="button" hidden aria-label="重置沿引用串寻找牺牲页">重置</button></div><div class="tl-hint">用三框与四框复现 FIFO 异常，再切到时钟看指针清位。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>物理内存分配与碎片治理</strong>：
-早期的连续内存分配（首次适配 First Fit、最佳适配 Best Fit、最差适配 Worst Fit）很容易把内存切得支离破碎——总空闲内存还够，但没有一块连续空洞装得下新请求（<strong>外部碎片</strong>）。Linux 内核分两层解决：
-- <strong>伙伴系统（Buddy System）</strong>：按 <span class="plain-math" aria-label="2^k">2<sup>k</sup></span> 个页框（4K、8K、16K…）拆分和合并相邻“伙伴”块，专门治理大块物理页的外部碎片。
-- <strong>Slab / Slub 分配器</strong>：内核里大量小对象（如 <code>task_struct</code>、inode、dentry）远小于 4 KiB，直接分整页会造成严重内部碎片。Slab 从伙伴系统批来整页，切成固定大小的对象池缓存复用，既消除了内部碎片，又省去了频繁初始化开销。</p>
+<h3 id="77-slab">7.7 物理内存分配：碎片、伙伴系统与 Slab</h3>
+<p>写下一行 Java <code>new byte[1024]</code> 时，内存分配其实经过了好几层：JVM 先在已向内核申请的堆内存里做对象分配（TLAB/Eden）；JVM 堆之外，<strong>线程栈、元空间（Metaspace）、代码缓存、DirectByteBuffer 和 JNI 本地库</strong>都要吃物理内存——所以千万别把容器内存上限设得和 <code>-Xmx</code> 一样大！</p>
+<h4 id="1-vs">1. 外部碎片 vs 内部碎片</h4>
+<ul>
+<li><strong>外部碎片</strong>：总空闲内存够，但被拆得支离破碎、找不到一块足够大的连续空间。在连续内存分配算法中（假设空闲块依次为 <code>6、10、4 KiB</code>，申请 <code>4 KiB</code>）：<strong>首次适配（First Fit）</strong>取 <code>6</code>（剩 2 KiB 碎片）、<strong>最佳适配（Best Fit）</strong>取 <code>4</code>、<strong>最差适配（Worst Fit）</strong>取 <code>10</code>（剩 6 KiB）。分段机制因为段长可变，极易产生外部碎片。</li>
+<li><strong>内部碎片</strong>：分配给你的固定块比实际需要大，块内用不完的那部分叫内部碎片（例如分页机制下，申请 <code>4097 B</code> 独占两页 8 KiB，末页浪费 <code>4095 B</code>）。</li>
+</ul>
+<h4 id="2-linux-buddy-system-slab">2. Linux 内核分配器：伙伴系统（Buddy System）与 Slab</h4>
+<ul>
+<li><strong>伙伴系统（管大块连续物理页，缓解外部碎片）</strong>：把空闲物理页按 <span class="plain-math" aria-label="2^k">2<sup>k</sup></span>（1 页、2 页、4 页、8 页……）分组管理。</li>
+<li><strong>拆分</strong>：假如只剩 1 块 <code>8 页</code> 空闲块，现在申请 <code>2 页</code>：先把 <code>8 页</code> 拆成两块 <code>4 页</code>（互为伙伴），再把左边的 <code>4 页</code> 拆成两块 <code>2 页</code>，分出一块 <code>2 页</code>，剩下 <code>2 页 + 4 页</code> 挂回空闲链表。</li>
+<li><strong>合并</strong>：释放时，只有<strong>同阶（大小相同）、物理地址对齐且互为伙伴</strong>的两块空闲页才会合并成更大块（注意：物理上相邻的两块 2 页未必是伙伴，例如地址 <code>[2,3]</code> 和 <code>[4,5]</code> 就不能合并，只有 <code>[0,1]</code> 和 <code>[2,3]</code> 才能合成 <code>[0..3]</code>）。</li>
+<li><strong>Slab / SLUB 分配器（管内核小对象，缓解内部碎片）</strong>：内核里频繁创建销毁 <code>task_struct</code>、<code>inode</code>、<code>dentry</code> 等几百字节的小对象，直接用伙伴系统按 4 KiB 页分配太浪费。Slab 先向伙伴系统批来整页，再把页切成等大的小对象缓存池复用，既消除内部碎片，又省去重复初始化开销。</li>
+</ul>
 <section class="tl-lab" data-lab="os-holes" id="lab-os-holes" aria-labelledby="lab-os-holes-title"><div class="tl-header"><strong id="lab-os-holes-title">让空闲总量与最大空洞分家</strong><button class="tl-reset" type="button" hidden aria-label="重置让空闲总量与最大空洞分家">重置</button></div><div class="tl-hint">先放一块 4 KiB，再试 9 KiB，找出哪种策略失败。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="76">7.6 面试怎么答</h3>
-<ul>
-<li><strong>问：一次虚拟地址翻译最多要访问几次内存？为什么必须有 TLB？</strong></li>
-<li>答：在 4 级页表下，如果 TLB 未命中，硬件需访存 4 次逐级查页表，再访存 1 次取目标数据，共 5 次内存访问；有了 TLB 后，绝大多数访问在芯片内缓存命中，直接 1 次访存拿到数据。</li>
-<li><strong>问：说说缺页中断的完整流程。</strong></li>
-<li>答：按上面 6 步答——① 查 PTE 有效位为 0 触发异常陷入内核 → ② 校验虚拟地址是否在合法 VMA（非法则发 <code>SIGSEGV</code>）→ ③ 分配空闲物理页框（不够则触发页面置换）→ ④ 若需磁盘数据则发起 IO 读入 → ⑤ 更新 PTE 映射和有效位 → ⑥ 返回用户态<strong>重新执行</strong>触发缺页的指令。</li>
-</ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#71">7.1 虚拟内存与进程地址空间</a></li><li class="lv3"><a href="#72">7.2 分页、分段与多级页表</a></li><li class="lv3"><a href="#73-tlb">7.3 TLB（快表）与局部性原理</a></li><li class="lv3"><a href="#74-jvm-swap">7.4 缺页中断与 JVM 的 Swap 灾难</a></li><li class="lv3"><a href="#75">7.5 页面置换算法与内核内存分配</a></li><li class="lv3"><a href="#76">7.6 面试怎么答</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-06.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-08.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#71-0x1234">7.1 虚拟内存与分页：为什么两个进程都能用地址 0x1234？</a></li><li class="lv3"><a href="#72">7.2 手算虚拟地址到物理地址（含跨页访问）</a></li><li class="lv3"><a href="#73">7.3 多级页表手算与空间代价</a></li><li class="lv3"><a href="#74-tlb-vs-shootdown">7.4 TLB 快表：有效访问时间、行优先 vs 列优先、跨核 Shootdown</a></li><li class="lv3"><a href="#75-page-fault">7.5 缺页中断（Page Fault）：五条出路与次/主缺页</a></li><li class="lv3"><a href="#76-belady-lruopt-clock">7.6 页面置换算法：手算 Belady 异常、LRU、OPT 与 Clock</a></li><li class="lv3"><a href="#77-slab">7.7 物理内存分配：碎片、伙伴系统与 Slab</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="operating-system:07",moduleId="operating-system";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

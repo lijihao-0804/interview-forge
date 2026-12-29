@@ -1,40 +1,167 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>内存分配与回收策略 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-age.css?v=e27caa25cb"><script defer src="../../assets/transformer-labs/vm-age.js?v=d8daf10eef"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link current" href="chapter-08.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">内存分配与回收策略</span></nav><div class="module-meta">Java 语言 · 第 8 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>内存分配与回收策略</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-survivors">让两块幸存区轮换</a><a href="#lab-vm-tenure">累积年龄表如何改变晋升阈值</a><a href="#lab-vm-reserve">晋升担保的最坏情况</a><a href="#lab-vm-large">大对象能找到连续分区吗</a></nav><p>对象不是随便找块空地放的，HotSpot 有一套明确的新生代分配、Survivor 轮换、晋升老年代与空间担保规则。线上出现“老年代涨得太快、Full GC 频繁”，根源往往就在这一章。</p>
-<h3 id="81">8.1 四条核心分配与晋升规则</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">内存分配与回收策略</span></nav><div class="module-meta">Java 语言 · 第 8 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>内存分配与回收策略</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-survivors">让两块幸存区轮换</a><a href="#lab-vm-tenure">累积年龄表如何改变晋升阈值</a><a href="#lab-vm-reserve">晋升担保的最坏情况</a><a href="#lab-vm-large">大对象能找到连续分区吗</a></nav><p>对象不是随便找块空地塞进去的，HotSpot 有一套精密的新生代分配、Survivor 轮换、动态年龄晋升与空间担保规则。线上出现“老年代涨得飞快、Full GC 频繁”，根因往往不是内存泄漏，而是这一章讲的<strong>过早晋升（Premature Promotion）</strong>或<strong>大对象碎片</strong>。</p>
+<h3 id="81">8.1 三个不能混为一谈的内存指标</h3>
+<p>分析任何线上内存问题，先把这三个量分开算：
+- <strong>分配速率（Allocation Rate）</strong>：每秒新创建多少 MB 对象（比如每秒 5,000 次请求，每次造 40 KB 临时对象，分配速率约 200 MB/s）。分配速率决定 <strong>Eden 多久填满一次（Minor GC 频率）</strong>；
+- <strong>在途工作集（In-Flight Working Set）</strong>：当前正在处理、还没返回响应的请求所持有的对象总量。如果平均响应时间从 50 ms 恶化到 2 s，在途请求数暴涨 40 倍，原本活不过一次 Minor GC 的短命对象突然全部存活下来，直接把 Survivor 冲垮；
+- <strong>长期存活基线（Live Set）</strong>：静态缓存、连接池、元数据等长期常驻的对象总量，它决定老年代的最低水位。</p>
+<h3 id="82-eden-survivor">8.2 Eden 优先、两块 Survivor 轮换与多轮年龄推演</h3>
 <ol>
-<li><strong>对象优先在 Eden 分配</strong>（优先走线程私有的 TLAB）。当 Eden 放不下时，触发一次 <strong>Minor GC</strong>；</li>
-<li><strong>两块 Survivor（From / To）交替轮换</strong>：Minor GC 把 Eden 和 From 区存活的对象复制到 To 区，然后清空 Eden 和 From，两块 Survivor 交换角色。为什么一定要两块？因为标记-复制必须有一块干净的空区承接存活对象，默认 <code>Eden:S0:S1 = 8:1:1</code>（<code>-XX:SurvivorRatio=8</code>），只浪费 10% 的新生代空间就换来了完全无碎片；</li>
+<li><strong>对象优先在 Eden 分配</strong>（先走线程私有的 TLAB）。当 Eden 空间不足时，触发一次 <strong>Minor GC / Young GC</strong>；</li>
+<li><strong>两块 Survivor（From / To，即 S0 / S1）交替轮换</strong>：Minor GC 把 Eden 和 From 区存活的对象复制到干净的 To 区，然后一次性清空 Eden 和 From，最后 From 与 To 互换角色。默认 <code>Eden : S0 : S1 = 8 : 1 : 1</code>（<code>-XX:SurvivorRatio=8</code>），只留出 10% 新生代作为空闲拷贝目标，就换来了完全无碎片的高速分配；</li>
+<li><strong>长期存活对象晋升老年代</strong>：对象在 Eden 出生时年龄为 0，每熬过一次 Minor GC 并成功复制到 Survivor，对象头 Mark Word 里的 4 bit 年龄就 <strong>+1</strong>；当年龄达到 <code>-XX:MaxTenuringThreshold</code>（Parallel/G1 默认 15，CMS 默认 6）时，在下一次 Minor GC 中晋升老年代。</li>
 </ol>
 <section class="tl-lab" data-lab="vm-survivors" id="lab-vm-survivors" aria-labelledby="lab-vm-survivors-title"><div class="tl-header"><strong id="lab-vm-survivors-title">让两块幸存区轮换</strong><button class="tl-reset" type="button" hidden aria-label="重置让两块幸存区轮换">重置</button></div><div class="tl-hint">逐轮加入新对象，改变目标容量，辨别提前晋升与达龄晋升。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<ol start="3">
-<li><strong>长期存活对象晋升老年代</strong>：对象在 Eden 出生后，每熬过一次 Minor GC 年龄 +1，达到 <code>-XX:MaxTenuringThreshold</code>（Parallel/G1 默认 15，CMS 默认 6）就晋升到老年代；</li>
-<li><strong>动态对象年龄判定（面试高频坑）</strong>：并不是非要等到 15 岁才晋升！如果 Survivor 区中，<strong>年龄从 1 到 <span class="plain-math" aria-label="k">k</span> 的对象总大小累计超过了 Survivor 空间的一半</strong>（<code>-XX:TargetSurvivorRatio</code>，默认 50%），那么所有<strong>年龄 <span class="plain-math" aria-label="\ge k">≥ k</span></strong> 的对象都会直接晋升老年代。</li>
+<h4 id="eden-s0-s1-xloggcagetrace">多轮 Eden → S0 → S1 轮换与 <code>-Xlog:gc+age=trace</code> 真实日志对照</h4>
+<p>假设新生代配了 100 MB（Eden 80 MB、S0 10 MB、S1 10 MB），<code>MaxTenuringThreshold=15</code>，<code>TargetSurvivorRatio=50</code>（期望 Survivor 目标占用 = <strong>5 MB</strong>）。追踪连续三轮 Minor GC 的对象流向：</p>
+<ul>
+<li><strong>第 1 轮 Minor GC（Eden + S0 → S1）</strong>：</li>
+<li>80 MB Eden 填满，其中 78 MB 已死，2 MB 存活；S0 为空。</li>
+<li>2 MB 存活对象复制到 S1，年龄全部变为 <strong>Age 1</strong>；Eden 清空，S1 成为新的 From。</li>
+<li>此时年龄表：<code>Age 1 = 2 MB</code>（≤ 目标 5 MB），计算下轮阈值 <code>new threshold = 15</code>。</li>
+<li><strong>第 2 轮 Minor GC（Eden + S1 → S0）</strong>：</li>
+<li>Eden 再次填满，2 MB 存活复制到 S0（变为 <strong>Age 1</strong>）；</li>
+<li>S1 中原本 2 MB 的 Age 1 对象全部存活，复制到 S0（变为 <strong>Age 2</strong>）；Eden 和 S1 清空。</li>
+<li>此时年龄表：<code>Age 1 = 2 MB</code>，<code>Age 2 = 2 MB</code>，累计 <code>4 MB</code>（≤ 目标 5 MB），下轮阈值仍为 <code>15</code>。</li>
+<li><strong>第 3 轮 Minor GC（Eden + S0 → S1）</strong>：</li>
+<li>Eden 又有 2 MB 存活复制到 S1（变为 <strong>Age 1</strong>）；</li>
+<li>S0 的 Age 1（2 MB）变为 <strong>Age 2</strong>，Age 2（2 MB）变为 <strong>Age 3</strong>，全部复制到 S1。</li>
+<li>此时 S1 总计 6 MB！年龄表累计到 Age 3 时 <strong>6 MB &gt; 5 MB</strong>，触发<strong>动态年龄判定</strong>，JVM 立刻把下轮晋升阈值下调为 <strong><code>new threshold = 3</code></strong>！</li>
+<li><strong>第 4 轮 Minor GC（Eden + S1 → S0 + Old）</strong>：</li>
+<li>扫描 S1 时，发现那批 2 MB 的 <strong>Age 3</strong> 对象已满足 <code>age &gt;= 3</code>，<strong>直接晋升到老年代（Old）</strong>，不再复制进 S0！</li>
+</ul>
+<p>在生产环境加上 <strong><code>-Xlog:gc+age=trace</code></strong>，就能在 GC 日志里亲眼看到每一轮的年龄分布和阈值变化：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">[12.405s][debug][gc,age] GC(14) Desired survivor size 5242880 bytes, new threshold 15 (max threshold 15)
+[12.405s][trace][gc,age] GC(14) Age table with threshold 15 (max threshold 15)
+[12.405s][trace][gc,age] GC(14) - age   1:    2097152 bytes,    2097152 total
+[12.405s][trace][gc,age] GC(14) - age   2:    2097152 bytes,    4194304 total
+
+[15.812s][debug][gc,age] GC(15) Desired survivor size 5242880 bytes, new threshold 3 (max threshold 15)
+[15.812s][trace][gc,age] GC(15) Age table with threshold 3 (max threshold 15)
+[15.812s][trace][gc,age] GC(15) - age   1:    2097152 bytes,    2097152 total
+[15.812s][trace][gc,age] GC(15) - age   2:    2097152 bytes,    4194304 total
+[15.812s][trace][gc,age] GC(15) - age   3:    2097152 bytes,    6291456 total
+</code></pre></div>
+<p>注意日志里的 <code>Desired survivor size 5242880 bytes</code> 正好是 5 MiB（<code>5 × 1024 × 1024</code>），而 <code>GC(15)</code> 算出的 <code>new threshold 3</code> 是供<strong>下一次 <code>GC(16)</code></strong> 使用的晋升门槛。</p>
+<h3 id="83">8.3 动态对象年龄判定（面试与调优高频坑）</h3>
+<p>把上面第 3 轮的规则抽象成公式：HotSpot 并不是傻等对象熬到 15 岁才晋升，而是在每次 Minor GC 结束后按 <code>ageTable.cpp</code> 中的 <code>compute_tenuring_threshold()</code> 执行累加判断：</p>
+<ol>
+<li>计算期望目标容量：<code>desired_survivor_size = Survivor容量 × TargetSurvivorRatio / 100</code>（<code>-XX:TargetSurvivorRatio</code> 默认为 <code>50</code>，即 50%）；</li>
+<li>从 <strong>Age 1 开始从小到大</strong>依次累加每个年龄段对象的总字节数 <code>total</code>；</li>
+<li>当累加到年龄 <span class="plain-math" aria-label="k">k</span> 时，<strong>第一次严格超过</strong>目标容量（注意源码判断是 <strong><code>total &gt; desired_survivor_size</code></strong>，严格大于而非大于等于），就将下轮晋升阈值设为 <strong><code>min(k, MaxTenuringThreshold)</code></strong>；</li>
+<li>下一次 Minor GC 时，所有<strong>年龄 <span class="plain-math" aria-label="\ge k">≥ k</span></strong> 的对象全部直接晋升老年代！</li>
 </ol>
+<p>再核对一遍上面的数值算例：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">年龄</th>
+<th style="text-align: right;">该年龄对象大小</th>
+<th style="text-align: right;">从 1 岁起累计大小</th>
+<th>与目标 5 MB 比较</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">Age 1</td>
+<td style="text-align: right;">2 MB</td>
+<td style="text-align: right;">2 MB</td>
+<td>2 ≤ 5，继续</td>
+</tr>
+<tr>
+<td style="text-align: right;">Age 2</td>
+<td style="text-align: right;">2 MB</td>
+<td style="text-align: right;">4 MB</td>
+<td>4 ≤ 5，继续</td>
+</tr>
+<tr>
+<td style="text-align: right;">Age 3</td>
+<td style="text-align: right;">2 MB</td>
+<td style="text-align: right;"><strong>6 MB</strong></td>
+<td><strong>6 &gt; 5，命中！<code>new threshold = 3</code></strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>哪怕没有任何单个年龄组超过 5 MB，只要 1~3 岁累加超过 5 MB，Age ≥ 3 依然会被批量晋升！</strong>
+这就是线上最常见的<strong>过早晋升（Premature Promotion）</strong>根因：如果 Survivor 配得太小，某次请求高峰期刚好多存活了 6 MB 临时对象，导致 <code>new threshold</code> 直接跌到 <code>1</code>，接下来一大批原本只活 2 秒的请求对象全被“踢”进老年代，老年代迅速飙满并引发频繁 Mixed GC / Full GC。</p>
 <section class="tl-lab" data-lab="vm-tenure" id="lab-vm-tenure" aria-labelledby="lab-vm-tenure-title"><div class="tl-header"><strong id="lab-vm-tenure-title">累积年龄表如何改变晋升阈值</strong><button class="tl-reset" type="button" hidden aria-label="重置累积年龄表如何改变晋升阈值">重置</button></div><div class="tl-hint">增大一岁对象总量，找出累计值刚好等于目标的边界。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="82">8.2 空间分配担保</h3>
-<p>在发生 Minor GC 之前，JVM 必须考虑最坏情况：万一这次新生代对象全部存活、Survivor 根本装不下，都要挤进老年代怎么办？
-- 检查规则（JDK 6u24 之后固定策略，<code>-XX:HandlePromotionFailure</code> 已失效）：只要<strong>老年代最大可用连续空间 &gt; 新生代所有对象总空间</strong>，或者 <strong>&gt; 历次晋升到老年代对象的平均大小</strong>，就允许冒险执行 Minor GC；
-- 否则，直接退化为一次 <strong>Full GC</strong> 来腾出老年代空间；如果冒险执行 Minor GC 后真的担保失败，也会触发 Full GC。</p>
+<h3 id="84">8.4 空间分配担保与疏散余量核算</h3>
+<p>Minor GC 开始前，JVM 必须兜底最坏情况：万一这次新生代所有对象全都活着、To Survivor 根本装不下，溢出对象必须直接送进老年代，老年代装得下吗？</p>
+<ul>
+<li><strong>传统分代收集器（JDK 6u24 起固定规则，<code>-XX:HandlePromotionFailure</code> 已废弃）</strong>：
+  1. 先检查：<strong>老年代最大可用连续空间 &gt; 新生代所有对象总空间</strong>？如果成立，Minor GC 绝对安全，直接执行；
+  2. 如果不成立，再检查：<strong>老年代最大可用连续空间 &gt; 历次晋升到老年代对象的平均大小</strong>？如果成立，允许冒险执行一次 Minor GC（若实际晋升超过可用空间导致<strong>担保失败</strong>，再退化为一次 <strong>Full GC</strong>）；
+  3. 如果连历史平均晋升量都装不下，不再冒险，直接触发 <strong>Full GC</strong> 腾出老年代空间。</li>
+<li><strong>G1 中的疏散落点预算</strong>：
+  G1 没有物理连续的“老年代空间”，而是按 Region 分配落点。假设某次 Young GC 预计存活 52 MiB，其中 12 MiB 留在 Survivor，剩余 40 MiB 需要晋升到 Old Region。如果当前堆里可用的空闲 Region 只有 32 MiB，哪怕正在回收的 Eden Region 里有 200 MiB 垃圾，也必须先复制完才能释放来源区——结果就会立刻触发 <strong><code>To-space exhausted</code>（转移失败）</strong>。这就是为什么 G1 必须通过 <code>-XX:G1ReservePercent</code>（默认 10%）保留一块应急空闲区。</li>
+</ul>
 <section class="tl-lab" data-lab="vm-reserve" id="lab-vm-reserve" aria-labelledby="lab-vm-reserve-title"><div class="tl-header"><strong id="lab-vm-reserve-title">晋升担保的最坏情况</strong><button class="tl-reset" type="button" hidden aria-label="重置晋升担保的最坏情况">重置</button></div><div class="tl-hint">改变存活量和老年代余量，比较保守预估与本轮实际需求。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="83-g1-humongous">8.3 大对象直接进老年代与 G1 Humongous</h3>
-<p>大对象（典型如超大 <code>byte[]</code>、未分页查出来的超大结果集）如果在 Eden 和 Survivor 之间来回复制，成本极高，还容易把 Survivor 瞬间撑爆导致其他短命对象跟着提前晋升。</p>
+<h3 id="85-g1-humongous">8.5 大对象直接进老年代与 G1 Humongous 内部碎片核算</h3>
+<p>大对象（典型如超大 <code>byte[]</code>、未分页查询的超大 <code>List</code>、大 JSON 字符串）如果在 Eden 和 Survivor 之间来回复制，不仅浪费大量 CPU 带宽，还极易瞬间撑爆 Survivor 触发动态年龄判定，把其他无辜短命对象一起挤进老年代。</p>
+<h4 id="1-xxpretenuresizethreshold">1. 传统收集器：<code>-XX:PretenureSizeThreshold</code></h4>
 <ul>
-<li><strong>Serial / ParNew</strong>：可通过 <code>-XX:PretenureSizeThreshold</code> 指定阈值，超过该大小的对象直接分配到老年代（注意：该参数默认 0，且 <strong>Parallel 和 G1 都不认它</strong>）；</li>
-<li><strong>G1</strong>：大小 <strong><span class="plain-math" aria-label="\ge">≥</span> Region 一半</strong>的对象被判定为 <strong>Humongous（巨型对象）</strong>，直接分配在专门的 Humongous Region（逻辑上属于老年代）；如果对象超过单个 Region，还必须寻找<strong>连续多个空闲 Region</strong>，尾部剩余空间无法复用，容易产生内部浪费甚至因为找不到连续分区而触发 Full GC。</li>
+<li><strong>Serial 和 ParNew</strong> 支持通过 <code>-XX:PretenureSizeThreshold=3145728</code>（单位字节，如 3 MB）指定大对象阈值，超过该值的对象直接分配在老年代；</li>
+<li><strong>大坑警告</strong>：<strong>Parallel Scavenge 和 G1 都不识别 <code>-XX:PretenureSizeThreshold</code>！</strong> 面试里千万别说“在 G1 里配 <code>PretenureSizeThreshold</code> 控制大对象”。</li>
 </ul>
+<h4 id="2-g1-humongous">2. G1 的 Humongous（巨型对象）与内部碎片精确计算</h4>
+<p>在 G1 中，判断大对象的唯一标准是 <strong>Region 大小的一半</strong>（HotSpot 17 源码 <code>is_humongous</code> 判定为<strong>对象总大小严格大于 <code>RegionSize / 2</code></strong>，注意：<strong>对象总大小 = 对象头 + 负载数据 + 8 字节对齐填充</strong>！）。</p>
+<p>来看两组震撼的内部碎片算例（假设堆 8 GB，G1 默认自动划分为 2048 个 Region，每个 <strong><code>Region = 4 MB</code></strong>，因此 Humongous 阈值 = <strong><code>2 MB</code></strong>）：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">对象实际大小（含头与对齐）</th>
+<th>是否 Humongous</th>
+<th style="text-align: right;">占用 Region 数</th>
+<th style="text-align: right;">实际占用堆空间</th>
+<th style="text-align: right;"><strong>内部碎片浪费（不可分配给其他对象！）</strong></th>
+<th style="text-align: right;">空间浪费率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;"><strong>2.1 MB</strong></td>
+<td>是（&gt; 2 MB）</td>
+<td style="text-align: right;"><strong>1 个</strong>（4 MB）</td>
+<td style="text-align: right;">4.0 MB</td>
+<td style="text-align: right;"><strong><code>4.0 - 2.1 = 1.9 MB</code></strong></td>
+<td style="text-align: right;"><strong>47.5%</strong></td>
+</tr>
+<tr>
+<td style="text-align: right;"><strong>4.1 MB</strong></td>
+<td>是（&gt; 2 MB）</td>
+<td style="text-align: right;"><strong>2 个连续</strong>（8 MB）</td>
+<td style="text-align: right;">8.0 MB</td>
+<td style="text-align: right;"><strong><code>8.0 - 4.1 = 3.9 MB</code></strong></td>
+<td style="text-align: right;"><strong>48.75%</strong></td>
+</tr>
+<tr>
+<td style="text-align: right;"><strong>1.9 MB</strong></td>
+<td>否（≤ 2 MB）</td>
+<td style="text-align: right;">普通 Eden 分配</td>
+<td style="text-align: right;">1.9 MB</td>
+<td style="text-align: right;">0（同区剩余空间可继续分给其他对象）</td>
+<td style="text-align: right;">0%</td>
+</tr>
+</tbody>
+</table>
+<p>看明白上面第一行了吗？仅仅为了存一个 <strong>2.1 MB</strong> 的 <code>byte[]</code>，G1 必须划出整整一个 <strong>4 MB 的 Humongous Region</strong>，尾部白白浪费掉 <strong>1.9 MB</strong>，而且这 1.9 MB 绝不能再分给其他普通对象！如果线上并发有 500 个这样的 2.1 MB 临时缓存数组，业务实际数据只有 1.05 GB，却会直接吃掉 <strong>2.0 GB</strong> 堆内存，甚至因为找不到连续空闲 Region 提前引爆 Full GC。</p>
+<p><strong>工程治理思路</strong>：
+1. <strong>业务层优先切片/流式处理</strong>：避免构造超过半个 Region 的巨型连续数组（例如把大报文拆成 64 KB 分段或用 <code>ByteBuffer</code> 流式写出）；
+2. <strong>调大 <code>-XX:G1HeapRegionSize</code></strong>：如果业务确实不可避免地存在大量 2.1 MB 对象，把 Region 从 4 MB 调到 <strong>8 MB</strong>（阈值变为 4 MB），2.1 MB 对象就退回了普通 Eden 对象，彻底消除 Humongous 碎片（但要同步压测 Region 变大后对 Mixed GC 选区粒度的影响）。</p>
 <section class="tl-lab" data-lab="vm-large" id="lab-vm-large" aria-labelledby="lab-vm-large-title"><div class="tl-header"><strong id="lab-vm-large-title">大对象能找到连续分区吗</strong><button class="tl-reset" type="button" hidden aria-label="重置大对象能找到连续分区吗">重置</button></div><div class="tl-hint">调节对象总大小，再释放中间分区，比较尾部浪费与连续空间。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="84">8.4 面试追问与常见坑</h3>
+<h3 id="86">8.6 面试追问与常见坑</h3>
 <ul>
-<li><strong>问：一个对象什么时候会进入老年代？</strong></li>
-<li>答：四条路径：① 年龄达到 <code>MaxTenuringThreshold</code>；② 触发<strong>动态年龄判定</strong>（Survivor 中 1~k 岁对象总和超过 50%）；③ Minor GC 后存活对象放不进 To Survivor 区，通过<strong>空间分配担保</strong>直接进老年代；④ <strong>大对象</strong>直接进入老年代（或 G1 的 Humongous 区）。</li>
-<li><strong>常见坑</strong>：线上看到老年代增速很快，第一反应以为是内存泄漏。其实很可能是 <strong>Survivor 区太小</strong>（比如一个请求的临时对象刚好活过一次 Minor GC，结果把 Survivor 撑过 50% 触发动态年龄判定），导致本该在新生代死掉的短命对象被批量“踢”进了老年代——这就叫<strong>过早晋升（Premature Promotion）</strong>。</li>
+<li><strong>问：一个对象到底有哪几种路径会进入老年代？</strong></li>
+<li>答：精确四条路径：① 年龄达到 <code>-XX:MaxTenuringThreshold</code>；② 触发<strong>动态年龄判定</strong>（Survivor 中 Age 1~k 累加超过 <code>TargetSurvivorRatio</code>）；③ Minor GC 存活对象装不进 To Survivor，通过<strong>空间分配担保</strong>直接溢出进老年代；④ <strong>大对象</strong>直接进入老年代（Serial/ParNew 超过 <code>PretenureSizeThreshold</code>，G1 超过半个 Region 进入 Humongous 区）。</li>
+<li><strong>问：为什么不干脆把 Survivor 调得非常大（比如 <code>Eden:S0:S1 = 2:1:1</code>）来彻底消灭过早晋升？</strong></li>
+<li>答：固定新生代容量下，Survivor 变大必然挤压 Eden 空间，导致 Eden 更快填满、Minor GC 频率翻倍；而且如果是真正要活几十分钟的长生命周期对象，放大 Survivor 只会让它在 S0/S1 之间白白多复制好几轮，最后还是得进老年代，反而增加了拷贝耗时。调优前必须先看 <code>-Xlog:gc+age=trace</code> 里的年龄分布。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81">8.1 四条核心分配与晋升规则</a></li><li class="lv3"><a href="#82">8.2 空间分配担保</a></li><li class="lv3"><a href="#83-g1-humongous">8.3 大对象直接进老年代与 G1 Humongous</a></li><li class="lv3"><a href="#84">8.4 面试追问与常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81">8.1 三个不能混为一谈的内存指标</a></li><li class="lv3"><a href="#82-eden-survivor">8.2 Eden 优先、两块 Survivor 轮换与多轮年龄推演</a></li><li class="lv3"><a href="#83">8.3 动态对象年龄判定（面试与调优高频坑）</a></li><li class="lv3"><a href="#84">8.4 空间分配担保与疏散余量核算</a></li><li class="lv3"><a href="#85-g1-humongous">8.5 大对象直接进老年代与 G1 Humongous 内部碎片核算</a></li><li class="lv3"><a href="#86">8.6 面试追问与常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:08",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

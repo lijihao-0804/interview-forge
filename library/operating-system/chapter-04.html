@@ -1,164 +1,368 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>进程与线程 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/os-cpu.css?v=82567cc7b9"><script defer src="../../assets/transformer-labs/os-cpu.js?v=0895ccd640"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">10 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：操作系统考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">操作系统基础：内核、系统调用与中断</span></a><a class="shelf-topic-link current" href="chapter-04.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">进程与线程</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">进程间通信</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">同步互斥与死锁</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">内存管理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">IO 模型与多路复用</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">Linux 常用命令与排查</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="operating-system:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">进程与线程</span></nav><div class="module-meta">计算机基础 · 第 4 / 10 章 · <span class="muted">更新于 2026-12-29</span></div><h1>进程与线程</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-os-cow">追踪父子私有页</a><a href="#lab-os-switch">切走时保存了什么</a><a href="#lab-os-schedule">手排三条单核作业</a></nav><h3 id="41-pcb">4.1 进程、PCB 与状态机</h3>
-<p><strong>进程（Process）是操作系统资源分配的最小单位</strong>。它拥有独立的虚拟地址空间（代码段、数据段、堆、栈）、打开的文件描述符表、信号处理表和权限凭证。内核用<strong>进程控制块（PCB，Linux 中为 <code>task_struct</code>）</strong>来描述一个进程，里面存着 PID、进程状态、寄存器上下文、页表基址、调度优先级和打开文件表指针。</p>
-<p>进程的核心状态流转如下：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
-    new["新建 New"] --&gt; ready["就绪 Ready"]
-    ready --&gt;|"调度器选中"| run["运行 Running"]
-    run --&gt;|"时间片用完 / 被高优先级抢占"| ready
-    run --&gt;|"等 IO / 等锁"| wait["阻塞 Waiting"]
-    wait --&gt;|"事件就绪被唤醒"| ready
-    run --&gt;|"exit 退出"| term["终止 Terminated"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>Linux 面试中还有三个高频状态概念：
-- <strong>挂起（Suspended）</strong>：内存极度紧张时，把阻塞态或就绪态进程的页面换出到磁盘（Swap），状态变为阻塞挂起/就绪挂起。
-- <strong>僵尸进程（Zombie，<code>Z</code> 状态）</strong>：子进程已经退出，但父进程还没调用 <code>wait()</code> / <code>waitpid()</code> 回收它的退出状态，导致内核里仍残留着它的 PCB 和 PID。危害是长期积累会耗尽 PID。解决方法是父进程监听 <code>SIGCHLD</code> 信号并及时 <code>waitpid</code>；如果父进程本身卡死，只能杀掉父进程，让子进程被 <code>init</code>/<code>systemd</code>（PID 1）收养并回收。
-- <strong>孤儿进程（Orphan）</strong>：父进程先于子进程退出，子进程被 PID 1（或设置了 subreaper 的祖先进程）收养，等它退出时由新父进程负责回收，一般无害。</p>
-<h3 id="42-forkexec-cow">4.2 <code>fork</code>、<code>exec</code> 与写时复制（COW）</h3>
-<p>在 Linux 上启动一个新程序，通常分两步：<code>fork()</code> 复制当前进程，再由子进程调用 <code>execve()</code> 用新程序替换自己的地址空间。</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="operating-system:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">进程与线程</span></nav><div class="module-meta">计算机基础 · 第 4 / 10 章 · <span class="muted">更新于 2026-12-29</span></div><h1>进程与线程</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-os-cow">追踪父子私有页</a><a href="#lab-os-switch">切走时保存了什么</a><a href="#lab-os-schedule">手排三条单核作业</a></nav><h3 id="41-pcb">4.1 进程、PCB 与线程</h3>
+<p>磁盘上的可执行文件只是静态的代码和数据；把它加载运行起来，才叫<strong>进程（Process）</strong>。<strong>进程是操作系统资源分配的最小单位</strong>，拥有独立的虚拟地址空间、文件描述符表、权限凭证和信号处理表。<strong>线程（Thread）是 CPU 调度的最小单位</strong>，同一进程内的多个线程共享地址空间和打开的文件表，各自只保留独立的执行现场（程序计数器、寄存器、调用栈）。</p>
+<p>教材里常把内核管理进程的结构称为 <strong>PCB（进程控制块）</strong>，在 Linux 中对应的核心结构体是 <code>task_struct</code>。Linux 内核并不强行区分进程和线程，而是把每个可调度执行流都看作一个 <code>task_struct</code>（轻量级进程），通过共享不同的资源指针（内存空间 <code>mm_struct</code>、文件表 <code>files_struct</code>）来决定它们是“同进程的线程”还是“独立进程”。</p>
+<table>
+<thead>
+<tr>
+<th>资源/属性</th>
+<th>同进程的多个线程</th>
+<th><code>fork</code> 出来的父子进程</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>程序计数器、寄存器、栈</td>
+<td>各自独立</td>
+<td>子进程从复制的现场继续，返回值不同</td>
+</tr>
+<tr>
+<td>全局变量、堆内存</td>
+<td><strong>共享</strong>（并发写必须同步）</td>
+<td>私有映射逻辑独立，初期通过 COW 共享物理页</td>
+</tr>
+<tr>
+<td>文件描述符表</td>
+<td><strong>共享</strong>（一个线程 <code>close(fd)</code> 会影响其他线程）</td>
+<td>表项各自独立副本，但可能指向同一打开文件对象</td>
+</tr>
+<tr>
+<td>故障隔离范围</td>
+<td>某个线程触发未捕获致命信号（如 <code>SIGSEGV</code>）会带崩整个进程</td>
+<td>一方崩溃另一方可继续，但通信管道可能断开</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>注意</strong>：说“线程有独立栈”，指的是每个线程有自己独立的调用栈帧，<strong>不是硬件级的内存隔离</strong>。因为同进程共享虚拟地址空间，如果线程 A 把自己栈上局部变量的指针传给线程 B，线程 B 完全可以直接读写甚至破坏它。</p>
+</blockquote>
+<h3 id="42-forkexec-waitpidunix">4.2 <code>fork</code>、<code>exec</code> 与 <code>waitpid</code>：Unix 启动新进程的标准路径</h3>
+<p>在 Linux 上，拉起一个新程序经典的三步走是 <code>fork</code> + <code>execve</code> + <code>waitpid</code>（现代库有时会用 <code>posix_spawn</code> 封装优化，但底层语义一致）：</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant P as 父进程
+    participant K as 内核
+    participant C as 子进程
+    P-&gt;&gt;K: fork()
+    K--&gt;&gt;P: 返回子进程 PID (&gt; 0)
+    K--&gt;&gt;C: 返回 0
+    C-&gt;&gt;C: 重定向标准输入输出(dup2)
+    C-&gt;&gt;K: execve(新程序路径, 参数, 环境变量)
+    K--&gt;&gt;C: 替换为新程序映像并从 main 开始执行
+    P-&gt;&gt;K: waitpid(child_pid) 等待回收
+    C-&gt;&gt;K: exit(code) 退出
+    K--&gt;&gt;P: 返回子进程 PID 与终止状态</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<ol>
+<li><strong><code>fork()</code> 一次调用、两次返回</strong>：内核复制父进程的执行上下文，父进程收到<strong>子进程 PID</strong>，子进程收到 <strong><code>0</code></strong>（失败返回 <code>-1</code>）。<code>fork</code> 后父子谁先拿到 CPU 没有保证。</li>
+<li><strong><code>execve()</code> 替换程序映像</strong>：子进程保持 <strong>PID 不变</strong>，但代码段、数据段、堆、栈全部被新程序替换；未标记 <code>FD_CLOEXEC</code> 的文件描述符会保留下来。如果 <code>execve</code> 成功，它<strong>永远不会返回</strong>；只有失败（如文件不存在）才会返回错误，此时子进程必须立刻退出，否则会掉回父进程的主循环里继续抢任务！</li>
+<li><strong><code>waitpid()</code> 回收退出状态</strong>：正常退出和被信号杀死在 <code>status</code> 里的编码不同，不能直接把原始 <code>status</code> 当退出码（C 用 <code>WIFEXITED</code>/<code>WEXITSTATUS</code>，Python 3.9+ 用 <code>os.waitstatus_to_exitcode</code>）。带 <code>WNOHANG</code> 时如果子进程还没退出，会返回 <code>0</code>——不要把它误判成“退出码为 0”。</li>
+</ol>
+<h4 id="_1">两个最容易踩的坑：缓冲区重复打印 &amp; 错误归因</h4>
+<p>先看一个单线程 Python 实验，观察 <code>fork</code> 后同一个 PID 如何跑出两份程序，以及为什么必须在 <code>fork</code> 前刷新缓冲区、在 <code>exec</code> 失败后用 <code>os._exit()</code>：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">os</span>
+<span class="kn">import</span> <span class="nn">sys</span>
 
+<span class="n">answers</span> <span class="o">=</span> <span class="p">[</span><span class="mi">5</span><span class="p">]</span>
+<span class="c1"># 关键点 1：fork 前必须 flush，否则用户态缓冲里的未输出内容会被父子各复制一份，导致重复打印！</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;parent&quot;</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">getpid</span><span class="p">(),</span> <span class="n">answers</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">pid</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">fork</span><span class="p">()</span>
 <span class="k">if</span> <span class="n">pid</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-    <span class="c1"># 子进程：替换映像执行 /bin/echo</span>
-    <span class="n">os</span><span class="o">.</span><span class="n">execv</span><span class="p">(</span><span class="s2">&quot;/bin/echo&quot;</span><span class="p">,</span> <span class="p">[</span><span class="s2">&quot;echo&quot;</span><span class="p">,</span> <span class="s2">&quot;hello from child&quot;</span><span class="p">])</span>
-<span class="k">else</span><span class="p">:</span>
-    <span class="c1"># 父进程：等待子进程退出并回收，避免产生僵尸进程</span>
-    <span class="n">_</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">waitpid</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;child exit code:&quot;</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">waitstatus_to_exitcode</span><span class="p">(</span><span class="n">status</span><span class="p">))</span>
+    <span class="n">answers</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">=</span> <span class="mi">99</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;before exec&quot;</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">getpid</span><span class="p">(),</span> <span class="n">answers</span><span class="p">,</span> <span class="n">flush</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">execl</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="n">sys</span><span class="o">.</span><span class="n">executable</span><span class="p">,</span> <span class="s2">&quot;-c&quot;</span><span class="p">,</span>
+                 <span class="s2">&quot;import os; print(&#39;after exec&#39;, os.getpid()); raise SystemExit(7)&quot;</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">OSError</span><span class="p">:</span>
+        <span class="c1"># 关键点 2：exec 失败必须用 _exit，避免执行父进程注册的 atexit 清理函数和重复刷新缓冲</span>
+        <span class="n">os</span><span class="o">.</span><span class="n">_exit</span><span class="p">(</span><span class="mi">127</span><span class="p">)</span>
+
+<span class="n">child</span><span class="p">,</span> <span class="n">status</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">waitpid</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;reaped&quot;</span><span class="p">,</span> <span class="n">child</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">waitstatus_to_exitcode</span><span class="p">(</span><span class="n">status</span><span class="p">),</span> <span class="n">answers</span><span class="p">)</span>
 </code></pre></div>
-<p><strong>写时复制（Copy-On-Write, COW）</strong>：如果一个 8 GB 的 Redis 进程 <code>fork()</code> 子进程做 RDB 持久化，难道要立刻把 8 GB 内存全部拷贝一份吗？不需要。
-- <code>fork()</code> 时，内核只拷贝父进程的<strong>页表</strong>，把父子页表都指向同一批物理页，并将这些页统一标为<strong>只读</strong>。
-- 只要双方只读数据，就完全共享物理内存，几乎零额外开销。
-- 一旦任意一方尝试<strong>写入</strong>某一页，CPU 触发写保护缺页异常，内核这才分配一块新物理页、拷贝这一页（通常 4 KiB）、把写入方的页表改成可写，再让指令重试。</p>
+<p>运行后你会看到：<code>before exec</code> 和 <code>after exec</code> 打印的是<strong>同一个 PID</strong>；父进程最后打印的 <code>answers</code> 依然是 <code>[5]</code>，证明子进程改成 <code>99</code> 没有影响父进程。</p>
 <blockquote>
-<p><strong>工程边界</strong>：COW 让 <code>fork</code> 极快，但并非免费——如果父进程内存很大，拷贝页表本身仍有毫秒级停顿；且如果父进程在子进程存活期间疯狂写入大量随机页，物理内存仍可能接近翻倍（这就是 Redis BGSAVE 期间需要预留内存的原因）。</p>
+<p><strong>多线程进程严禁乱用 <code>fork</code></strong>：在多线程程序里调用 <code>fork</code>，子进程里<strong>只保留调用 <code>fork</code> 的那一个线程</strong>，但内存里其他线程持有的锁（如 <code>malloc</code> 内部锁、日志锁）依然处于加锁状态，而负责解锁的线程已经消失了——子进程只要调一次 <code>malloc</code> 或 <code>printf</code> 就可能永久死锁。因此 Java 服务应使用 <code>ProcessBuilder</code>（底层使用 <code>posix_spawn</code>/独立 helper），不要在 JNI 里直接 <code>fork</code>。</p>
 </blockquote>
+<p><strong>工程细节：怎么区分“找不到解释器（返回 127）”和“用户代码自己 <code>exit(127)</code>”？</strong>
+工程上的标准做法是给 <code>fork</code> 建一条<strong>带 <code>O_CLOEXEC</code> 标志的错误管道</strong>：
+- 父进程创建 <code>r, w = os.pipe2(os.O_CLOEXEC)</code>，然后 <code>fork</code>。
+- 子进程如果 <code>exec</code> <strong>成功</strong>，内核会自动关闭带 <code>O_CLOEXEC</code> 的写端 <code>w</code>，父进程从 <code>r</code> 读到 EOF（空字节），就知道启动成功，随后的 <code>127</code> 是用户代码自己退出的。
+- 子进程如果 <code>exec</code> <strong>失败</strong>，<code>w</code> 依然开着，子进程把 <code>errno</code> 写进 <code>w</code> 再 <code>os._exit(127)</code>，父进程读到 <code>errno</code>（例如 <code>ENOENT = 2</code>），立刻就能区分是平台环境缺文件而不是用户代码报错。</p>
+<h3 id="43-cow-fork">4.3 写时复制（COW）：为什么 <code>fork</code> 瞬间不用翻倍内存？</h3>
+<p>假设父进程已经占用了 100 个 4 KiB 的私有物理页（共 400 KiB）。如果 <code>fork()</code> 时立刻把这 400 KiB 全拷贝一遍，子进程紧接着就 <code>exec()</code> 换掉全部内存，刚才的拷贝就全白干了。</p>
+<p>Linux 采用<strong>写时复制（Copy-on-Write, COW）</strong>：
+1. <code>fork()</code> 时，内核只复制父进程的<strong>页表</strong>，让父子进程的虚拟页指向<strong>同一批物理页框</strong>，同时把这些页表项的权限全部改成<strong>只读</strong>。
+2. 只要双方都只读不写，物理内存一份够用。
+3. 一旦子进程（或父进程）尝试写入第 17 页，CPU 发现页表只读，触发<strong>写保护缺页异常（Page Fault）</strong>。内核检查虚拟内存区域（VMA）确认逻辑上允许写，于是新分配一个物理页框 99、把原页 5 的内容拷贝过去、把子进程第 17 页指向页框 99 并恢复可写权限，然后重新执行那条写指令。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    A["父进程 页 17"] --&gt; X["原物理页框 5"]
+    B["子进程 页 17"] -.写前共享(只读).-&gt; X
+    B --&gt;|"写入触发 COW"| Y["新物理页框 99"]
+    C["父进程 页 18"] --&gt; Z["物理页框 18"]
+    D["子进程 页 18"] --&gt; Z</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>手算物理页占用</strong>：父子最初共享 100 页，双方都存活。如果子进程只修改了 <strong>3 个不同的页</strong>（哪怕对同一页写了 100 次，也只复制一次），最终实际占用的物理数据页是 <code>100 + 3 = 103</code> 页（<code>412 KiB</code>），而不是 200 页。如果父进程之后也修改第 17 页，由于原页框 5 的引用计数已经降回 1，内核直接把页框 5 恢复为可写即可，无需再次拷贝。</p>
+<p><strong>经典线上案例——Redis <code>bgsave</code> 内存暴涨</strong>：Redis 执行 RDB 持久化时会 <code>fork</code> 一个子进程来遍历内存写快照。如果快照期间主进程持续收到大量<strong>分散的随机写</strong>，每一个被修改的 4 KiB 页都会触发 COW 复制出一份新页，极端情况下物理内存消耗接近翻倍，直接触发 OOM！因此生产环境通常建议给 Redis 预留足够内存余量，并避免在高峰期做大范围随机写 + <code>bgsave</code>。</p>
 <section class="tl-lab" data-lab="os-cow" id="lab-os-cow" aria-labelledby="lab-os-cow-title"><div class="tl-header"><strong id="lab-os-cow-title">追踪父子私有页</strong><button class="tl-reset" type="button" hidden aria-label="重置追踪父子私有页">重置</button></div><div class="tl-hint">反复写同一页，再换一页写，比较页框数与写次数。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="43">4.3 线程、协程与上下文切换开销</h3>
-<p><strong>线程（Thread）是 CPU 调度的最小单位</strong>。同一进程内的多个线程共享虚拟地址空间（代码、全局变量、堆内存、打开的 fd），但各自拥有独立的<strong>线程栈、寄存器上下文和程序计数器（PC）</strong>。</p>
-<table>
-<thead>
-<tr>
-<th>对比维度</th>
-<th>进程</th>
-<th>线程</th>
-<th>协程 / 虚拟线程</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>资源归属</td>
-<td>独立地址空间与资源</td>
-<td>共享进程地址空间与资源</td>
-<td>共享线程资源，堆上保存小栈</td>
-</tr>
-<tr>
-<td>调度者</td>
-<td>操作系统内核</td>
-<td>操作系统内核（1:1 模型）</td>
-<td>用户态运行时 / JVM（M:N 模型）</td>
-</tr>
-<tr>
-<td>切换开销</td>
-<td>大（需切换页表、刷新 TLB）</td>
-<td>中（切内核栈与寄存器，不换页表）</td>
-<td>极小（纯用户态切换，不陷入内核）</td>
-</tr>
-<tr>
-<td>通信方式</td>
-<td>需借助 IPC（管道/共享内存等）</td>
-<td>直接读写共享内存（需加锁同步）</td>
-<td>通道或共享内存</td>
-</tr>
-<tr>
-<td>隔离与健壮性</td>
-<td>强，一个进程崩不影响其他进程</td>
-<td>弱，一个线程段错误会拖垮整个进程</td>
-<td>弱，同进程内</td>
-</tr>
-</tbody>
-</table>
-<p><strong>上下文切换的真实成本在哪？</strong>
-很多人只背“保存和恢复寄存器”，其实真正贵的是<strong>隐性成本</strong>：
-1. <strong>直接成本</strong>：陷入内核、保存/恢复通用寄存器、PC、栈指针和浮点寄存器（微秒级）。
-2. <strong>进程切换特有成本</strong>：切换页表基址寄存器（CR3），导致 <strong>TLB（页表缓存）失效</strong>（除非启用 PCID 标识）。
-3. <strong>间接成本（最贵）</strong>：新线程把旧线程留在 CPU <strong>L1/L2/L3 缓存</strong>里的热数据全部挤出去，旧线程切回来后缓存命中率暴跌，需要重新从主存加载。</p>
-<p><strong>Java 线程模型与虚拟线程</strong>：
-- 传统 Java 平台线程采用 <strong>1:1 内核级线程模型</strong>：每 <code>new Thread().start()</code> 就对应一个操作系统线程，受限于内核栈开销（通常默认 1 MB）和上下文切换，单机通常只能开几百到几千个。
-- Java 21 引入的<strong>虚拟线程（Virtual Thread）</strong>是 <strong>M:N 协程式模型</strong>：成千上万个虚拟线程由 JVM 调度到少量平台载体线程（Carrier Thread）上，遇到阻塞 IO 时自动卸载（unmount）释放载体线程。但要注意边界：<strong>在旧版 JDK（21~23）中，虚拟线程进入 <code>synchronized</code> 块阻塞或调用 JNI 时会“钉住（pin）”载体线程</strong>，无法释放底层 OS 线程（JDK 24 的 JEP 491 已解决 <code>synchronized</code> pinning）。</p>
+<h3 id="44">4.4 进程状态机、僵尸进程与孤儿进程</h3>
+<p>进程在其生命周期内主要在五个核心状态间流转：</p>
+<figure class="mermaid-diagram" data-diagram-type="stateDiagram-v2"><pre class="mermaid" aria-label="图表">stateDiagram-v2
+    [*] --&gt; Ready: 创建完成
+    Ready --&gt; Running: 调度器选中
+    Running --&gt; Ready: 时间片用完 / 被抢占
+    Running --&gt; Waiting: 等 IO / 等锁
+    Waiting --&gt; Ready: 事件就绪被唤醒
+    Running --&gt; Zombie: exit 退出，保留退出状态
+    Zombie --&gt; [*]: 父进程 waitpid 回收</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>面试高频的三个易混状态：
+- <strong>挂起（Suspended）</strong>：内存极度紧张时，把阻塞态或就绪态进程的页面换出到磁盘（Swap）。现代 Linux 按页换出，通常不会把整个进程完全冻死，所以看到 Swap 活动不代表整个进程挂起。
+- <strong>僵尸进程（Zombie，<code>Z</code> 状态）</strong>：子进程已经退出、内存和 fd 都释放了，但父进程还没调用 <code>wait</code>/<code>waitpid</code> 领走它的退出状态，导致内核仍保留着它的 <code>task_struct</code> 和 PID。<strong>危害</strong>：僵尸进程不占 CPU 也不占多少内存，但大量堆积会耗尽系统 PID，导致无法创建新进程。<strong>注意</strong>：给僵尸进程发 <code>kill -9</code> 没用（它已经死了），必须让父进程回收，或者杀掉父进程让它被 PID 1（<code>init</code>/<code>systemd</code>）收养后回收。
+- <strong>孤儿进程（Orphan）</strong>：父进程先于子进程退出，子进程被 PID 1（或设置了 subreaper 的祖先进程）收养，等它退出时由新父进程负责回收，一般无害。</p>
+<blockquote>
+<p><strong>工程细节：为什么收到一次 <code>SIGCHLD</code> 不能只 <code>waitpid</code> 一次？</strong> 因为 Linux 标准信号不排队，多个子进程几乎同时退出时，<code>SIGCHLD</code> 可能会合并成一次投递。正确写法是在收到信号后，用 <code>while (waitpid(-1, &amp;status, WNOHANG) &gt; 0)</code> 循环非阻塞回收，直到没有已退出的子进程为止。</p>
+</blockquote>
 <section class="tl-lab" data-lab="os-switch" id="lab-os-switch" aria-labelledby="lab-os-switch-title"><div class="tl-header"><strong id="lab-os-switch-title">切走时保存了什么</strong><button class="tl-reset" type="button" hidden aria-label="重置切走时保存了什么">重置</button></div><div class="tl-hint">缩短运行段，比较同进程线程与跨进程交接的时间账。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="44-cpu-linux-cfs">4.4 CPU 调度算法与 Linux CFS</h3>
-<p>调度器解决的核心矛盾是：<strong>吞吐量（批处理）</strong>、<strong>响应时间（交互式）</strong>和<strong>公平性（防饥饿）</strong>之间的权衡。</p>
+<h3 id="45-cpu">4.5 CPU 调度算法与手算时间线</h3>
+<p>调度器解决的核心问题是：<strong>就绪队列里有好几个任务，下一个把 CPU 给谁、给多久？</strong></p>
+<p>先统一四个核心指标（记到达时刻为 <code>A</code>，首次运行时刻为 <code>S</code>，完成时刻为 <code>F</code>，总 CPU 需求为 <code>B</code>）：
+- <strong>响应时间（Response Time）</strong> = <code>S - A</code>（交互式服务最关心：等多久才开始理我）
+- <strong>周转时间（Turnaround Time）</strong> = <code>F - A</code>（批处理任务最关心：从提交到彻底做完花了多久）
+- <strong>就绪等待时间（Waiting Time）</strong> = <code>F - A - B - 阻塞时间</code>（纯 CPU 模型下即 <code>F - A - B</code>）
+- <strong>吞吐量（Throughput）</strong> = 单位时间完成的任务数</p>
+<p>下面用同一组 3 个纯 CPU 任务（单核、忽略切换开销），手算四种经典算法的表现：</p>
 <table>
 <thead>
 <tr>
-<th>调度算法</th>
-<th>核心思想</th>
-<th>优点</th>
-<th>缺点 / 典型问题</th>
+<th>任务</th>
+<th style="text-align: right;">到达时刻 A</th>
+<th style="text-align: right;">CPU 需求 B</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>FCFS（先来先服务）</td>
-<td>按到达顺序排队</td>
-<td>简单、无饥饿</td>
-<td><strong>护航效应（Convoy Effect）</strong>：前面一个长任务卡死后面所有短任务</td>
+<td>甲（A）</td>
+<td style="text-align: right;">0 ms</td>
+<td style="text-align: right;">5 ms</td>
 </tr>
 <tr>
-<td>SJF（短作业优先）</td>
-<td>预估运行时间最短的先跑</td>
-<td>平均等待时间理论最优</td>
-<td>无法准确预知耗时；长任务可能<strong>饥饿</strong></td>
+<td>乙（B）</td>
+<td style="text-align: right;">1 ms</td>
+<td style="text-align: right;">3 ms</td>
 </tr>
 <tr>
-<td>RR（时间片轮转）</td>
-<td>每个任务跑固定时间片后回队尾</td>
-<td>响应快、公平</td>
-<td>时间片太小切换开销大，太大退化成 FCFS</td>
-</tr>
-<tr>
-<td>优先级调度</td>
-<td>高优先级先执行</td>
-<td>关键任务响应快</td>
-<td>低优先级饥饿（需靠<strong>老化 Aging</strong>逐步提权）</td>
-</tr>
-<tr>
-<td>MLFQ（多级反馈队列）</td>
-<td>多条优先级队列，IO 密集留高优，CPU 密集逐级降级</td>
-<td>兼顾短作业与交互体验</td>
-<td>教材经典模型，参数调优复杂</td>
-</tr>
-<tr>
-<td><strong>CFS（Linux 完全公平调度）</strong></td>
-<td>按虚拟运行时间 <code>vruntime</code> 选最小者运行</td>
-<td>公平、无固定时间片、红黑树 O(log N)</td>
-<td>极高并发下红黑树锁和缓存局部性有开销（Linux 6.6 起演进为 EEVDF）</td>
+<td>丙（C）</td>
+<td style="text-align: right;">2 ms</td>
+<td style="text-align: right;">1 ms</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Linux CFS 怎么工作？</strong>
-1. 每个可运行任务维护一个虚拟运行时间 <code>vruntime</code>：实际运行时间越长，<code>vruntime</code> 增长越快；优先级（<code>nice</code> 值，范围 <code>-20</code> 到 <code>+19</code>）越高的任务权重越大，<code>vruntime</code> 增长越慢，从而分到更多 CPU。
-2. 所有就绪任务按 <code>vruntime</code> 放进一棵<strong>红黑树</strong>，调度器每次直接取<strong>最左节点</strong>（<code>vruntime</code> 最小的任务）执行。
-3. IO 密集型任务经常睡眠，<code>vruntime</code> 落后于 CPU 密集型任务，醒来后立刻排到红黑树最左侧优先获得 CPU，自然保证了交互响应快（内核还会做下限钳制，防止久睡任务醒来霸占 CPU 太久）。</p>
-<blockquote>
-<p><strong>Java 关联</strong>：<code>Thread.setPriority(1~10)</code> 在 Linux 上映射到 <code>nice</code> 值，但默认非 root 进程不能调高优先级，且 JVM 参数差异大，生产上几乎不靠它控制调度，而是靠<strong>线程池隔离与并发度控制</strong>。</p>
-</blockquote>
+<h4 id="1-fcfs">1. 先来先服务（FCFS）——护航效应</h4>
+<p>甲占满 <code>0~5</code>，乙跑 <code>5~8</code>，丙跑 <code>8~9</code>。
+- 响应时间：甲 <code>0</code>、乙 <code>4</code>、丙 <code>6</code>，平均 <code>10/3 ≈ 3.33 ms</code>。
+- 周转时间：甲 <code>5</code>、乙 <code>7</code>、丙 <code>7</code>，平均 <code>19/3 ≈ 6.33 ms</code>。
+- <strong>痛点</strong>：丙明明只需要 <code>1 ms</code>，却被前面 <code>5 ms</code> 的长任务挡住白等了 <code>6 ms</code>，这就是<strong>护航效应（Convoy Effect）</strong>。</p>
+<h4 id="2-rr-q-2-ms">2. 时间片轮转（RR，时间片 <code>q = 2 ms</code>）</h4>
+<p>约定：同一时刻<strong>新到达任务先入队</strong>，再用完时间片的当前任务回队尾。</p>
+<table>
+<thead>
+<tr>
+<th>时间区间</th>
+<th>运行任务</th>
+<th>段末剩余需求</th>
+<th>段末就绪队列（左端先出）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0 ~ 2</code></td>
+<td>甲</td>
+<td>甲剩 3</td>
+<td>乙、丙、甲（乙在 1 到，丙在 2 到，甲回尾）</td>
+</tr>
+<tr>
+<td><code>2 ~ 4</code></td>
+<td>乙</td>
+<td>乙剩 1</td>
+<td>丙、甲、乙</td>
+</tr>
+<tr>
+<td><code>4 ~ 5</code></td>
+<td>丙</td>
+<td><strong>完成</strong></td>
+<td>甲、乙（丙只需 1 ms，提前交出 CPU）</td>
+</tr>
+<tr>
+<td><code>5 ~ 7</code></td>
+<td>甲</td>
+<td>甲剩 1</td>
+<td>乙、甲</td>
+</tr>
+<tr>
+<td><code>7 ~ 8</code></td>
+<td>乙</td>
+<td><strong>完成</strong></td>
+<td>甲</td>
+</tr>
+<tr>
+<td><code>8 ~ 9</code></td>
+<td>甲</td>
+<td><strong>完成</strong></td>
+<td>空</td>
+</tr>
+</tbody>
+</table>
+<p>竖着核对每个任务的结果：</p>
+<table>
+<thead>
+<tr>
+<th>任务</th>
+<th style="text-align: right;">首次运行 S</th>
+<th style="text-align: right;">完成 F</th>
+<th style="text-align: right;">响应 (S-A)</th>
+<th style="text-align: right;">周转 (F-A)</th>
+<th style="text-align: right;">就绪等待 (F-A-B)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>甲</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>乙</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>丙</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>效果</strong>：平均响应时间从 <code>3.33 ms</code> 骤降到 <strong><code>1 ms</code></strong>，短任务丙在第 5 ms 就完成了；平均周转时间仍是 <code>19/3 ms</code>。</li>
+<li><strong>代价</strong>：如果每次上下文切换耗时 <code>0.1 ms</code>，上面共发生 5 次交接，总完工时刻变为 <code>9.5 ms</code>。<strong>时间片太小</strong>，切换开销占比飙升；<strong>时间片太大</strong>，退化成 FCFS，响应变差。</li>
+</ul>
+<h4 id="3-sjfsrtf">3. 短作业优先（SJF）与最短剩余时间优先（SRTF）</h4>
+<ul>
+<li><strong>非抢占 SJF</strong>：<code>0 ms</code> 只能选甲跑完到 <code>5</code>；<code>5 ms</code> 时丙（1）比乙（3）短，先跑丙到 <code>6</code>，再跑乙到 <code>9</code>。周转之和 <code>5 + 4 + 8 = 17</code>，平均 <code>5.67 ms</code>。</li>
+<li><strong>抢占式 SRTF</strong>：<code>0~1</code> 跑甲（剩 4）；<code>1 ms</code> 乙到（需 3 &lt; 4），抢占跑乙到 <code>2</code>（剩 2）；<code>2 ms</code> 丙到（需 1 &lt; 2），抢占跑丙到 <code>3</code>（完）；<code>3~5</code> 跑完乙；<code>5~9</code> 跑完甲。轨迹 <code>ABCBBAAAA</code>，首次响应全为 <code>0</code>，平均周转降到理论最低 <strong><code>14/3 ≈ 4.67 ms</code></strong>。</li>
+<li><strong>痛点</strong>：现实中内核根本无法提前知道任务要跑多久；而且如果短任务源源不断到达，长任务会被<strong>饿死（Starvation）</strong>。</li>
+</ul>
+<h4 id="4-mlfq">4. 多级反馈队列（MLFQ）</h4>
+<p>工程上为了兼顾“响应快”和“不饿死长任务”，把就绪队列分成多个优先级：
+- 新任务进入最高优先级队列（时间片短），如果很快阻塞（交互/IO 型），说明它不需要太多 CPU，保持高优先级。
+- 如果用完整个时间片还没结束（计算密集型），降级到下一级队列（时间片更长）。
+- 定期把所有任务重新提升到最高级（Priority Boost），防止长任务被饿死。</p>
+<p>可以用一段 30 行 Python 验证上面四种策略的逐毫秒轨迹（以及“按任务算等待和”等于“按时间片数队长面积”的守恒校验）：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="k">def</span> <span class="nf">simulate</span><span class="p">(</span><span class="n">jobs</span><span class="p">,</span> <span class="n">policy</span><span class="p">,</span> <span class="n">q</span><span class="o">=</span><span class="mi">2</span><span class="p">):</span>
+    <span class="n">left</span> <span class="o">=</span> <span class="p">[</span><span class="n">b</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">jobs</span><span class="p">]</span>
+    <span class="n">first</span><span class="p">,</span> <span class="n">finish</span><span class="p">,</span> <span class="n">ready</span><span class="p">,</span> <span class="n">trace</span> <span class="o">=</span> <span class="p">{},</span> <span class="p">{},</span> <span class="p">[],</span> <span class="p">[]</span>
+    <span class="n">now</span> <span class="o">=</span> <span class="n">used</span> <span class="o">=</span> <span class="n">area</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">cur</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">finish</span><span class="p">)</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">jobs</span><span class="p">):</span>
+        <span class="n">ready</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">_</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">jobs</span><span class="p">)</span> <span class="k">if</span> <span class="n">a</span> <span class="o">==</span> <span class="n">now</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">cur</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">policy</span> <span class="o">==</span> <span class="s2">&quot;SRTF&quot;</span> <span class="ow">or</span> <span class="p">(</span><span class="n">policy</span> <span class="o">==</span> <span class="s2">&quot;RR&quot;</span> <span class="ow">and</span> <span class="n">used</span> <span class="o">==</span> <span class="n">q</span><span class="p">)):</span>
+            <span class="n">ready</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">cur</span><span class="p">)</span>
+            <span class="n">cur</span> <span class="o">=</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="n">cur</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">ready</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">policy</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;SJF&quot;</span><span class="p">,</span> <span class="s2">&quot;SRTF&quot;</span><span class="p">):</span>
+                <span class="n">ready</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="p">(</span><span class="n">left</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">jobs</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">0</span><span class="p">],</span> <span class="n">i</span><span class="p">))</span>
+            <span class="n">cur</span> <span class="o">=</span> <span class="n">ready</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+            <span class="n">used</span> <span class="o">=</span> <span class="mi">0</span>
+            <span class="n">first</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">cur</span><span class="p">,</span> <span class="n">now</span><span class="p">)</span>
+        <span class="n">area</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">ready</span><span class="p">)</span>
+        <span class="n">trace</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&quot;.&quot;</span> <span class="k">if</span> <span class="n">cur</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">chr</span><span class="p">(</span><span class="mi">65</span> <span class="o">+</span> <span class="n">cur</span><span class="p">))</span>
+        <span class="n">now</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">if</span> <span class="n">cur</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">used</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">left</span><span class="p">[</span><span class="n">cur</span><span class="p">]</span> <span class="o">-=</span> <span class="mi">1</span>
+            <span class="k">if</span> <span class="n">left</span><span class="p">[</span><span class="n">cur</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">finish</span><span class="p">[</span><span class="n">cur</span><span class="p">]</span> <span class="o">=</span> <span class="n">now</span>
+                <span class="n">cur</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[(</span><span class="n">first</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">a</span><span class="p">,</span> <span class="n">finish</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">a</span><span class="p">,</span> <span class="n">finish</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-</span> <span class="n">a</span> <span class="o">-</span> <span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">jobs</span><span class="p">)]</span>
+    <span class="k">assert</span> <span class="nb">sum</span><span class="p">(</span><span class="n">w</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">)</span> <span class="o">==</span> <span class="n">area</span>
+    <span class="k">return</span> <span class="s2">&quot;&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">trace</span><span class="p">),</span> <span class="n">rows</span>
+
+<span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&quot;FCFS&quot;</span><span class="p">,</span> <span class="s2">&quot;SJF&quot;</span><span class="p">,</span> <span class="s2">&quot;SRTF&quot;</span><span class="p">,</span> <span class="s2">&quot;RR&quot;</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">p</span><span class="si">:</span><span class="s2">4s</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">simulate</span><span class="p">([(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)],</span> <span class="n">p</span><span class="p">))</span>
+</code></pre></div>
+<p>四种策略对比汇总：</p>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>逐毫秒轨迹</th>
+<th style="text-align: right;">平均响应</th>
+<th style="text-align: right;">平均周转</th>
+<th>核心优缺点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FCFS</td>
+<td><code>AAAAABBBC</code></td>
+<td style="text-align: right;">3.33 ms</td>
+<td style="text-align: right;">6.33 ms</td>
+<td>实现最简单，有护航效应</td>
+</tr>
+<tr>
+<td>SJF</td>
+<td><code>AAAAACBBB</code></td>
+<td style="text-align: right;">2.67 ms</td>
+<td style="text-align: right;">5.67 ms</td>
+<td>降周转，但需预知时长且可能饿死长任务</td>
+</tr>
+<tr>
+<td>SRTF</td>
+<td><code>ABCBBAAAA</code></td>
+<td style="text-align: right;">0.00 ms</td>
+<td style="text-align: right;">4.67 ms</td>
+<td>平均周转最优，抢占频繁且需预知时长</td>
+</tr>
+<tr>
+<td>RR (q=2)</td>
+<td><code>AABBCAABA</code></td>
+<td style="text-align: right;">1.00 ms</td>
+<td style="text-align: right;">6.33 ms</td>
+<td>响应快、公平，需权衡时间片与切换开销</td>
+</tr>
+</tbody>
+</table>
+<h4 id="5-linux-cfs-eevdf">5. Linux 实战调度：CFS 与 EEVDF</h4>
+<p>真实 Linux 用的不是固定时间片轮转，而是经典的 <strong>CFS（Completely Fair Scheduler，完全公平调度器）</strong>：
+- <strong>核心思想</strong>：给每个任务记录一个<strong>虚拟运行时间 <code>vruntime</code></strong>，调度器总是从红黑树（按 <code>vruntime</code> 排序）的最左节点挑出 <code>vruntime</code> 最小的任务运行，查找复杂度 <code>O(1)</code>（缓存最左指针），插入/删除 <code>O(log N)</code>。
+- <strong><code>nice</code> 值与权重如何影响 <code>vruntime</code></strong>：
+  <span class="math-display-wrap"><math class="math-display" display="block" aria-label="Δvruntime = Δactual_time × NICE_0_LOADweight"><mrow><mo>Δ</mo><mtext>vruntime</mtext><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mo>Δ</mo><mtext>actual_time</mtext><mspace width=".18em"/><mo>×</mo><mspace width=".18em"/><mfrac><mrow><mtext>NICE_0_LOAD</mtext></mrow><mrow><mtext>weight</mtext></mrow></mfrac></mrow></math></span>
+  Linux 中 <code>nice=0</code> 的默认权重是 <code>1024</code>；每降低 1 级 <code>nice</code>（优先级更高），权重约提升 <code>1.25</code> 倍（例如 <code>nice=-3</code> 权重约 <code>1991</code>，<code>nice=0</code> 为 <code>1024</code>，比值约 <code>2:1</code>）。
+  <strong>算一笔直观的账</strong>：假设任务 A（<code>nice=-3</code>，权重 <code>2048</code>）和任务 B（<code>nice=0</code>，权重 <code>1024</code>）都在单核上抢 CPU。A 实际跑 <code>2 ms</code>，<code>vruntime</code> 只涨 <code>2 × 1024 / 2048 = 1 ms</code>；B 实际跑 <code>1 ms</code>，<code>vruntime</code> 就涨 <code>1 × 1024 / 1024 = 1 ms</code>。为了让两者的 <code>vruntime</code> 齐头并进，A 和 B 最终分到的真实 CPU 份额恰好是 <strong>2/3 和 1/3</strong>！
+- <strong>Linux 6.6+ 的演进（EEVDF）</strong>：从 Linux 6.6 起，内核引入了 <strong>EEVDF（Earliest Eligible Virtual Deadline First）</strong> 替代旧 CFS。它先判断哪些任务“当前应得份额大于已用份额”（即具备资格 Eligible），再从合格任务里优先选虚拟截止时间最早的短请求，既保证了延迟敏感型任务的响应速度，又防止已超额消耗 CPU 的任务无限插队。</p>
 <section class="tl-lab" data-lab="os-schedule" id="lab-os-schedule" aria-labelledby="lab-os-schedule-title"><div class="tl-header"><strong id="lab-os-schedule-title">手排三条单核作业</strong><button class="tl-reset" type="button" hidden aria-label="重置手排三条单核作业">重置</button></div><div class="tl-hint">先对比先来先服务和短作业优先，再切到轮转缩短时间片。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="45">4.5 面试怎么答</h3>
-<ul>
-<li><strong>问：为什么线程切换比进程切换快？</strong></li>
-<li>答：同一进程下的线程共享虚拟地址空间，切换时不需要更换页表基址（CR3），不会导致 TLB 整体失效，且更容易复用同进程的 L1/L2/L3 缓存；只需切换寄存器上下文和线程栈。</li>
-<li><strong>问：什么是僵尸进程和孤儿进程？怎么处理僵尸进程？</strong></li>
-<li>答：子进程退出后父进程未 <code>wait/waitpid</code> 回收导致 PCB 残留叫僵尸进程；父进程先退出、子进程被 PID 1 收养叫孤儿进程。处理僵尸进程不能直接 <code>kill -9</code> 子进程（它已经死了），要让父进程调用 <code>waitpid</code> 回收，或重启/杀掉父进程让 PID 1 接管回收。</li>
-<li><strong>问：聊聊 Linux 的 CFS 调度器。</strong></li>
-<li>答：CFS 抛弃了固定时间片，为每个任务记录按权重折算的虚拟运行时间 <code>vruntime</code>，用红黑树组织就绪队列，每次选 <code>vruntime</code> 最小的最左节点执行；权重高则 <code>vruntime</code> 涨得慢、分得 CPU 多，IO 阻塞唤醒的任务天然优先，兼顾公平与响应。</li>
-</ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41-pcb">4.1 进程、PCB 与状态机</a></li><li class="lv3"><a href="#42-forkexec-cow">4.2 fork、exec 与写时复制（COW）</a></li><li class="lv3"><a href="#43">4.3 线程、协程与上下文切换开销</a></li><li class="lv3"><a href="#44-cpu-linux-cfs">4.4 CPU 调度算法与 Linux CFS</a></li><li class="lv3"><a href="#45">4.5 面试怎么答</a></li></ul></div></aside></div>'
+<h3 id="46-java">4.6 线程模型与 Java 并发度估算</h3>
+<p>操作系统与语言运行时之间有三种经典线程映射模型：
+- <strong>多对一（M:1）</strong>：多个用户线程映射到一个内核线程，切换极快，但无法利用多核，且一个阻塞系统调用会卡死全部用户线程。
+- <strong>一对一（1:1）</strong>：每个用户线程对应一个内核线程（Java HotSpot 传统平台线程就是 1:1）。能充分利用多核、阻塞互不影响，但每个线程都要占独立栈空间和内核调度资源，开几万个线程会把内存和调度器拖垮。
+- <strong>多对多（M:N）</strong>：把大量轻量用户态协程/虚拟线程映射到少量内核载体线程上（如 Go 的 GMP 模型、JDK 21 的<strong>虚拟线程 Virtual Threads</strong>）。遇到支持的阻塞 IO 时自动卸载让出载体，大幅提升 IO 密集型并发能力；但对<strong>纯 CPU 计算任务</strong>，虚拟线程并不会凭空变出更多核。注意：JDK 21 中在 <code>synchronized</code> 块内阻塞会发生载体固定（Pinning），JDK 24（JEP 491）已针对监视器做了改进，但 JNI 本地阻塞仍需关注。</p>
+<h4 id="_2">实战估算：两核机器该开多少个工作槽（线程）？</h4>
+<p>别死背“CPU 密集 <code>N+1</code>，IO 密集 <code>2N</code>”的万能公式，学会从实测耗时反推下限：
+假设一台 <strong>2 核</strong> 机器，每个单线程请求先算 <code>20 ms</code> CPU，再等独立下游 IO <code>80 ms</code>，最后再算 <code>20 ms</code> CPU（总驻留 <code>120 ms</code>，其中 CPU 共 <code>40 ms</code>）。
+- <strong>CPU 上界</strong>：每单耗 <code>0.04</code> 核·秒，2 核每秒极限吞吐 = <code>2 / 0.04 = 50 QPS</code>。
+- <strong>并发槽（利特尔法则 <span class="math-inline-wrap"><math class="math-inline" aria-label="L = λ W"><mrow><mi>L</mi><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mo>λ</mo><mspace width=".18em"/><mi>W</mi></mrow></math></span>）</strong>：如果目标是 <code>45 QPS</code>，在无排队情况下，平均同时在场的请求数至少是 <code>45 × 0.12 = 5.4</code> 个，向上取整至少需要 <strong>6 个工作槽</strong>（此时 CPU 需求 <code>45 × 0.04 = 1.8</code> 核，留 <code>0.2</code> 核给波动）。
+- <strong>瓶颈校验</strong>：如果那 <code>80 ms</code> 等待其实是在排队争抢一台单线程串行设备（每单独占 <code>30 ms</code>），那这台设备的极限吞吐只有 <code>1 / 0.03 ≈ 33.3 QPS</code>——这时把线程池从 6 个加到 60 个也绝不可能跑到 45 QPS，只会把排队全堆在内存里。</p>
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41-pcb">4.1 进程、PCB 与线程</a></li><li class="lv3"><a href="#42-forkexec-waitpidunix">4.2 fork、exec 与 waitpid：Unix 启动新进程的标准路径</a></li><li class="lv3"><a href="#43-cow-fork">4.3 写时复制（COW）：为什么 fork 瞬间不用翻倍内存？</a></li><li class="lv3"><a href="#44">4.4 进程状态机、僵尸进程与孤儿进程</a></li><li class="lv3"><a href="#45-cpu">4.5 CPU 调度算法与手算时间线</a></li><li class="lv3"><a href="#46-java">4.6 线程模型与 Java 并发度估算</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="operating-system:04",moduleId="operating-system";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

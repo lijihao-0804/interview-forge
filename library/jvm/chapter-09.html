@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>类加载机制与双亲委派 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-loading.css?v=e02fd12fcd"><script defer src="../../assets/transformer-labs/vm-loading.js?v=a107613dc8"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link current" href="chapter-09.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">类加载机制与双亲委派</span></nav><div class="module-meta">Java 语言 · 第 9 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>类加载机制与双亲委派</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-init">哪些表达式会触发初始化</a><a href="#lab-vm-early">静态字段为什么读到了零</a><a href="#lab-vm-delegate">沿委派链寻找定义者</a><a href="#lab-vm-identity">同名字节码能否互转</a></nav><p>一个 <code>.class</code> 字节码文件怎么变成 JVM 里可以 <code>new</code> 的类？为什么自己写一个 <code>java.lang.String</code> 替换不掉 JDK 的？为什么 JDBC 和 Tomcat 反而要打破双亲委派？这一章把类加载讲透。</p>
-<h3 id="91">9.1 类加载的完整生命周期</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">类加载机制与双亲委派</span></nav><div class="module-meta">Java 语言 · 第 9 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>类加载机制与双亲委派</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-init">哪些表达式会触发初始化</a><a href="#lab-vm-early">静态字段为什么读到了零</a><a href="#lab-vm-delegate">沿委派链寻找定义者</a><a href="#lab-vm-identity">同名字节码能否互转</a></nav><p>一个 <code>.class</code> 字节码文件是如何变成 JVM 里可以 <code>new</code> 的运行时类型的？为什么静态代码块并发绝对线程安全？为什么自己写个 <code>java.lang.String</code> 替换不掉 JDK 的？为什么 JDBC 和 Tomcat 又必须打破双亲委派？这一章全部讲透。</p>
+<h3 id="91">9.1 类加载的完整五阶段生命周期</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
     A["1. 加载&lt;br/&gt;Loading"] --&gt; B["2. 验证&lt;br/&gt;Verification"]
     B --&gt; C["3. 准备&lt;br/&gt;Preparation"]
@@ -9,83 +9,133 @@
     D --&gt; E["5. 初始化&lt;br/&gt;Initialization"]
     E --&gt; F["使用"]
     F --&gt; G["卸载"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>其中<strong>验证、准备、解析</strong>三步合称为<strong>连接（Linking）</strong>。解析阶段不一定严格在初始化之前，为了支持动态绑定也可以在初始化之后再做。</p>
+<p>其中<strong>验证、准备、解析</strong>合称<strong>连接（Linking）</strong>。注意：解析阶段不一定严格发生在初始化之前，为了支持 Java 的运行时动态绑定，JVM 允许在初始化之后再按需执行惰性解析。</p>
 <table>
 <thead>
 <tr>
 <th>阶段</th>
 <th>核心动作</th>
-<th>关键细节与考点</th>
+<th>关键细节与高频考点</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>加载</strong></td>
-<td>通过全限定名获取二进制字节流 → 转为元空间数据结构 → 在堆中生成 <code>java.lang.Class</code> 对象</td>
-<td>字节流来源极灵活：磁盘 <code>.class</code>、JAR 包、网络、动态代理（ASM/CGLIB）生成</td>
+<td><strong>1. 加载</strong></td>
+<td>按全限定名获取二进制字节流 → 转化为元空间的 <code>Klass</code> 数据结构 → 在<strong>堆</strong>中生成对应的 <code>java.lang.Class</code> 对象作为访问入口</td>
+<td>字节流来源极灵活：磁盘 <code>.class</code>、JAR、网络、运行时动态生成（JDK 动态代理、CGLIB/ASM、Lambda）</td>
 </tr>
 <tr>
-<td><strong>验证</strong></td>
-<td>校验字节码是否符合 JVM 规范，防止恶意字节码破坏虚拟机</td>
-<td>文件格式（魔数 <code>0xCAFEBABE</code>）、元数据、字节码、符号引用四层验证</td>
+<td><strong>2. 验证</strong></td>
+<td>校验字节码合法性与安全性，防止恶意构造的字节码破坏虚拟机</td>
+<td>四层验证：文件格式（魔数 <code>0xCAFEBABE</code>、主次版本号如 Java 17 为 61）→ 元数据 → 字节码（借助 <code>StackMapTable</code>）→ 符号引用</td>
 </tr>
 <tr>
-<td><strong>准备</strong></td>
-<td>为<strong>类变量（<code>static</code> 字段）</strong>分配内存并设<strong>零值</strong></td>
-<td><code>static int a = 123;</code> 此时 <code>a = 0</code>；但 <strong><code>static final int B = 123;</code>（编译期常量）</strong> 在准备阶段直接赋值为 123</td>
+<td><strong>3. 准备</strong></td>
+<td>为<strong>类变量（<code>static</code> 字段）</strong>分配存储并赋予<strong>零值</strong>（<code>0</code>/<code>false</code>/<code>null</code>）</td>
+<td><strong><code>static int a = 123;</code></strong> 此时 <code>a = 0</code>；但 <strong><code>static final int B = 123;</code></strong>（基本类型或 <code>String</code> 的编译期常量，带 <code>ConstantValue</code> 属性）在准备阶段<strong>直接赋值为 123</strong></td>
 </tr>
 <tr>
-<td><strong>解析</strong></td>
-<td>把常量池中的符号引用替换为直接引用（内存地址/偏移量）</td>
-<td>涉及类/接口、字段、类方法、接口方法的解析</td>
+<td><strong>4. 解析</strong></td>
+<td>把常量池里的符号引用替换为直接引用（内存地址或偏移量）</td>
+<td>包含类/接口、字段、类方法、接口方法四类解析</td>
 </tr>
 <tr>
-<td><strong>初始化</strong></td>
-<td>执行编译器自动收集生成的类构造器 <strong><code>&lt;clinit&gt;()</code></strong></td>
-<td><code>&lt;clinit&gt;()</code> 按源码顺序合并所有 <code>static</code> 变量赋值语句和 <code>static {}</code> 代码块；<strong>JVM 保证 <code>&lt;clinit&gt;()</code> 在多线程下加锁且只执行一次</strong></td>
+<td><strong>5. 初始化</strong></td>
+<td>执行编译器自动合成的类构造器 <strong><code>&lt;clinit&gt;()</code></strong>，真正运行用户的静态赋值和 <code>static {}</code> 块</td>
+<td>严格按源码书写顺序合并；<strong>JVM 保证 <code>&lt;clinit&gt;()</code> 在多线程并发下自动加锁同步且只执行一次</strong></td>
 </tr>
 </tbody>
 </table>
 <h3 id="92-vs">9.2 主动引用 vs 被动引用（何时触发初始化？）</h3>
-<p>JVM 规范严格规定，只有遇到<strong>主动引用</strong>时才会立即触发类的初始化（执行 <code>&lt;clinit&gt;()</code>）：
-1. 遇到 <code>new</code>、<code>getstatic</code>、<code>putstatic</code>、<code>invokestatic</code> 字节码指令（即创建实例、读写非编译期常量的静态字段、调用静态方法）；
+<p>JVM 规范（JLS 12.4）明确规定，只有遇到<strong>主动引用</strong>时，才必须立即触发类的初始化（执行 <code>&lt;clinit&gt;()</code>）：
+1. 遇到 <code>new</code>、<code>getstatic</code>、<code>putstatic</code>、<code>invokestatic</code> 四条字节码指令（实例化、读写非常量静态字段、调用静态方法）；
 2. 反射调用（如 <code>Class.forName("com.example.Demo")</code>）；
-3. 初始化子类时，若其父类尚未初始化，必须<strong>先初始化父类</strong>；
-4. 虚拟机启动时包含 <code>main()</code> 方法的主类；
-5. <code>MethodHandle</code> 解析或接口含 <code>default</code> 方法且实现类初始化时。</p>
-<p><strong>三种经典“被动引用”（不会触发该类初始化，面试必考）</strong>：
-1. <strong>通过子类引用父类的静态字段</strong>：只会触发父类初始化，<strong>不会</strong>触发子类初始化；
-2. <strong>通过数组定义来引用类</strong>：如 <code>Child[] arr = new Child[10];</code>，不会触发 <code>Child</code> 初始化（触发的是数组类 <code>[LChild;</code>）；
-3. <strong>引用编译期常量</strong>：<code>static final int MAX = 100;</code> 在编译期已直接内联进调用方的常量池，引用它不会触发定义类的初始化（注意：如果写成 <code>static final int MAX = new Random().nextInt()</code> 这种运行期才能算出的值，就会触发初始化）。</p>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">class</span> <span class="nc">Parent</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">VALUE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span>
-<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;Parent init&quot;</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
-<span class="p">}</span>
-<span class="kd">class</span> <span class="nc">Child</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">Parent</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">CONST</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span>
-<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;Child init&quot;</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
-<span class="p">}</span>
-<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">InitDemo</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">Child</span><span class="p">.</span><span class="na">VALUE</span><span class="p">);</span><span class="w"> </span><span class="c1">// 只打印 Parent init 和 42，不初始化 Child</span>
-<span class="w">        </span><span class="n">Child</span><span class="o">[]</span><span class="w"> </span><span class="n">arr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Child</span><span class="o">[</span><span class="mi">4</span><span class="o">]</span><span class="p">;</span><span class="w">      </span><span class="c1">// 不初始化 Child</span>
-<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">Child</span><span class="p">.</span><span class="na">CONST</span><span class="p">);</span><span class="w"> </span><span class="c1">// 编译期常量，不初始化 Child</span>
+3. 初始化子类时，若其父类尚未初始化，必须<strong>先触发父类初始化</strong>；
+4. JVM 启动时包含 <code>main()</code> 方法的主类；
+5. <code>MethodHandle</code> 解析，或实现类初始化时其父接口<strong>声明了 <code>default</code> 默认方法</strong>（该父接口会被顺带初始化）。</p>
+<h4 id="_1">四种经典“被动引用”（绝不会触发目标类初始化）</h4>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">PassiveInitDemo</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Parent</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">VALUE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span>
+<span class="w">        </span><span class="kd">static</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;Parent &lt;clinit&gt;&quot;</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Child</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">Parent</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">CONST</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w">                        </span><span class="c1">// 编译期常量</span>
+<span class="w">        </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">Integer</span><span class="w"> </span><span class="n">BOXED</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="mi">200</span><span class="p">);</span><span class="w">   </span><span class="c1">// 非编译期常量（运行期计算）</span>
+<span class="w">        </span><span class="kd">static</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;Child &lt;clinit&gt;&quot;</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">Child</span><span class="p">.</span><span class="na">CONST</span><span class="p">);</span><span class="w">                     </span><span class="c1">// 1. 编译期常量已内联，不初始化 Child（也不初始化 Parent）</span>
+<span class="w">        </span><span class="n">Class</span><span class="o">&lt;?&gt;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Child</span><span class="p">.</span><span class="na">class</span><span class="p">;</span><span class="w">                            </span><span class="c1">// 2. 类字面量仅加载，不初始化</span>
+<span class="w">        </span><span class="n">Class</span><span class="p">.</span><span class="na">forName</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="na">getName</span><span class="p">(),</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">getClassLoader</span><span class="p">());</span><span class="w"> </span><span class="c1">// 3. initialize=false，不初始化</span>
+<span class="w">        </span><span class="n">Child</span><span class="o">[]</span><span class="w"> </span><span class="n">arr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Child</span><span class="o">[</span><span class="mi">4</span><span class="o">]</span><span class="p">;</span><span class="w">                          </span><span class="c1">// 4. 创建数组只触发数组类 [LChild;，不初始化 Child</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">Child</span><span class="p">.</span><span class="na">VALUE</span><span class="p">);</span><span class="w">                     </span><span class="c1">// 5. 子类访问父类静态字段，只初始化声明类 Parent，不初始化 Child！</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;---- 分界线 ----&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">Child</span><span class="p">.</span><span class="na">BOXED</span><span class="p">);</span><span class="w">                     </span><span class="c1">// 主动引用：触发 Child 初始化！</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
+<p>运行输出：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">100
+Parent &lt;clinit&gt;
+42
+---- 分界线 ----
+Child &lt;clinit&gt;
+200
+</code></pre></div>
+<p><strong>编译期常量的线上发版大坑</strong>：如果公共二方包 <code>common.jar</code> 里写了 <code>public static final int MAX_RETRY = 3;</code>，业务方 <code>app.jar</code> 编译时会把 <code>3</code> 直接硬编码成 <code>iconst_3</code> 写进自己的字节码！后续如果只升级 <code>common.jar</code> 把 <code>MAX_RETRY</code> 改成 <code>5</code> 而不重新编译 <code>app.jar</code>，线上跑出来的依然是旧值 <code>3</code>！频繁变更的配置绝不要用 <code>public static final</code> 常量直接暴露。</p>
 <section class="tl-lab" data-lab="vm-init" id="lab-vm-init" aria-labelledby="lab-vm-init-title"><div class="tl-header"><strong id="lab-vm-init-title">哪些表达式会触发初始化</strong><button class="tl-reset" type="button" hidden aria-label="重置哪些表达式会触发初始化">重置</button></div><div class="tl-hint">先经子类读取父类字段，再创建子类实例，统计两次操作各执行了多少初始化器。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>准备阶段与 <code>&lt;clinit&gt;()</code> 顺序坑</strong>：静态字段在准备阶段先置零值，然后在 <code>&lt;clinit&gt;()</code> 中按<strong>源码书写顺序</strong>赋值。如果一个静态方法或静态构造器在后面的静态字段赋值之前就读取了它，读到的就是准备阶段的零值！</p>
+<h3 id="93-clinit">9.3 <code>&lt;clinit&gt;()</code> 的并发锁、初始化顺序坑与失败传染</h3>
+<p><code>&lt;clinit&gt;()</code> 是面试和线上故障的双重高发区。看下面这段把“准备阶段零值”和“初始化失败状态转移”同时暴露出来的代码：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ClinitTrapDemo</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 坑 1：静态字段在准备阶段先置 0，&lt;clinit&gt; 按源码顺序执行</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">class</span> <span class="nc">OrderTrap</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">peek</span><span class="p">();</span><span class="w"> </span><span class="c1">// 此时 second 还是准备阶段的零值 0！</span>
+<span class="w">        </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">second</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
+<span class="w">        </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">peek</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">second</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// 坑 2：&lt;clinit&gt; 抛异常后的类状态不可逆</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">class</span> <span class="nc">BrokenConfig</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">parseInt</span><span class="p">(</span><span class="s">&quot;not-a-number&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">OrderTrap</span><span class="p">.</span><span class="na">first</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;/&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">OrderTrap</span><span class="p">.</span><span class="na">second</span><span class="p">);</span><span class="w"> </span><span class="c1">// 输出 0/7</span>
+
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">BrokenConfig</span><span class="p">.</span><span class="na">threshold</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Throwable</span><span class="w"> </span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;第 &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot; 次调用抛出: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">getClass</span><span class="p">().</span><span class="na">getSimpleName</span><span class="p">());</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>运行输出：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">0/7
+第 1 次调用抛出: ExceptionInInitializerError
+第 2 次调用抛出: NoClassDefFoundError
+</code></pre></div>
+<p><strong>线上排障黄金经验</strong>：
+- 第一次触发 <code>BrokenConfig</code> 初始化时，<code>&lt;clinit&gt;()</code> 抛出 <code>NumberFormatException</code>，JVM 将其包装为 <strong><code>ExceptionInInitializerError</code></strong>，并永久把该类的初始化状态标记为 <strong><code>Erroneous</code>（错误）</strong>；
+- 之后任何线程再次使用 <code>BrokenConfig</code>，JVM 不会重试初始化，而是直接甩出 <strong><code>NoClassDefFoundError</code></strong>！
+- 因此线上看到满屏 <code>NoClassDefFoundError</code>，<strong>千万别盲目以为是少打了个 jar 包</strong>，一定要往前翻应用启动日志，找到<strong>最早出现的那条 <code>ExceptionInInitializerError</code></strong> 及其 <code>Caused by</code> 才是真凶！
+- 另外，JVM 为每个类的初始化维护了初始化锁：如果线程 A 在类 A 的静态块里等待异步线程 B 完成，而线程 B 又去访问类 A 的静态字段，就会触发<strong>类初始化死锁</strong>（且常规 <code>synchronized</code> 死锁检测工具还扫不出来）。永远不要在 <code>static {}</code> 里做远程 I/O 或跨线程阻塞等待。</p>
 <section class="tl-lab" data-lab="vm-early" id="lab-vm-early" aria-labelledby="lab-vm-early-title"><div class="tl-header"><strong id="lab-vm-early-title">静态字段为什么读到了零</strong><button class="tl-reset" type="button" hidden aria-label="重置静态字段为什么读到了零">重置</button></div><div class="tl-hint">调换两个字段的赋值顺序，逐步执行静态初始化器。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="93">9.3 类加载器与双亲委派模型</h3>
-<p>JDK 9（模块化）之后的三层内置类加载器：</p>
+<h3 id="94">9.4 内置类加载器与双亲委派模型</h3>
+<p>JDK 9 引入模块化系统（JPMS, JEP 261）后，内置三层类加载器的名称与职责有所调整：</p>
 <table>
 <thead>
 <tr>
 <th>类加载器</th>
-<th>职责范围</th>
+<th>JDK 9+（含 JDK 17/21）职责</th>
 <th>JDK 8 对应名称</th>
+<th><code>getClassLoader()</code> 返回值</th>
 </tr>
 </thead>
 <tbody>
@@ -93,79 +143,130 @@
 <td><strong>Bootstrap ClassLoader（启动类加载器）</strong></td>
 <td>C++ 实现，加载核心模块（<code>java.base</code> 等，<code>java.lang.*</code>）</td>
 <td>Bootstrap（加载 <code>rt.jar</code>）</td>
+<td><code>null</code></td>
 </tr>
 <tr>
 <td><strong>Platform ClassLoader（平台类加载器）</strong></td>
-<td>加载平台扩展模块（<code>java.sql</code>、<code>java.xml</code> 等）</td>
-<td>Extension ClassLoader（<code>ext</code> 目录）</td>
+<td>加载平台扩展模块（<code>java.sql</code>、<code>java.xml</code>、<code>java.scripting</code> 等）</td>
+<td>Extension ClassLoader（加载 <code>ext</code> 目录）</td>
+<td><code>PlatformClassLoader</code></td>
 </tr>
 <tr>
 <td><strong>Application ClassLoader（应用类加载器）</strong></td>
-<td>加载应用 <code>classpath</code> / 模块路径下的业务类和三方依赖</td>
-<td>Application ClassLoader</td>
+<td>加载 <code>classpath</code> / 模块路径下的业务代码与第三方依赖</td>
+<td>Application ClassLoader（注意：JDK 9+ 不再是 <code>URLClassLoader</code> 子类，强转会报错！）</td>
+<td><code>AppClassLoader</code></td>
 </tr>
 </tbody>
 </table>
-<p><strong>双亲委派工作流程</strong>：当一个类加载器收到类加载请求时，<strong>不先自己加载，而是先把请求向上委派给父加载器</strong>；逐层向上直到启动类加载器；只有当父加载器反馈“找不到这个类”时，子加载器才尝试自己加载。</p>
+<p><strong>双亲委派模型（Parent Delegation）核心流程</strong>：
+当一个类加载器收到类加载请求时，<strong>不先自己加载，而是先把请求向上委派给父加载器</strong>；层层向上直到启动类加载器；只有当父加载器反馈“在自己搜索范围内找不到这个类”（抛出 <code>ClassNotFoundException</code>）时，子加载器才调用自己的 <code>findClass()</code> 尝试加载。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    app["Application ClassLoader"] --&gt;|1. 向上委派| plat["Platform / Extension ClassLoader"]
-    plat --&gt;|2. 向上委派| boot["Bootstrap ClassLoader"]
-    boot --&gt;|找到则加载| done["返回 Class 对象"]
-    boot --&gt;|找不到，向下回退| plat2["Platform 尝试加载"]
-    plat2 --&gt;|找不到，向下回退| app2["Application 尝试加载"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+    req["自定义 ClassLoader 收到加载请求"] --&gt; chk{"findLoadedClass&lt;br/&gt;已加载过？"}
+    chk --&gt;|是| ret["直接返回 Class"]
+    chk --&gt;|否| app["向上委派 AppClassLoader"]
+    app --&gt; plat["向上委派 PlatformClassLoader"]
+    plat --&gt; boot["向上委派 BootstrapClassLoader"]
+    boot --&gt;|找到| ret
+    boot --&gt;|找不到，向下回退| plat2["Platform.findClass()"]
+    plat2 --&gt;|找不到，向下回退| app2["App.findClass()"]
+    app2 --&gt;|找不到，向下回退| custom["自定义 findClass() -&gt; defineClass()"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <section class="tl-lab" data-lab="vm-delegate" id="lab-vm-delegate" aria-labelledby="lab-vm-delegate-title"><div class="tl-header"><strong id="lab-vm-delegate-title">沿委派链寻找定义者</strong><button class="tl-reset" type="button" hidden aria-label="重置沿委派链寻找定义者">重置</button></div><div class="tl-hint">让父子加载器同时拥有字节码，再切换插件的查找顺序。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>双亲委派的两个核心价值</strong>：
-1. <strong>防止核心 API 被篡改（安全）</strong>：即使你在项目里写了一个 <code>java.lang.String</code>，请求也会一路委派给 Bootstrap，最终加载的永远是 JDK 官方的 <code>String</code>；
-2. <strong>避免类重复加载（唯一性）</strong>：保证同一个类在 JVM 中只被上层加载器加载一次。</p>
-<h3 id="94">9.4 类的唯一性与命名空间</h3>
-<p>在 JVM 里，<strong>判断两个类是否“相等”，必须同时满足：全限定名相同 + 由同一个类加载器加载</strong>。哪怕是完全相同的 <code>.class</code> 字节码，只要被两个不同的自定义类加载器分别加载，它们在 JVM 里就是两个互不兼容的类——<code>instanceof</code> 返回 <code>false</code>，强制类型转换会直接抛出 <code>ClassCastException</code>！</p>
+<p><strong>双亲委派的两大不可替代价值</strong>：
+1. <strong>沙箱安全，防止核心 API 被篡改</strong>：即使有人恶意在项目里写一个 <code>java.lang.String</code>，加载请求也会一路委派给 Bootstrap，最终加载的永远是 JDK 官方的 <code>String</code>，恶意类根本没有机会生效；
+2. <strong>保证类的全局唯一性</strong>：避免同一个基础类被不同加载器反复加载，引发类型混乱。</p>
+<h3 id="95">9.5 类的唯一性与隔离实操</h3>
+<p>在 JVM 中，<strong>判断两个类是否“相等”，必须同时满足两个条件：类的全限定名相同 + 由同一个定义类加载器（Defining ClassLoader）加载</strong>。</p>
+<p>哪怕是同一份 <code>.class</code> 字节码文件，只要被两个不同的自定义类加载器各自 <code>defineClass()</code> 出来，它们在 JVM 里就是两个完全不同的类型：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Files</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">java.nio.file.Path</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">ClassIdentityDemo</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kd">class</span> <span class="nc">IsolatedLoader</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">ClassLoader</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">bytes</span><span class="p">;</span>
+<span class="w">        </span><span class="n">IsolatedLoader</span><span class="p">(</span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">bytes</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="na">bytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bytes</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+
+<span class="w">        </span><span class="nd">@Override</span>
+<span class="w">        </span><span class="kd">protected</span><span class="w"> </span><span class="n">Class</span><span class="o">&lt;?&gt;</span><span class="w"> </span><span class="n">loadClass</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">resolve</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">ClassNotFoundException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// 仅对当前测试类绕过双亲委派，其他类（如 java.lang.Object）仍交由父加载器</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">name</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="s">&quot;ClassIdentityDemo&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="kd">super</span><span class="p">.</span><span class="na">loadClass</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">resolve</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="kd">synchronized</span><span class="w"> </span><span class="p">(</span><span class="n">getClassLoadingLock</span><span class="p">(</span><span class="n">name</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">Class</span><span class="o">&lt;?&gt;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">findLoadedClass</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">defineClass</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">bytes</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">bytes</span><span class="p">.</span><span class="na">length</span><span class="p">);</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">resolve</span><span class="p">)</span><span class="w"> </span><span class="n">resolveClass</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">Exception</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Files</span><span class="p">.</span><span class="na">readAllBytes</span><span class="p">(</span><span class="n">Path</span><span class="p">.</span><span class="na">of</span><span class="p">(</span><span class="s">&quot;ClassIdentityDemo.class&quot;</span><span class="p">));</span>
+<span class="w">        </span><span class="n">Class</span><span class="o">&lt;?&gt;</span><span class="w"> </span><span class="n">c1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IsolatedLoader</span><span class="p">(</span><span class="n">code</span><span class="p">).</span><span class="na">loadClass</span><span class="p">(</span><span class="s">&quot;ClassIdentityDemo&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Class</span><span class="o">&lt;?&gt;</span><span class="w"> </span><span class="n">c2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IsolatedLoader</span><span class="p">(</span><span class="n">code</span><span class="p">).</span><span class="na">loadClass</span><span class="p">(</span><span class="s">&quot;ClassIdentityDemo&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Object</span><span class="w"> </span><span class="n">obj1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c1</span><span class="p">.</span><span class="na">getDeclaredConstructor</span><span class="p">().</span><span class="na">newInstance</span><span class="p">();</span>
+
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;类名相同: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">c1</span><span class="p">.</span><span class="na">getName</span><span class="p">().</span><span class="na">equals</span><span class="p">(</span><span class="n">c2</span><span class="p">.</span><span class="na">getName</span><span class="p">()));</span><span class="w"> </span><span class="c1">// true</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;类对象相等: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">c1</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">c2</span><span class="p">));</span><span class="w">                       </span><span class="c1">// false</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;isInstance: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">c2</span><span class="p">.</span><span class="na">isInstance</span><span class="p">(</span><span class="n">obj1</span><span class="p">));</span><span class="w">            </span><span class="c1">// false</span>
+<span class="w">        </span><span class="c1">// c2.cast(obj1); // 抛出 ClassCastException！</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>自定义类加载器的黄金法则</strong>：
+- 想<strong>遵守双亲委派</strong>（只是从加密文件、数据库或网络读取字节码）：<strong>只重写 <code>findClass()</code></strong>；
+- 明确要<strong>打破双亲委派</strong>（实现子优先隔离加载）：才需要<strong>重写 <code>loadClass()</code></strong>。</p>
 <section class="tl-lab" data-lab="vm-identity" id="lab-vm-identity" aria-labelledby="lab-vm-identity-title"><div class="tl-header"><strong id="lab-vm-identity-title">同名字节码能否互转</strong><button class="tl-reset" type="button" hidden aria-label="重置同名字节码能否互转">重置</button></div><div class="tl-hint">分别指定两个插件是否共享接口定义，再模拟宿主强制转换。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>自定义类加载器的黄金法则</strong>：
-- 如果你想<strong>保留双亲委派</strong>（只是换个地方读字节码，比如从加密文件或网络读取），只重写 <strong><code>findClass()</code></strong>；
-- 只有当你明确要<strong>打破双亲委派</strong>时，才去重写 <strong><code>loadClass()</code></strong>。</p>
-<h3 id="95">9.5 为什么要打破双亲委派？三大典型场景</h3>
-<table>
-<thead>
-<tr>
-<th>场景</th>
-<th>为什么双亲委派行不通</th>
-<th>打破机制</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>JDBC / SPI 机制</strong></td>
-<td><code>java.sql.DriverManager</code> 由启动/平台加载器加载，但 MySQL 驱动 <code>com.mysql.cj.jdbc.Driver</code> 在应用 <code>classpath</code> 里，父加载器看不到子加载器的类</td>
-<td>使用<strong>线程上下文类加载器（TCCL）</strong>：<code>Thread.currentThread().getContextClassLoader()</code>（默认是 AppClassLoader）反向委派加载驱动实现</td>
-</tr>
-<tr>
-<td><strong>Tomcat 等 Web 容器</strong></td>
-<td>同一个 Tomcat 上部署两个应用，可能分别依赖 Spring 5 和 Spring 6，且需要支持单应用热部署</td>
-<td>每个 WebApp 分配独立的 <code>WebAppClassLoader</code>，重写 <code>loadClass()</code>：<strong>优先加载自己 <code>WEB-INF/classes</code> 和 <code>WEB-INF/lib</code></strong>，找不到再委派给父加载器（核心 <code>java.*</code> 仍强制委派保安全）</td>
-</tr>
-<tr>
-<td><strong>热部署 / 模块化（OSGi、Arthas）</strong></td>
-<td>需要动态替换类定义或网状模块依赖</td>
-<td>丢弃旧类加载器并创建新类加载器加载新版字节码（当旧类加载器及其加载的所有类和实例都不可达时，旧类可从元空间卸载）</td>
-</tr>
-</tbody>
-</table>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 打破双亲委派的典型写法（如插件/WebApp 优先加载自身类）</span>
+<h3 id="96-jdbctccl-tomcat">9.6 为什么要打破双亲委派？JDBC（TCCL）与 Tomcat 源码级拆解</h3>
+<p>双亲委派虽然安全，但在框架扩展、多应用隔离和热部署场景下会遇到天花板。业界有三大经典打破方式：</p>
+<h4 id="1-jdbc-spi-tccl">1. JDBC 与 SPI 机制：线程上下文类加载器（TCCL）</h4>
+<p><strong>矛盾在哪？</strong> <code>java.sql.DriverManager</code> 位于 JDK 的 <code>java.sql</code> 模块，由<strong>启动/平台类加载器</strong>加载；但真正的数据库驱动实现类（如 <code>com.mysql.cj.jdbc.Driver</code>）放在业务应用的 <code>classpath</code> 里，只有下层的 <strong><code>AppClassLoader</code></strong> 才能看见！按照双亲委派，上层加载器绝不能向下委派，那 <code>DriverManager</code> 怎么把 MySQL 驱动加载进来？</p>
+<p><strong>解法：SPI（<code>ServiceLoader</code>）+ 线程上下文类加载器（Thread Context ClassLoader, TCCL）</strong>
+在 <code>java.sql.DriverManager</code> 的静态初始化块里，调用了 <code>ServiceLoader.load(Driver.class)</code>。翻开 <code>ServiceLoader.load(Class&lt;S&gt; service)</code> 源码，核心就两行：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// JDK java.util.ServiceLoader 核心逻辑示意</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="o">&lt;</span><span class="n">S</span><span class="o">&gt;</span><span class="w"> </span><span class="n">ServiceLoader</span><span class="o">&lt;</span><span class="n">S</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">load</span><span class="p">(</span><span class="n">Class</span><span class="o">&lt;</span><span class="n">S</span><span class="o">&gt;</span><span class="w"> </span><span class="n">service</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 关键：绕过调用者（PlatformClassLoader）的层级限制，直接取当前线程的上下文类加载器！</span>
+<span class="w">    </span><span class="c1">// 默认情况下，应用线程的 TCCL 就是 AppClassLoader</span>
+<span class="w">    </span><span class="n">ClassLoader</span><span class="w"> </span><span class="n">cl</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">().</span><span class="na">getContextClassLoader</span><span class="p">();</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">ServiceLoader</span><span class="p">.</span><span class="na">load</span><span class="p">(</span><span class="n">service</span><span class="p">,</span><span class="w"> </span><span class="n">cl</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>ServiceLoader</code> 拿着 <code>AppClassLoader</code> 去扫描 classpath 下所有 jar 包里的 <code>META-INF/services/java.sql.Driver</code> 文件，读出 <code>com.mysql.cj.jdbc.Driver</code> 并通过 <code>AppClassLoader</code> 完成加载与注册——实现了<strong>“父加载器借道当前线程的 TCCL 反向委派给子加载器”</strong>！</p>
+<p><strong>工程实践中的 TCCL 安全切换模板</strong>（插件/容器开发中必须恢复原 TCCL，否则会造成严重的类加载器内存泄漏）：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="n">Thread</span><span class="w"> </span><span class="n">current</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">();</span>
+<span class="n">ClassLoader</span><span class="w"> </span><span class="n">previous</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">current</span><span class="p">.</span><span class="na">getContextClassLoader</span><span class="p">();</span>
+<span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">current</span><span class="p">.</span><span class="na">setContextClassLoader</span><span class="p">(</span><span class="n">pluginClassLoader</span><span class="p">);</span>
+<span class="w">    </span><span class="c1">// 在此执行依赖插件类路径的 ServiceLoader.load(...) 或框架反射逻辑</span>
+<span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">current</span><span class="p">.</span><span class="na">setContextClassLoader</span><span class="p">(</span><span class="n">previous</span><span class="p">);</span><span class="w"> </span><span class="c1">// 务必还原，防止工作线程长期滞留旧插件加载器！</span>
+<span class="p">}</span>
+</code></pre></div>
+<h4 id="2-tomcat-web-loadclass">2. Tomcat 等 Web 容器：重写 <code>loadClass()</code> 实现子优先隔离</h4>
+<p><strong>矛盾在哪？</strong> 同一个 Tomcat 里部署了 <code>AppA</code>（依赖 Spring 5）和 <code>AppB</code>（依赖 Spring 6）。如果严格按双亲委派都交给公共父加载器加载，两个应用会互相覆盖冲突，而且单个应用无法独立热部署。</p>
+<p><strong>解法</strong>：Tomcat 为每个 Web 应用创建一个独立的 <code>WebAppClassLoader</code>，重写 <code>loadClass()</code>：
+1. 核心 JDK 类（<code>java.*</code>、<code>javax.*</code> 等）<strong>仍然先委派给父加载器</strong>，守住安全底线；
+2. 业务类与三方依赖<strong>优先在自己应用的 <code>WEB-INF/classes</code> 和 <code>WEB-INF/lib</code> 中加载</strong>；
+3. 自己找不到，再向上委派给共享的 <code>CommonClassLoader</code>。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 子优先（Child-First）类加载器典型骨架</span>
 <span class="nd">@Override</span>
 <span class="kd">protected</span><span class="w"> </span><span class="n">Class</span><span class="o">&lt;?&gt;</span><span class="w"> </span><span class="n">loadClass</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="n">resolve</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">ClassNotFoundException</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="kd">synchronized</span><span class="w"> </span><span class="p">(</span><span class="n">getClassLoadingLock</span><span class="p">(</span><span class="n">name</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="n">Class</span><span class="o">&lt;?&gt;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">findLoadedClass</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
 <span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">            </span><span class="c1">// 核心 JDK 类依然交给父加载器，守住安全底线</span>
-<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="p">.</span><span class="na">startsWith</span><span class="p">(</span><span class="s">&quot;java.&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// 1. 核心 JDK 类和宿主共享契约接口，必须交由父加载器保证安全与互操作性</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="p">.</span><span class="na">startsWith</span><span class="p">(</span><span class="s">&quot;java.&quot;</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">name</span><span class="p">.</span><span class="na">startsWith</span><span class="p">(</span><span class="s">&quot;com.host.spi.&quot;</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
 <span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="kd">super</span><span class="p">.</span><span class="na">loadClass</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">resolve</span><span class="p">);</span>
 <span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="c1">// 2. 其余插件/应用类优先自己加载</span>
 <span class="w">            </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
-<span class="w">                </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">findClass</span><span class="p">(</span><span class="n">name</span><span class="p">);</span><span class="w"> </span><span class="c1">// 先尝试自己加载</span>
+<span class="w">                </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">findClass</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
 <span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">ClassNotFoundException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">                </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">super</span><span class="p">.</span><span class="na">loadClass</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span><span class="w"> </span><span class="c1">// 找不到再回退双亲委派</span>
+<span class="w">                </span><span class="c1">// 3. 自己找不到再回退父加载器</span>
+<span class="w">                </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kd">super</span><span class="p">.</span><span class="na">loadClass</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
 <span class="w">            </span><span class="p">}</span>
 <span class="w">        </span><span class="p">}</span>
 <span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">resolve</span><span class="p">)</span><span class="w"> </span><span class="n">resolveClass</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
@@ -173,14 +274,16 @@
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<h3 id="96">9.6 面试追问与常见坑</h3>
-<ul>
-<li><strong>问：<code>Class.forName()</code> 和 <code>ClassLoader.loadClass()</code> 有什么区别？</strong></li>
-<li>答：<code>Class.forName(name)</code> 默认会执行类的<strong>初始化</strong>（执行 <code>static</code> 代码块，老版 JDBC 注册驱动就靠它）；<code>ClassLoader.loadClass(name)</code> 只完成<strong>加载</strong>（连连接都不一定做），不会触发初始化，直到第一次主动使用该类时才初始化（Spring IOC 的懒加载常用）。</li>
-<li><strong>问：一个类什么条件下才会被卸载（从元空间回收）？</strong></li>
-<li>答：必须同时满足三个苛刻条件：① 该类所有实例都已被回收；② 加载该类的 <code>ClassLoader</code> 实例本身已被回收；③ 该类对应的 <code>java.lang.Class</code> 对象没有任何地方被引用（无法通过反射访问）。因此 Bootstrap/App 加载的类几乎永远不会卸载，只有自定义类加载器（如热部署、动态代理类加载器）加载的类才可能被卸载。</li>
-</ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#91">9.1 类加载的完整生命周期</a></li><li class="lv3"><a href="#92-vs">9.2 主动引用 vs 被动引用（何时触发初始化？）</a></li><li class="lv3"><a href="#93">9.3 类加载器与双亲委派模型</a></li><li class="lv3"><a href="#94">9.4 类的唯一性与命名空间</a></li><li class="lv3"><a href="#95">9.5 为什么要打破双亲委派？三大典型场景</a></li><li class="lv3"><a href="#96">9.6 面试追问与常见坑</a></li></ul></div></aside></div>'
+<h4 id="3-osgi-arthas">3. OSGi / Arthas / 热部署：网状委派与类卸载</h4>
+<p>OSGi 支持同级模块按 <code>Import-Package</code> / <code>Export-Package</code> 网状相互委派；热部署则通过抛弃旧 <code>ClassLoader</code>、新建 <code>ClassLoader</code> 加载新版字节码来实现替换。</p>
+<h3 id="97-metaspace">9.7 类的卸载条件与热部署 Metaspace 泄漏</h3>
+<p>面试高频追问：<strong>一个类满足什么条件才能从元空间卸载？</strong>
+必须同时满足三条严苛条件（JLS 12.7）：
+1. 该类的<strong>所有实例对象</strong>都已被 GC 回收；
+2. 加载该类的 <strong><code>ClassLoader</code> 实例本身</strong>已被 GC 回收；
+3. 该类对应的 <strong><code>java.lang.Class</code> 对象</strong>在任何地方都没有被强引用（包括反射缓存的 <code>Method</code>/<code>Field</code>、静态注册表、未清理的 <code>ThreadLocal</code> 或 TCCL）。</p>
+<p>因此，由 Bootstrap / Platform / AppClassLoader 加载的类在进程生命周期内几乎永不卸载；只有自定义类加载器加载的类（动态代理、Groovy 脚本、插件热部署）才可能卸载。只要宿主缓存里不小心多留了一个插件类的 <code>Method</code> 对象（<code>Method -&gt; declaringClass -&gt; ClassLoader</code>），就会把整个旧插件几百个类的元空间全部拉住无法回收！</p>
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#91">9.1 类加载的完整五阶段生命周期</a></li><li class="lv3"><a href="#92-vs">9.2 主动引用 vs 被动引用（何时触发初始化？）</a></li><li class="lv3"><a href="#93-clinit">9.3 &lt;clinit&gt;() 的并发锁、初始化顺序坑与失败传染</a></li><li class="lv3"><a href="#94">9.4 内置类加载器与双亲委派模型</a></li><li class="lv3"><a href="#95">9.5 类的唯一性与隔离实操</a></li><li class="lv3"><a href="#96-jdbctccl-tomcat">9.6 为什么要打破双亲委派？JDBC（TCCL）与 Tomcat 源码级拆解</a></li><li class="lv3"><a href="#97-metaspace">9.7 类的卸载条件与热部署 Metaspace 泄漏</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:09",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

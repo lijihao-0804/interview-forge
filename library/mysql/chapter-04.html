@@ -1,149 +1,248 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>索引与 B+ 树 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-tree.css?v=3b565eacd9"><script defer src="../../assets/transformer-labs/my-tree.js?v=ddee1bafd0"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-engine.css?v=c0771340ac"><script defer src="../../assets/transformer-labs/my-engine.js?v=11c480e598"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：MySQL 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">架构与存储引擎</span></a><a class="shelf-topic-link current" href="chapter-04.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">索引与 B+ 树</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">事务与 ACID</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">并发问题与隔离级别</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">MVCC 原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">锁机制</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">日志体系：binlog、redo log、undo log</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">SQL 优化</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">分库分表</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="mysql:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">索引与 B+ 树</span></nav><div class="module-meta">数据存储 · 第 4 / 12 章 · <span class="muted">更新于 2026-12-29</span></div><h1>索引与 B+ 树</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-seek">B+树定位与叶页续扫</a><a href="#lab-my-directory">页目录怎样缩短链表查找</a><a href="#lab-my-height">从订单行宽推算树高</a><a href="#lab-my-split">叶页满了往哪里分</a><a href="#lab-my-cover">从二级叶到整行</a><a href="#lab-my-prefix">在联合索引上画扫描区间</a><a href="#lab-my-icp">索引下推能省多少回表</a></nav><p>索引是 MySQL 面试第一高频考点。把 B+ 树的物理结构吃透，最左前缀、回表、覆盖索引、索引失效全都能直接推出来，不需要死背。</p>
-<h3 id="41-mysql-b">4.1 为什么 MySQL 用 B+ 树</h3>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    root["根节点（仅存键 + 页指针）"]
-    root --&gt; n1["内部节点（仅存键 + 页指针）"]
-    root --&gt; n2["内部节点（仅存键 + 页指针）"]
-    n1 --&gt; l1["叶子页 1（键 + 数据）"]
-    n1 --&gt; l2["叶子页 2（键 + 数据）"]
-    n2 --&gt; l3["叶子页 3（键 + 数据）"]
-    l1 &lt;--&gt; l2
-    l2 &lt;--&gt; l3</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<main class="reader" data-page-type="library/chapter" data-content-id="mysql:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">索引与 B+ 树</span></nav><div class="module-meta">数据存储 · 第 4 / 12 章 · <span class="muted">更新于 2026-12-29</span></div><h1>索引与 B+ 树</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-seek">B+树定位与叶页续扫</a><a href="#lab-my-directory">页目录怎样缩短链表查找</a><a href="#lab-my-height">从订单行宽推算树高</a><a href="#lab-my-split">叶页满了往哪里分</a><a href="#lab-my-cover">从二级叶到整行</a><a href="#lab-my-prefix">在联合索引上画扫描区间</a><a href="#lab-my-icp">索引下推能省多少回表</a></nav><h3 id="41-innodb-b">4.1 为什么 InnoDB 选择 B+ 树</h3>
+<p>假设订单表涨到 1000 万行，你要查 <code>id = 105</code> 的订单。如果一页一页从头扫，最坏要读完整个表。更聪明的办法是把每一页的“最小主键 + 页号”抽出来做成目录页；目录页自己装不下时，再给目录建上一级目录，直到最顶层只剩一页（根节点）。所有真正的数据都落在最底层的叶子页，且叶子页之间用双向链表串起来——这就是 <strong>B+ 树</strong>。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TB
+    R[根页] --&gt; I[左目录页]
+    R --&gt; J[右目录页]
+    I --&gt; A[101 ~ 103]
+    I --&gt; B[104 ~ 106]
+    J --&gt; C[107 ~ 109]
+    J --&gt; D[110 ~ 112]
+    A &lt;--&gt; B
+    B &lt;--&gt; C
+    C &lt;--&gt; D</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>对比另外两种常见数据结构，就能明白 B+ 树赢在哪：
+- <strong>为什么不用二叉树（红黑树 / AVL）？</strong> 每个节点最多分 2 路，1000 万行树高要超过 23 层，每往下一层都可能触发一次随机磁盘 I/O，太慢了。B+ 树一页 16 KiB 能塞下几百上千个子指针（高扇出），3 层就能扛住千万级数据。
+- <strong>为什么不用哈希表？</strong> 哈希查单个等值（<code>WHERE id = 105</code>）很快，但一遇到范围查询（<code>WHERE created_at BETWEEN ...</code>）或排序（<code>ORDER BY created_at DESC</code>），哈希桶之间没有顺序关系，只能退化回全表扫描。而 B+ 树查范围只需要定位起点 105，顺着叶子双向链表往后扫到 108 就停。</p>
+<section class="tl-lab" data-lab="my-seek" id="lab-my-seek" aria-labelledby="lab-my-seek-title"><div class="tl-header"><strong id="lab-my-seek-title">B+树定位与叶页续扫</strong><button class="tl-reset" type="button" hidden aria-label="重置B+树定位与叶页续扫">重置</button></div><div class="tl-hint">让右端越过分隔键，观察新增的叶页访问。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<p>把单个 16 KiB 叶子页放大看，页内记录并不是按物理字节顺序紧挨着排死的，而是通过单向指针按主键逻辑有序串起来。为了不用在页内从头遍历几十上百条记录，页尾部维护了一个<strong>页目录（Page Directory）</strong>，每 4~8 条记录分一组，记录各组最大记录的偏移量（槽位 Slot）。页内查找时，先在页目录上做<strong>二分查找</strong>定位到目标槽位，再沿着该组内的短链表比较几下就找到目标行。页内查找纯属内存 CPU 计算，真正花时间的是“换页”（如果目标页不在 Buffer Pool 里，就要读磁盘）。另外，超长的 <code>TEXT</code>/<code>BLOB</code>/<code>VARCHAR</code> 字段可能会存到溢出页（Off-page），聚簇叶子只留前缀和页指针。</p>
+<section class="tl-lab" data-lab="my-directory" id="lab-my-directory" aria-labelledby="lab-my-directory-title"><div class="tl-header"><strong id="lab-my-directory-title">页目录怎样缩短链表查找</strong><button class="tl-reset" type="button" hidden aria-label="重置页目录怎样缩短链表查找">重置</button></div><div class="tl-hint">将目标从槽边界移到两个键之间，追踪二分和组内比较。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="42-b">4.2 手算 B+ 树高度与页分裂代价</h3>
+<p>面试常问“一张千万行的表，B+ 树大概几层？”其实自己三行算术就能推出来。
+假设一页 16 KiB（16384 字节），扣掉页头、页尾和预留填充空间后，可用空间按 <strong>14000 字节</strong>算：
+- <strong>非叶子节点（目录页）</strong>：每条目录项存“主键值（8 字节 BIGINT）+ 子页指针（6 字节）+ 记录头开销”，按 <strong>20 字节</strong>估算，一页扇出约 <code>14000 / 20 = 700</code>。
+- <strong>叶子节点（数据页）</strong>：假设每行订单平均占 <strong>200 字节</strong>，一页大约存 <code>14000 / 200 = 70</code> 行。</p>
 <table>
 <thead>
 <tr>
-<th>索引结构</th>
-<th>核心特点</th>
-<th>为什么 InnoDB 选/不选</th>
+<th>树高（含根节点）</th>
+<th style="text-align: right;">最多叶子页数</th>
+<th style="text-align: right;">估算可存行数</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>B+ 树</strong></td>
-<td>非叶子节点只存键和指针；叶子节点存数据且用双向链表相连</td>
-<td><strong>首选</strong>：单页扇出极大、树极矮（IO 次数少）；叶子链表天然支持范围查询与有序遍历</td>
+<td>1 层</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">70</td>
 </tr>
 <tr>
-<td><strong>B 树</strong></td>
-<td>非叶子节点也存整行数据</td>
-<td>同等页大小下非叶子能放的键少得多，树更高、磁盘 IO 更多；范围查询需中序回溯</td>
+<td>2 层</td>
+<td style="text-align: right;">700</td>
+<td style="text-align: right;">49,000</td>
 </tr>
 <tr>
-<td><strong>哈希表</strong></td>
-<td>等值查询 O(1)</td>
-<td>不支持范围查询（<code>&gt;</code>/<code>&lt;</code>/<code>BETWEEN</code>）、不支持 <code>ORDER BY</code> 排序、不支持最左前缀匹配</td>
+<td>3 层</td>
+<td style="text-align: right;">700 × 700 = 490,000</td>
+<td style="text-align: right;">34,300,000</td>
 </tr>
 </tbody>
 </table>
-<section class="tl-lab" data-lab="my-seek" id="lab-my-seek" aria-labelledby="lab-my-seek-title"><div class="tl-header"><strong id="lab-my-seek-title">B+树定位与叶页续扫</strong><button class="tl-reset" type="button" hidden aria-label="重置B+树定位与叶页续扫">重置</button></div><div class="tl-hint">让右端越过分隔键，观察新增的叶页访问。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
-
-<h3 id="42">4.2 页内查找、树高估算与页分裂</h3>
-<h4 id="_1">页内查找：页目录 + 二分</h4>
-<p>每张 16 KB 数据页内部，行记录按主键值组成单向链表。为了不在页内从头遍历，InnoDB 把有序记录每 4~8 条分成一组，将每组最大记录的偏移量放进<strong>页目录（Page Directory）</strong>的槽（Slot）里。页内查找先在槽数组上做<strong>二分查找</strong>定位分组，再在组内链表顺序比较几条即可。</p>
-<section class="tl-lab" data-lab="my-directory" id="lab-my-directory" aria-labelledby="lab-my-directory-title"><div class="tl-header"><strong id="lab-my-directory-title">页目录怎样缩短链表查找</strong><button class="tl-reset" type="button" hidden aria-label="重置页目录怎样缩短链表查找">重置</button></div><div class="tl-hint">将目标从槽边界移到两个键之间，追踪二分和组内比较。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
-
-<h4 id="b">手算 B+ 树高度（高频推导题）</h4>
-<p>假设 InnoDB 页大小 16 KB，主键为 <code>BIGINT</code>（8 B），页指针为 6 B，则非叶子节点每个索引项约 <strong>14 B</strong>：</p>
-<ul>
-<li>单页非叶子节点扇出 ≈ <code>16384 B / 14 B ≈ 1170</code> 个键；</li>
-<li>若单行数据宽 100 B，单页叶子节点可存约 <strong>160 行</strong>；</li>
-<li>由此推算不同树高能承载的数据量：</li>
-</ul>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">树高 1（根即叶子）  → 160 行
-树高 2（根 + 叶子） → 1170 × 160 ≈ 18.7 万行
-树高 3              → 1170² × 160 ≈ 2.2 亿行
-树高 4              → 1170³ × 160 ≈ 2560 亿行
-</code></pre></div>
-<p>所以千万级甚至上亿级表，B+ 树高通常只有 <strong>3~4 层</strong>，一次主键查询最多 3~4 次磁盘 IO（且根节点与上层节点常驻 Buffer Pool，实际往往只需 1~2 次甚至 0 次磁盘 IO）。</p>
-<p><strong>变形追问</strong>：
-- 如果单行宽变成 <strong>1 KB</strong>（每页仅 16 行），树高 3 只能扛 <code>1170² × 16 ≈ 2200 万</code> 行，少了一个数量级——这就是大字段要做垂直拆表的原因；
-- 如果主键用 <strong>UUID（36 字节字符串）</strong>，非叶子单页扇出从 1170 暴跌到约 390，树更容易长高，而且所有二级索引叶子都要存一份更长的主键，存储成倍膨胀。</p>
+<p>反推 1000 万行订单：需要 <code>ceil(10,000,000 / 70) = 142,858</code> 个叶子页；上一层目录页需要 <code>ceil(142,858 / 700) = 205</code> 页；最顶层 1 个根页完全装得下 205 个入口——<strong>正好 3 层</strong>！如果单行变宽到 400 字节（每页 35 行），3 层容量也仍有约 1715 万行。并且<strong>3 层不等于每次查都要 3 次磁盘 I/O</strong>：根页和大部分目录页常驻 Buffer Pool，很多时候一次点查只需要 0~1 次物理读。</p>
 <section class="tl-lab" data-lab="my-height" id="lab-my-height" aria-labelledby="lab-my-height-title"><div class="tl-header"><strong id="lab-my-height-title">从订单行宽推算树高</strong><button class="tl-reset" type="button" hidden aria-label="重置从订单行宽推算树高">重置</button></div><div class="tl-hint">增大行宽或订单量，找出根页容不下全部叶页的时刻。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h4 id="_2">页分裂与为什么推荐趋势递增主键</h4>
-<p>当向一个已满的叶子页中间插入记录时，InnoDB 必须新申请一页，将原页约一半记录搬过去，并向父节点插入新的分隔键——这就是<strong>页分裂</strong>。页分裂不仅带来额外 IO 和数据挪动，还会留下大量半空页（页利用率下降）。使用自增 <code>BIGINT</code> 或趋势递增的雪花 ID 作为主键，新记录总是顺序追加到最右叶子页末尾，极大减少随机页分裂。</p>
+<p>理解了页容量，就秒懂<strong>为什么推荐用单调递增主键（如自增或趋势递增雪花 ID），而不推荐随机 UUID 做主键</strong>：
+- <strong>顺序追加</strong>：新订单总是插到最右边的叶子页，写满后再申请新页，页面填充率高、局部性好（只在极高并发下要注意最右页的插入锁争用）。
+- <strong>随机插入（UUID）</strong>：新主键落在已写满的中间页，被迫触发<strong>页分裂（Page Split）</strong>——申请新页、把一半数据搬过去、更新父页目录，极端情况还会连锁分裂到根节点。这会导致大量随机磁盘 I/O、页内出现 30%~50% 的空间碎片，还会让所有二级索引体积膨胀。</p>
 <section class="tl-lab" data-lab="my-split" id="lab-my-split" aria-labelledby="lab-my-split-title"><div class="tl-header"><strong id="lab-my-split-title">叶页满了往哪里分</strong><button class="tl-reset" type="button" hidden aria-label="重置叶页满了往哪里分">重置</button></div><div class="tl-hint">分别插入左页和右页，对照父节点新增的边界。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <h3 id="43">4.3 聚簇索引、二级索引、回表与覆盖索引</h3>
+<p>InnoDB 的表数据本身就是按主键组织的一棵 B+ 树，叫做<strong>聚簇索引（Clustered Index）</strong>。选主键的优先级是：显式 <code>PRIMARY KEY</code> → 第一个所有列都 <code>NOT NULL</code> 的 <code>UNIQUE</code> 索引 → InnoDB 自动生成的 6 字节隐藏 <code>DB_ROW_ID</code>。</p>
+<p>其余自己建的索引（如 <code>uq_request</code>、<code>ix_feed</code>）都是<strong>二级索引（辅助索引）</strong>。二级索引的叶子节点<strong>不存整行数据，只存“索引列值 + 对应的主键值”</strong>（如果索引里已经显式包含了主键列，InnoDB 不会重复存两遍）。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+    K[user_id=7, request_id='a'] --&gt; U[uq_request 二级索引]
+    U --&gt; P[拿到主键 id=101]
+    P --&gt; O[只查 id：覆盖索引直接返回]
+    P --&gt; C[查 price_cent：回表查聚簇索引]
+    C --&gt; V[取出完整行并返回单价]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>跑三条 <code>EXPLAIN</code> 对比一下：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">request_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;a&#39;</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">price_cent</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">request_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;a&#39;</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">price_cent</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">101</span><span class="p">;</span>
+</code></pre></div>
+<ul>
+<li>第一条只需要 <code>id</code>，<code>uq_request</code> 的叶子节点里正好带着主键 <code>id</code>，不用再去查聚簇索引，这叫<strong>覆盖索引（Covering Index）</strong>，<code>EXPLAIN</code> 的 <code>Extra</code> 会出现 <code>Using index</code>。</li>
+<li>第二条还要 <code>price_cent</code>，二级索引里没有，只能拿着 <code>id = 101</code> 再去聚簇索引查一遍，多一次随机查树，这叫<strong>回表</strong>。</li>
+<li>第三条直接走聚簇索引主键，一步到位。</li>
+</ul>
+<blockquote>
+<p><strong>两个容易被忽略的细节</strong>：
+1. <strong>主键越宽，所有二级索引一起变胖</strong>：假设表有 5 个二级索引、1000 万行，把主键从 8 字节 BIGINT 换成 36 字节字符串 UUID，仅二级索引叶子层就会凭空多出 <code>(36 - 8) × 5 × 10,000,000 = 1.4 GB</code> 的空间，Buffer Pool 能缓存的热页数直线下降。
+2. <strong><code>Using index</code> 不代表绝对零回表</strong>：因为二级索引叶子上没有存 MVCC 的事务版本号，如果该索引页最近被修改过（页头 <code>PAGE_MAX_TRX_ID</code> 大于当前事务的 ReadView 上界）或记录带有删除标记，InnoDB 依然要回表去聚簇索引核实可见性（第 7 章详讲）。</p>
+</blockquote>
+<section class="tl-lab" data-lab="my-cover" id="lab-my-cover" aria-labelledby="lab-my-cover-title"><div class="tl-header"><strong id="lab-my-cover-title">从二级叶到整行</strong><button class="tl-reset" type="button" hidden aria-label="重置从二级叶到整行">重置</button></div><div class="tl-hint">切换投影列，数一数要沿主键查几次、触及几张不同的叶页。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="44">4.4 联合索引与最左前缀原则</h3>
+<p>联合索引本质上是按列的声明顺序做<strong>字典序排序</strong>。把 <code>ix_feed(user_id, created_at, id, status)</code> 里的 5 条样本按顺序摊开看：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">user_id | created_at  | id  | status
+--------+-------------+-----+----------
+7       | 05-01 09:00 | 101 | PAID
+7       | 05-02 10:00 | 102 | NEW
+7       | 05-03 08:00 | 104 | CANCELLED
+7       | 05-03 08:00 | 105 | NEW
+8       | 05-02 11:00 | 103 | PAID
+</code></pre></div>
+<p>先按 <code>user_id</code> 排，<code>user_id</code> 相同再按 <code>created_at</code> 排，时间相同再按 <code>id</code> 排，最后按 <code>status</code> 排。</p>
+<p>现在查“用户 7 在 5 月 2 日到 3 日的待支付订单，按时间倒序”：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">status</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">orders</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="s1">&#39;2026-05-02&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&lt;</span><span class="w">  </span><span class="s1">&#39;2026-05-04&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;NEW&#39;</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+</code></pre></div>
+<p>用字典序一眼就能看明白引擎是怎么走的：
+1. <code>user_id = 7</code>：直接定位到用户 7 的连续区间。
+2. <code>created_at &gt;= '05-02' AND created_at &lt; '05-04'</code>：在用户 7 的区间里框出 <code>[102, 104, 105]</code> 这一小段（用半开区间 <code>&lt; '05-04'</code> 能完美覆盖 3 日 <code>23:59:59.999999</code> 的微秒精度）。
+3. 为什么 <code>status = 'NEW'</code> 不能继续缩小索引扫描范围？因为在 102~105 这段里，<code>created_at</code> 和 <code>id</code> 在变化，<code>status</code> 是乱序的（<code>NEW → CANCELLED → NEW</code>），引擎没法跳过 104 直接停下来，只能逐条扫完并顺手过滤掉 104。但别把这背成“范围查询后面的列完全失效”——这里 <code>status</code> 依然参与了<strong>索引过滤和覆盖</strong>，只是不能用来定界。
+4. 换成 <code>WHERE a = 7 AND b IN (2, 3) AND c = 5</code> 时，<code>IN</code> 会被拆成 <code>(7, 2, 5)</code> 和 <code>(7, 3, 5)</code> 两个等值区间，<strong><code>c</code> 依然能走索引定位</strong>！</p>
 <table>
 <thead>
 <tr>
-<th>索引类型</th>
-<th>叶子节点存什么</th>
-<th>特点</th>
+<th>查询条件与排序</th>
+<th>在 <code>ix_feed(user_id, created_at, id, status)</code> 上的利用情况</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>聚簇索引（主键索引）</strong></td>
-<td>完整行记录</td>
-<td>每张表有且仅有一棵；若未显式定义主键，InnoDB 会选第一个非空唯一索引，否则自动生成 6 字节隐藏 <code>DB_ROW_ID</code></td>
+<td><code>WHERE user_id = 7</code></td>
+<td>精准定位用户段，段内天然按 <code>(created_at, id)</code> 有序</td>
 </tr>
 <tr>
-<td><strong>二级索引（普通/唯一/联合索引）</strong></td>
-<td>索引列值 + 主键值</td>
-<td>可建多棵；查询不在索引里的列时，必须拿主键再去查聚簇索引</td>
+<td><code>WHERE created_at &gt;= ...</code>（缺首列）</td>
+<td>无法单段范围定位（若索引比表窄，可能全索引扫描，或在首列基数极低时触发 MySQL 8.0 跳跃扫描 Skip Scan）</td>
+</tr>
+<tr>
+<td><code>WHERE user_id = 7 ORDER BY created_at DESC, id ASC</code></td>
+<td>反向扫描会同时反转两列方向，混合升降序无法直接利用该索引避免排序（MySQL 8.0 可建降序索引解决）</td>
+</tr>
+<tr>
+<td><code>WHERE user_id IN (7, 8) ORDER BY created_at DESC</code></td>
+<td>各用户段内有序，但跨用户全局无序，需要额外排序或归并</td>
 </tr>
 </tbody>
 </table>
-<ul>
-<li><strong>回表</strong>：先查二级索引拿到主键，再回聚簇索引取完整行（多一次 B+ 树查找）；</li>
-<li><strong>覆盖索引</strong>：<code>SELECT</code> 所需的所有列都已包含在当前二级索引（含叶子自带的主键列）中，<strong>完全不需要回表</strong>，<code>EXPLAIN</code> 的 <code>Extra</code> 列显示 <code>Using index</code>。</li>
-</ul>
-<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- orders 表已有联合索引 ix_feed(user_id, created_at, id, status)</span>
-<span class="c1">-- 覆盖索引：所需列全在 ix_feed 中，Extra 出现 Using index，免回表</span>
-<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
-
-<span class="c1">-- 需要回表：price_cent 不在 ix_feed 中，需按 id 回聚簇索引取整行</span>
-<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">price_cent</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
-</code></pre></div>
-<section class="tl-lab" data-lab="my-cover" id="lab-my-cover" aria-labelledby="lab-my-cover-title"><div class="tl-header"><strong id="lab-my-cover-title">从二级叶到整行</strong><button class="tl-reset" type="button" hidden aria-label="重置从二级叶到整行">重置</button></div><div class="tl-hint">切换投影列，数一数要沿主键查几次、触及几张不同的叶页。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
-
-<h3 id="44">4.4 最左前缀原则与联合索引设计</h3>
-<p>联合索引 <code>(a, b, c)</code> 在 B+ 树里先按 <code>a</code> 排，<code>a</code> 相同再按 <code>b</code> 排，<code>b</code> 相同再按 <code>c</code> 排。因此查询必须<strong>从最左列开始连续匹配，跳过中间列或遇到范围查询（<code>&gt;</code>、<code>&lt;</code>、<code>BETWEEN</code>）后，后面的列无法再用于有序定位</strong>：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">WHERE a = 1                      → 用到 a
-WHERE a = 1 AND b = 2            → 用到 a, b
-WHERE a = 1 AND b = 2 AND c = 3  → 全命中（WHERE 书写顺序无关，优化器会重排）
-WHERE b = 2                      → 无法走索引（跳过最左列 a）
-WHERE a = 1 AND c = 3            → 只用到 a 定位（跳过 b，c 只能过滤）
-WHERE a &gt; 1 AND b = 2            → 只用到 a 范围扫描（b 无法定位，但可走 ICP 过滤）
-</code></pre></div>
-<p><strong>什么时候建索引 / 不建索引</strong>：
-- <strong>该建</strong>：高频 <code>WHERE</code>、<code>ORDER BY</code>、<code>GROUP BY</code>、<code>JOIN</code> 关联列；区分度高（基数大）的列；高频查询凑成覆盖索引；联合索引把等值列和区分度高的列放前面，范围列放后面；
-- <strong>不该建</strong>：频繁更新的列（维护成本高）；区分度极低的列（如性别、布尔标记）；冗余索引（已有 <code>(a, b)</code> 再单独建 <code>(a)</code>）；极小表。</p>
 <section class="tl-lab" data-lab="my-prefix" id="lab-my-prefix" aria-labelledby="lab-my-prefix-title"><div class="tl-header"><strong id="lab-my-prefix-title">在联合索引上画扫描区间</strong><button class="tl-reset" type="button" hidden aria-label="重置在联合索引上画扫描区间">重置</button></div><div class="tl-hint">去掉买家条件或跳过状态，区分连续定位和剩余过滤。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="45-icp">4.5 索引下推（ICP）</h3>
-<p>MySQL 5.6 引入<strong>索引下推（Index Condition Pushdown, ICP）</strong>：当联合索引遇到范围条件（或模糊前缀）导致后续索引列无法用于定位时，InnoDB 会先在<strong>二级索引层</strong>直接判断后续索引列的条件，只对通过过滤的记录回表，大幅减少无效回表次数。</p>
-<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 联合索引 ix_feed(user_id, created_at, id, status)</span>
-<span class="c1">-- 无 ICP：按 user_id=7 AND created_at&gt;&#39;2026-05-01&#39; 把全部记录回表，再由 Server 层过滤 status=&#39;NEW&#39;</span>
-<span class="c1">-- 有 ICP：在二级索引里先筛掉 status&lt;&gt;&#39;NEW&#39; 的项，只对命中的行回表取 price_cent</span>
-<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">price_cent</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span>
-<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="s1">&#39;2026-05-01&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;NEW&#39;</span><span class="p">;</span>
+<h4 id="_1">两个实战极易踩的联合索引坑</h4>
+<p><strong>坑一：<code>OR</code> 漏写括号导致越权，以及行构造器范围优化</strong>
+导出用户 7 在 <code>2026-05-03 08:00</code>、订单 104 之后的下一页订单，下面两种写法语义等价，都只返回 105：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">boundary</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">CAST</span><span class="p">(</span><span class="s1">&#39;2026-05-03 08:00:00.000000&#39;</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">));</span>
+
+<span class="c1">-- 写法 A：行构造器（MySQL 8.0 支持直接转化为索引范围起点）</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="p">(</span><span class="o">@</span><span class="n">boundary</span><span class="p">,</span><span class="w"> </span><span class="mi">104</span><span class="p">)</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+
+<span class="c1">-- 写法 B：等价展开（注意外层括号绝对不能漏！）</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="o">@</span><span class="n">boundary</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">@</span><span class="n">boundary</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">104</span><span class="p">))</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
 </code></pre></div>
-<p><code>EXPLAIN</code> 的 <code>Extra</code> 列出现 <code>Using index condition</code> 即表示启用了 ICP。区分清楚：<strong>覆盖索引是彻底不回表，ICP 仍要回表但显著减少回表次数</strong>。</p>
+<p>如果把写法 B 的外层括号漏掉，写成 <code>WHERE user_id = 7 AND created_at &gt; ... OR created_at = ... AND id &gt; 100</code>，由于 <code>AND</code> 优先级高于 <code>OR</code>，右半边会失去 <code>user_id = 7</code> 的保护，直接把<strong>用户 8 的订单 103</strong> 捞出来返回给用户 7，酿成越权事故！</p>
+<p><strong>坑二：二级索引末尾自带主键，就能省掉显式 <code>id</code> 吗？</strong>
+有人觉得 InnoDB 二级索引叶子会自动附带主键 <code>id</code>，于是把 <code>ix_feed(user_id, created_at, id, status)</code> 简写成 <code>(user_id, created_at, status)</code>。跑下面这个 3 行小表就能拆穿错觉：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">CREATE</span><span class="w"> </span><span class="k">TEMPORARY</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">tie_lab</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">id</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="n">st</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span><span class="w"> </span><span class="nb">CHARACTER</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">ascii</span><span class="w"> </span><span class="k">COLLATE</span><span class="w"> </span><span class="n">ascii_bin</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">  </span><span class="k">KEY</span><span class="w"> </span><span class="n">tail_key</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">st</span><span class="p">),</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="n">middle_key</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">st</span><span class="p">)</span>
+<span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">tie_lab</span><span class="w"> </span><span class="k">VALUES</span>
+<span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="mi">7</span><span class="p">,</span><span class="o">@</span><span class="n">boundary</span><span class="p">,</span><span class="s1">&#39;NEW&#39;</span><span class="p">),(</span><span class="mi">2</span><span class="p">,</span><span class="mi">7</span><span class="p">,</span><span class="o">@</span><span class="n">boundary</span><span class="p">,</span><span class="s1">&#39;CANCELLED&#39;</span><span class="p">),(</span><span class="mi">3</span><span class="p">,</span><span class="mi">7</span><span class="p">,</span><span class="o">@</span><span class="n">boundary</span><span class="p">,</span><span class="s1">&#39;NEW&#39;</span><span class="p">);</span>
+
+<span class="c1">-- tail_key 实际排序是 (u, t, st, id)：CANCELLED(2) 会插在 NEW(1) 和 NEW(3) 前面！</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">st</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">tie_lab</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">tail_key</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">st</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">tie_lab</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">middle_key</span><span class="p">)</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="k">DROP</span><span class="w"> </span><span class="k">TEMPORARY</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">tie_lab</span><span class="p">;</span>
+</code></pre></div>
+<p><code>tail_key</code> 的实际物理顺序是 <code>(u, t, st, id)</code>，因为中间夹了一个 <code>st</code>，查 <code>ORDER BY t, id</code>（不固定 <code>st</code>）时顺序被打乱，必须走 <code>Using filesort</code>；而 <code>middle_key</code> 直接按 <code>(u, t, id)</code> 排好，零排序直接出结果。设计索引时，把索引完整列序（含尾部扩展主键）写出来，划掉等值固定列，剩下的顺序必须和 <code>ORDER BY</code> 完全吻合。</p>
+<h3 id="45-icp">4.5 索引条件下推（ICP）到底省了什么</h3>
+<p>把上面的查询多加一个不在索引里的列 <code>price_cent</code>：
+<code>SELECT id, price_cent FROM orders WHERE user_id=7 AND created_at&gt;='2026-05-02' AND created_at&lt;'2026-05-04' AND status='NEW';</code></p>
+<p>在没有 <strong>ICP（Index Condition Pushdown）</strong> 的老版本里，引擎按 <code>(user_id, created_at)</code> 扫出 102、104、105 三条记录后，会先把 3 条<strong>全部回表</strong>查出整行交给 Server 层，Server 层一看 104 是 <code>CANCELLED</code> 再扔掉——白白回了一次表。
+开启 ICP 后，Server 层把 <code>status = 'NEW'</code> 这个条件<strong>下推给 InnoDB 引擎</strong>：引擎在二级索引叶子上顺眼一看 104 的 <code>status</code> 不对，直接跳过，只对 102 和 105 回表取 <code>price_cent</code>！</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A[二级索引范围内扫出 102、104、105] --&gt; B{ICP：在索引内检查 status='NEW'}
+    B --&gt;|不符| C[直接跳过 104，免回表]
+    B --&gt;|符合| D{需要索引外列?}
+    D --&gt;|是| E[只对 102、105 回表取 price_cent]
+    D --&gt;|否| F[覆盖索引直接返回]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>把四种方案的开销放在同一张表里对比，一目了然：</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th style="text-align: right;">二级索引扫描条目</th>
+<th style="text-align: right;">回表次数</th>
+<th style="text-align: right;">返回行数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>原索引 + 要 <code>price_cent</code> + 关闭 ICP</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>原索引 + 要 <code>price_cent</code> + 开启 ICP</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>原索引 + 不要 <code>price_cent</code>（覆盖索引）</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>换索引 <code>(user_id, status, created_at, id)</code> + 要 <code>price_cent</code></td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+<p>可以在当前会话里开关 ICP 实测 <code>Extra</code> 里的 <code>Using index condition</code> 变化：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SET</span><span class="w"> </span><span class="o">@</span><span class="n">saved_switch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">@@</span><span class="k">session</span><span class="p">.</span><span class="n">optimizer_switch</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">optimizer_switch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;index_condition_pushdown=on&#39;</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">price_cent</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">ix_feed</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="s1">&#39;2026-05-02&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="s1">&#39;2026-05-04&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;NEW&#39;</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">optimizer_switch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;index_condition_pushdown=off&#39;</span><span class="p">;</span>
+<span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">price_cent</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">FORCE</span><span class="w"> </span><span class="k">INDEX</span><span class="p">(</span><span class="n">ix_feed</span><span class="p">)</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">user_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="s1">&#39;2026-05-02&#39;</span>
+<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="s1">&#39;2026-05-04&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;NEW&#39;</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">optimizer_switch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">@</span><span class="n">saved_switch</span><span class="p">;</span>
+</code></pre></div>
 <section class="tl-lab" data-lab="my-icp" id="lab-my-icp" aria-labelledby="lab-my-icp-title"><div class="tl-header"><strong id="lab-my-icp-title">索引下推能省多少回表</strong><button class="tl-reset" type="button" hidden aria-label="重置索引下推能省多少回表">重置</button></div><div class="tl-hint">改变日期下界，再开关下推，比较取整行前后的过滤位置。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="46-6">4.6 索引失效的 6 个常见场景</h3>
+<h3 id="46">4.6 常见“索引失效”拆解与微秒级游标边界</h3>
+<p>面试常背“索引失效的 N 种情况”，其实底层原因只有一条：<strong>你写的条件破坏了 B+ 树里原本的字典有序性，引擎没法直接二分定位起点</strong>。</p>
 <ol>
-<li><strong>对索引列做函数或算术运算</strong>：如 <code>WHERE YEAR(created_at) = 2026</code>、<code>WHERE id + 1 = 102</code>。改写为范围查询 <code>created_at &gt;= '2026-01-01' AND created_at &lt; '2027-01-01'</code> 或把运算移到常量一侧；</li>
-<li><strong>隐式类型转换（作用在索引列上）</strong>：如 <code>request_id</code> 是 <code>VARCHAR</code>，却写 <code>WHERE request_id = 123</code>。MySQL 会把字符串列隐式 <code>CAST</code> 成数字再比较，相当于对索引列套了函数，索引失效！<br />
-<em>双向口诀</em>：看转换作用在谁身上——<code>WHERE id = '101'</code>（数字列比字符串常量）是常量被转成数字，<strong>不失效</strong>；<code>WHERE phone = 13800138000</code>（字符串列比数字常量）是索引列被转成数字，<strong>失效</strong>；</li>
-<li><strong>模糊查询前缀通配</strong>：<code>LIKE '%abc'</code> 失效，<code>LIKE 'abc%'</code> 可走索引范围扫描；</li>
-<li><strong>违背最左前缀</strong>：跳过联合索引最左列；</li>
-<li><strong><code>OR</code> 连接了未建索引的列</strong>：<code>WHERE user_id = 7 OR price_cent = 19900</code>（<code>price_cent</code> 无索引时往往退化为全表扫描）；</li>
-<li><strong>优化器评估全表扫描更快</strong>：表行数很少，或条件匹配了表里很大比例的数据（如回表成本高于顺序扫聚簇索引）。</li>
+<li><strong>在索引列上做函数或算术运算</strong>：<code>WHERE user_id = 7 AND YEAR(created_at) = 2026</code>，引擎看不到原始时间边界，无法在 <code>created_at</code> 上走范围定位；改成 <code>created_at &gt;= '2026-01-01' AND created_at &lt; '2027-01-01'</code> 立刻恢复。</li>
+<li><strong>隐式类型转换</strong>：字符串列和数字比较（如 <code>WHERE request_id = 123</code>）。在 MySQL 里字符串与数字比较会把字符串转为浮点数，<code>SELECT '01' = 1</code> 结果是 <code>1</code>！多个不同字符串（<code>'1'</code>、<code>'01'</code>、<code>'1a'</code>）都能转成 <code>1</code>，破坏了原有字符串索引的排序，导致无法走索引定位，还可能查错数据。</li>
+<li><strong>前导通配符 <code>LIKE '%ab'</code></strong>：不知道开头字符，没法按字典序定位；只有 <code>LIKE 'ab%'</code> 能走范围查找。</li>
+<li><strong><code>OR</code> 两侧未都命中索引</strong>：一侧有索引、另一侧要全表扫描时，优化器往往直接放弃索引走全表。把 <code>OR</code> 改写成 <code>UNION ALL</code> 时要小心同一行同时满足两支导致重复。</li>
 </ol>
-<h3 id="47">4.7 面试怎么答与常见坑</h3>
-<ul>
-<li><strong>问：为什么 MySQL 用 B+ 树而不是红黑树/B 树/哈希？</strong><br />
-  答：红黑树是二叉树，千万级数据树高超过 20 层，磁盘 IO 太多；B 树非叶子存数据导致扇出小、树更高且不利于范围扫描；哈希不支持范围和排序；B+ 树非叶子只存键、扇出大、3~4 层扛上亿行，叶子双向链表天然适合范围查询。</li>
-<li><strong>问：联合索引 <code>(a, b)</code> 执行 <code>WHERE b = 2 AND a = 1</code> 能走索引吗？</strong><br />
-  答：能。MySQL 优化器会自动调整 <code>AND</code> 条件顺序，按 <code>(a, b)</code> 匹配。</li>
-<li><strong>常见坑</strong>：误以为“建了联合索引就不用回表”——只有查询列全部落在索引（含主键）中才是覆盖索引，一旦 <code>SELECT *</code> 仍需回表。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41-mysql-b">4.1 为什么 MySQL 用 B+ 树</a></li><li class="lv3"><a href="#42">4.2 页内查找、树高估算与页分裂</a></li><li class="lv3"><a href="#43">4.3 聚簇索引、二级索引、回表与覆盖索引</a></li><li class="lv3"><a href="#44">4.4 最左前缀原则与联合索引设计</a></li><li class="lv3"><a href="#45-icp">4.5 索引下推（ICP）</a></li><li class="lv3"><a href="#46-6">4.6 索引失效的 6 个常见场景</a></li><li class="lv3"><a href="#47">4.7 面试怎么答与常见坑</a></li></ul></div></aside></div>'
+<p>最后补充一个工程里极其隐蔽的<strong>微秒精度截断坑</strong>：<code>orders.created_at</code> 是 <code>DATETIME(6)</code>，假设用户 7 在 <code>2026-05-03 08:00:00.000003</code> 新下了一单（编号 <code>99</code>），上一页最后一条是它。如果你的 Java DTO 或前端 JSON 把游标时间截断到了整秒 <code>'2026-05-03 08:00:00'</code>，那么下一页查询 <code>created_at &lt; @cut OR (created_at = @cut AND id &lt; 99)</code> 会直接把同一秒里编号为 <code>104</code> 和 <code>105</code> 的旧订单<strong>全部跳过漏掉</strong>！游标分页必须无损往返完整微秒精度和唯一决胜键。</p>
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41-innodb-b">4.1 为什么 InnoDB 选择 B+ 树</a></li><li class="lv3"><a href="#42-b">4.2 手算 B+ 树高度与页分裂代价</a></li><li class="lv3"><a href="#43">4.3 聚簇索引、二级索引、回表与覆盖索引</a></li><li class="lv3"><a href="#44">4.4 联合索引与最左前缀原则</a></li><li class="lv3"><a href="#45-icp">4.5 索引条件下推（ICP）到底省了什么</a></li><li class="lv3"><a href="#46">4.6 常见“索引失效”拆解与微秒级游标边界</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="mysql:04",moduleId="mysql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

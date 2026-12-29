@@ -1,129 +1,271 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>消息可靠性：不丢消息 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-safety.css?v=8bd666e840"><script defer src="../../assets/transformer-labs/mq-safety.js?v=25decaab1a"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-kafka.css?v=3b2d981a63"><script defer src="../../assets/transformer-labs/mq-kafka.js?v=832473c62c"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-broker.css?v=bca91964b2"><script defer src="../../assets/transformer-labs/mq-broker.js?v=c3061c63e4"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>消息可靠性：不丢消息 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-safety.css?v=8bd666e840"><script defer src="../../assets/transformer-labs/mq-safety.js?v=25decaab1a"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-kafka.css?v=3b2d981a63"><script defer src="../../assets/transformer-labs/mq-kafka.js?v=832473c62c"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-broker.css?v=bca91964b2"><script defer src="../../assets/transformer-labs/mq-broker.js?v=c3061c63e4"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：消息队列考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">为什么用 MQ</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">MQ 核心模型</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">三大 MQ 对比与选型</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息可靠性：不丢消息</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">顺序消息</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">重复消费与幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">消息积压与消费堆积</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高可用与数据一致性</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Kafka 核心原理</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">消息可靠性：不丢消息</span></nav><div class="module-meta">分布式与工程 · 第 6 / 12 章 · <span class="muted">更新于 2026-12-29</span></div><h1>消息可靠性：不丢消息</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-mq-timeout">同一超时的两条历史</a><a href="#lab-mq-acks">Kafka 写入要等几份副本</a><a href="#lab-mq-returns">代理确认与退回能否同时出现</a><a href="#lab-mq-prefetch">手动确认与在途上限</a><a href="#lab-mq-offset">批量提交跨过了谁</a><a href="#lab-mq-retry">指数退避要等多久</a><a href="#lab-mq-dead">隔离坏消息再重放</a></nav><p>保证消息不丢的核心方法论是<strong>三段防御</strong>：任何一段失守，消息都会丢。</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">生产端：Broker 明确确认（confirm / ack） + 失败重试 + 兜底落库
-Broker 端：消息持久化落盘 + 多副本同步（ISR / 同步复制 / Quorum）
-消费端：关闭自动提交，先完成业务落库，再手动 ACK；多次失败进死信队列
+<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">消息可靠性：不丢消息</span></nav><div class="module-meta">分布式与工程 · 第 6 / 12 章 · <span class="muted">更新于 2026-12-29</span></div><h1>消息可靠性：不丢消息</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-mq-timeout">同一超时的两条历史</a><a href="#lab-mq-acks">Kafka 写入要等几份副本</a><a href="#lab-mq-returns">代理确认与退回能否同时出现</a><a href="#lab-mq-prefetch">手动确认与在途上限</a><a href="#lab-mq-offset">批量提交跨过了谁</a><a href="#lab-mq-retry">指数退避要等多久</a><a href="#lab-mq-dead">隔离坏消息再重放</a></nav><p>保证消息不丢的唯一方法论是<strong>三段全链路防御</strong>：生产端、Broker 端、消费端，只要有一段失守，消息就会在某个故障窗口里悄无声息地消失。</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">生产端：开启 Broker 确认（confirm / ack） + 失败重试 + 兜底落库
+Broker 端：消息持久化落盘（Page Cache / 刷盘策略） + 多副本同步（ISR / 同步复制 / Quorum）
+消费端：关闭自动提交，先完成业务落库，再手动 ACK；瞬时失败走退避重试，坏消息进死信队列
 </code></pre></div>
 <h3 id="61">6.1 生产端：确认、重试与防重</h3>
-<p>网络请求一旦超时，生产者面对的永远是<strong>未知状态</strong>：可能是请求没到 Broker，也可能是 Broker 已经落盘但回执丢在路上了。</p>
+<p>网络请求一旦超时，生产者面对的永远是<strong>不确定状态</strong>：可能是包根本没到 Broker，也可能是 Broker 已经落盘但回执丢在了回来的路上。</p>
 <ul>
-<li><strong>只靠异步 <code>send()</code> 不管回调</strong>：发送缓冲区满了或网络断了直接丢消息。</li>
-<li><strong>开启同步等待或异步回调</strong>：收到失败或超时后执行重试；如果重发仍失败，记录到本地重试表，由定时任务补偿。</li>
-<li><strong>重试引发的重复</strong>：超时重发可能导致同一条消息在 Broker 落盘两次。Kafka 3.0+ 默认开启<strong>幂等生产者（<code>enable.idempotence=true</code>）</strong>，通过 <code>Producer ID (PID) + Sequence Number</code> 让 Broker 自动去重单分区内的重试消息。</li>
+<li><strong>反例（发完就忘）</strong>：调用异步 <code>send()</code> 既不 <code>.get()</code> 也不注册回调。一旦本地发送缓冲区满或网络闪断，消息直接丢失，业务方毫不知情。</li>
+<li><strong>正例（确认 + 重试 + 兜底）</strong>：使用同步等待或异步回调监听发送结果；超时或失败时按预算重试；若耗尽重试仍失败，把消息写入本地重试表，交由补偿任务异步重发。</li>
+<li><strong>超时重试引发的重复与乱序</strong>：如果 Broker 其实已经落盘，客户端超时重发就会导致同一条消息写两遍。Kafka 3.0+ 默认开启<strong>幂等生产者（<code>enable.idempotence=true</code>）</strong>，给每个生产者分配唯一 <code>Producer ID (PID)</code>，并在每个分区上维护单调递增的 <code>Sequence Number</code>。Broker 端缓存每个 PID 在该分区最近 5 批的序号：收到重复序号直接丢弃并返回成功（防重），收到乱序序号则拒绝（防同连接多在途请求乱序，要求 <code>max.in.flight.requests.per.connection &lt;= 5</code>）。</li>
 </ul>
 <section class="tl-lab" data-lab="mq-timeout" id="lab-mq-timeout" aria-labelledby="lab-mq-timeout-title"><div class="tl-header"><strong id="lab-mq-timeout-title">同一超时的两条历史</strong><button class="tl-reset" type="button" hidden aria-label="重置同一超时的两条历史">重置</button></div><div class="tl-hint">打开重发，再让代理识别同一序号，比较两种历史的落盘条数。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>Kafka 生产端可靠性核心配置</strong>：</p>
-<div class="codehilite" data-lang="properties"><pre><code class="language-properties"><span class="c1"># 1. 等待 ISR 中所有同步副本确认（单设 all 不够，需配合 Broker 端 min.insync.replicas &gt;= 2）</span>
+<h4 id="kafka">Kafka 生产端可靠性核心配置</h4>
+<div class="codehilite" data-lang="properties"><pre><code class="language-properties"><span class="c1"># 1. 等待 ISR 中所有同步副本写入完成（必须配合 Broker 端 min.insync.replicas &gt;= 2）</span>
 <span class="na">spring.kafka.producer.acks</span><span class="o">=</span><span class="s">all</span>
-<span class="c1"># 2. 开启重试（实际控制上限以 delivery.timeout.ms 为准）</span>
+<span class="c1"># 2. 开启无限重试（实际总超时上限由 delivery.timeout.ms 控制，默认 2 分钟）</span>
 <span class="na">spring.kafka.producer.retries</span><span class="o">=</span><span class="s">2147483647</span>
-<span class="c1"># 3. 幂等生产者：防止重试导致同分区重复与乱序</span>
+<span class="na">spring.kafka.producer.properties.delivery.timeout.ms</span><span class="o">=</span><span class="s">120000</span>
+<span class="c1"># 3. 幂等生产者：防止重试导致同分区重复与乱序（要求 acks=all 且 max.in.flight &lt;= 5）</span>
 <span class="na">spring.kafka.producer.properties.enable.idempotence</span><span class="o">=</span><span class="s">true</span>
+<span class="na">spring.kafka.producer.properties.max.in.flight.requests.per.connection</span><span class="o">=</span><span class="s">5</span>
 </code></pre></div>
-<p>Kafka 的 <code>acks</code> 有三档：
-- <code>acks=0</code>：发完不等回执，吞吐最高，最易丢消息。
-- <code>acks=1</code>：Leader 写入本地即返回，若 Follower 尚未同步时 Leader 宕机，消息丢失。
-- <code>acks=all</code>（或 <code>-1</code>）：等待 ISR 中所有副本同步完成；<strong>必须同时在 Broker 端设置 <code>min.insync.replicas &gt;= 2</code> 且副本数 <code>RF &gt;= 3</code></strong>，否则 ISR 缩到只剩 Leader 1 台时，<code>acks=all</code> 会退化成 <code>acks=1</code>。</p>
+<blockquote>
+<p><strong>超时参数的硬约束</strong>：Kafka 生产端有三个容易打架的时间参数——<code>linger.ms</code>（攒批等待）、<code>request.timeout.ms</code>（单次网络请求超时，默认 30s）和 <code>delivery.timeout.ms</code>（从 <code>send()</code> 调用到最终成功/放弃的总预算，默认 120s）。配置时必须满足 <strong><code>delivery.timeout.ms &gt;= linger.ms + request.timeout.ms</code></strong>，否则客户端启动直接报错；调大重试次数但忘了放宽 <code>delivery.timeout.ms</code>，重试预算同样会提前耗尽。</p>
+</blockquote>
+<p>Kafka 的 <code>acks</code> 三档语义必须烂熟于心：
+- <strong><code>acks=0</code></strong>：发进网络缓冲区就认为成功，不等任何回执。吞吐最高，最容易丢消息。
+- <strong><code>acks=1</code></strong>：Partition Leader 写入本地日志就返回成功，不等 Follower 同步。如果此时 Leader 宕机且 Follower 还没拉走这条消息，<strong>已确认的消息会直接丢失</strong>。
+- <strong><code>acks=all</code>（等同 <code>-1</code>）</strong>：等待 ISR（In-Sync Replicas，同步副本集合）中<strong>所有</strong>副本都拉取写入完毕才返回成功。
+  - <strong>经典面试坑</strong>：只配 <code>acks=all</code> 依然会丢消息！如果副本数 <code>replication.factor = 3</code>，但没配 <code>min.insync.replicas</code>（默认是 1），当两台 Follower 掉线、ISR 缩到只剩 Leader 1 台时，<code>acks=all</code> 实际上退化成了 <code>acks=1</code>。因此生产高可靠标准组合是 <strong><code>RF &gt;= 3</code> + <code>acks=all</code> + <code>min.insync.replicas &gt;= 2</code> + <code>unclean.leader.election.enable=false</code></strong>（若存活同步副本不足 2 台，直接向生产者抛 <code>NotEnoughReplicasException</code> 拒绝写入，宁可暂不可用也不丢数据）。</p>
 <section class="tl-lab" data-lab="mq-acks" id="lab-mq-acks" aria-labelledby="lab-mq-acks-title"><div class="tl-header"><strong id="lab-mq-acks-title">Kafka 写入要等几份副本</strong><button class="tl-reset" type="button" hidden aria-label="重置Kafka 写入要等几份副本">重置</button></div><div class="tl-hint">缩小同步副本集，再改变最小同步数，比较全部确认和仅首领确认。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>RabbitMQ 生产端确认与路由退回</strong>：</p>
-<p>RabbitMQ 的发送经过两跳：<code>Producer → Exchange → Queue</code>。
-- <strong>Publisher Confirm</strong>：只证明消息到达了 Exchange（以及持久化队列完成落盘）。
-- <strong>Publisher Return（<code>mandatory=true</code>）</strong>：当消息到达 Exchange 但<strong>没有任何 Queue 匹配该 Routing Key</strong> 时，Exchange 默认直接静默丢弃；开启 <code>mandatory=true</code> 并注册 ReturnCallback，才能在路由失败时收到退回通知。</p>
+<h4 id="rabbitmq">RabbitMQ 生产端确认与路由退回</h4>
+<p>RabbitMQ 的发送经过两跳：<code>Producer → Exchange → Queue</code>，必须区分两个独立的回调：
+- <strong>Publisher Confirm（<code>confirm-type=correlated</code>）</strong>：证明消息成功到达了 Exchange（若是持久化队列，则等待队列落盘/Quorum 多数派确认后才回调 <code>ack=true</code>）。
+- <strong>Publisher Return（<code>mandatory=true</code>）</strong>：当消息成功到达 Exchange，但<strong>没有任何 Queue 的 Binding 匹配该 Routing Key</strong> 时，Exchange 默认会静默丢弃消息，而且 Confirm 回调依然会给你返回 <code>ack=true</code>！必须同时开启 <code>mandatory=true</code> 并注册 <code>ReturnsCallback</code>，才能在路由落空时收到退回通知。
+- <strong>多目标部分成功陷阱</strong>：若一个 Exchange 绑定了积分队列和审计队列，审计队列满了且配置了 <code>x-overflow: reject-publish</code>，此时发布者会收到 <code>Nack</code>，但<strong>积分队列可能已经成功收下了这条消息</strong>！因此收到 <code>Nack</code> 后重发，下游消费端必须有幂等保护。</p>
 <section class="tl-lab" data-lab="mq-returns" id="lab-mq-returns" aria-labelledby="lab-mq-returns-title"><div class="tl-header"><strong id="lab-mq-returns-title">代理确认与退回能否同时出现</strong><button class="tl-reset" type="button" hidden aria-label="重置代理确认与退回能否同时出现">重置</button></div><div class="tl-hint">取消所有绑定，切换强制路由标志，检查发布器能看到哪些回执。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="62-broker">6.2 Broker 端：持久化与多副本</h3>
-<p>只存在内存里的消息，Broker 一重启就全部归零。生产环境必须同时开启<strong>持久化</strong>与<strong>多副本</strong>：</p>
+<h3 id="62-broker">6.2 Broker 端：持久化机制与刷盘策略深度对比</h3>
+<p>只存在内存里的消息，Broker 一重启就会全部清零。但同样叫“持久化”，Kafka 和 RocketMQ 的磁盘刷盘哲学截然不同，面试经常对比追问：</p>
+<h4 id="1-kafkaos-page-cache-isr">1. Kafka：OS Page Cache 异步刷盘 + 多副本 ISR 兜底</h4>
+<p>Kafka 写入消息时，<strong>并不会每条都调用 <code>fsync</code> 强制刷盘</strong>，而是只把数据顺序追加写入操作系统的 <strong>Page Cache（页缓存）</strong> 就立即返回，具体何时把脏页刷到物理磁盘交给操作系统内核后台异步调度（虽然 Kafka 提供了 <code>log.flush.interval.messages</code> 和 <code>log.flush.interval.ms</code> 参数，但官方明确<strong>不建议</strong>配置同步刷盘，因为频繁 <code>fsync</code> 会把吞吐打掉一个数量级）。</p>
+<p><strong>面试追问：Kafka 不同步刷盘，断电不会丢消息吗？</strong>
+- 单台 Broker 进程崩溃（JVM OOM / <code>kill -9</code>）：不会丢，因为数据已经在操作系统的 Page Cache 里，只要机器没断电，OS 仍会把它刷回磁盘。
+- 单台机器整机断电：该台机器 Page Cache 里未刷盘的数据确实会丢，但 Kafka 靠<strong>多副本 ISR 容灾</strong>兜底——只要配置了 <code>RF=3</code>、<code>acks=all</code>、<code>min.insync.replicas=2</code> 且副本分散在不同机架/可用区，同一毫秒内多台跨机房机器同时断电的概率极低。这就是 Kafka 用<strong>“分布式内存多副本”换取“单机免 <code>fsync</code> 极致吞吐”</strong>的核心权衡。</p>
+<h4 id="2-rocketmqsync_flush-vs-async_flush">2. RocketMQ：<code>SYNC_FLUSH</code> vs <code>ASYNC_FLUSH</code> 与三个“同步”</h4>
+<p>RocketMQ 面向金融与电商交易场景，把刷盘控制权显式交给了运维配置（<code>flushDiskType</code>）和主从复制模式（<code>brokerRole</code>）：</p>
 <table>
 <thead>
 <tr>
-<th>MQ</th>
-<th>持久化机制</th>
-<th>多副本机制</th>
+<th>配置维度</th>
+<th>选项</th>
+<th>底层行为</th>
+<th>吞吐与可靠性权衡</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Kafka</td>
-<td>顺序追加写入分区 <code>.log</code> 文件（OS Page Cache + 副本兜底）</td>
-<td>Partition Leader + Follower，ISR 同步确认</td>
+<td><strong>刷盘策略</strong></td>
+<td><strong><code>SYNC_FLUSH</code>（同步刷盘）</strong></td>
+<td>写入 <code>MappedByteBuffer</code> 后，线程阻塞等待 <code>GroupCommitService</code> 调用 <code>force()</code>（即 <code>fsync</code>）真正落盘后才返回 <code>SEND_OK</code></td>
+<td>单机断电<strong>零丢失</strong>；但受磁盘 IOPS 限制，吞吐明显下降</td>
 </tr>
 <tr>
-<td>RocketMQ</td>
-<td>所有 Topic 顺序写同一 CommitLog，支持 <code>SYNC_FLUSH</code>（同步刷盘）或 <code>ASYNC_FLUSH</code>（异步刷盘）</td>
-<td><code>SYNC_MASTER</code>（同步复制）或 <code>ASYNC_MASTER</code>（异步复制）</td>
+<td><strong>刷盘策略</strong></td>
+<td><strong><code>ASYNC_FLUSH</code>（异步刷盘，默认）</strong></td>
+<td>写入 OS Page Cache 后立刻返回，后台 <code>FlushRealTimeService</code> 默认每 500ms 批量刷盘一次</td>
+<td>吞吐高、延迟低；单机突然断电可能丢失最后几百毫秒未刷盘数据</td>
 </tr>
 <tr>
-<td>RabbitMQ</td>
-<td>Exchange、Queue 设为 <code>durable=true</code>，消息设 <code>deliveryMode=2</code>（persistent）</td>
-<td><strong>仲裁队列（Quorum Queue）</strong>，基于 Raft 多数派复制（已替代旧版镜像队列）</td>
+<td><strong>主从复制</strong></td>
+<td><strong><code>SYNC_MASTER</code>（同步复制）</strong></td>
+<td>Master 写完后等待至少一个 Slave 同步成功才返回</td>
+<td>配合 <code>ASYNC_FLUSH</code> 可兼顾高性能与单机断电不丢（生产最常用折中组合）</td>
+</tr>
+<tr>
+<td><strong>主从复制</strong></td>
+<td><strong><code>ASYNC_MASTER</code>（异步复制）</strong></td>
+<td>Master 写完立刻返回，后台异步同步给 Slave</td>
+<td>性能最好，但 Master 硬盘彻底损坏时可能丢未同步的增量数据</td>
 </tr>
 </tbody>
 </table>
-<h3 id="63-ack">6.3 消费端：手动 ACK 与提交位点</h3>
-<p>消费端丢消息最常见的原因只有两个：<strong>开启了自动 ACK</strong>，或者<strong>先提交了位点再异步丢给线程池处理</strong>。</p>
+<blockquote>
+<p><strong>切忌混淆三个“同步”</strong>：
+1. <strong>同步发送（<code>producer.send()</code>）</strong>：客户端线程等 Broker 返回结果；
+2. <strong>同步刷盘（<code>SYNC_FLUSH</code>）</strong>：Broker 等磁盘 <code>fsync</code> 完成；
+3. <strong>同步复制（<code>SYNC_MASTER</code>）</strong>：Master 等 Slave 复制完成。</p>
+<p>维护 RocketMQ 4.x 老项目时，<code>SendResult.getSendStatus()</code> 会返回四种状态：<code>SEND_OK</code>、<code>FLUSH_DISK_TIMEOUT</code>（刷盘超时）、<code>FLUSH_SLAVE_TIMEOUT</code>（主从同步超时）、<code>SLAVE_NOT_AVAILABLE</code>（无可用从节点）。后三种状态<strong>不代表消息没写进 Master</strong>，重试时必须保留相同的业务键。</p>
+</blockquote>
+<h4 id="3-rabbitmq-quorum-queue">3. RabbitMQ：持久化声明 + 仲裁队列（Quorum Queue）</h4>
+<p>RabbitMQ 要保证 Broker 端不丢，必须同时满足三件事：Exchange 设为 <code>durable=true</code>、Queue 设为 <code>durable=true</code>、发送消息时设置 <code>deliveryMode=2</code>（persistent）。多副本高可用方面，RabbitMQ 4.x 已全面淘汰旧版经典镜像队列，生产一律使用基于 Raft 协议多数派同步落盘的 <strong>Quorum Queue（仲裁队列）</strong>。</p>
+<h3 id="63-ackprefetch">6.3 消费端：手动 ACK、Prefetch 与崩溃位点</h3>
+<p>消费端丢消息，99% 是因为踩了这两个坑：<strong>开了自动 ACK</strong>，或者<strong>刚拉到消息就先提交位点、再丢给异步线程池慢慢执行</strong>。</p>
+<h4 id="1-rabbitmq-ack-prefetch">1. RabbitMQ 手动 ACK 与 Prefetch 流控</h4>
+<p>关闭 auto-ack 后，Broker 推给消费者的消息状态会从 <code>ready</code> 变为 <code>unacked</code>。消费者必须等<strong>本地数据库事务提交成功后</strong>，再调用 <code>channel.basicAck(deliveryTag, false)</code>。如果消费中途进程崩溃、TCP 连接断开，Broker 会把该通道所有 <code>unacked</code> 消息重新放回 <code>ready</code> 队列交给其他消费者。</p>
 <ul>
-<li><strong>RabbitMQ 手动 ACK + Prefetch</strong>：关闭 auto-ack，业务落库后再调用 <code>basicAck</code>。同时配置 <code>basicQos(prefetchCount)</code> 限制单个消费者同时持有的未确认消息上限，防止消费者瞬间拉爆内存，也避免宕机时大量在途消息重回队列引发抖动。</li>
+<li><strong><code>basicQos(prefetchCount)</code></strong>：限制单个消费者同时最多持有多少条未确认消息。不设上限的话，Broker 会瞬间把积压消息全塞进这台消费者的内存里，直接触发 OOM；设得太小（如 1）又会因为每次都要等网络 RTT 导致吞吐偏低，一般按单条处理耗时和并发度压测设为 <code>10 ~ 50</code>。</li>
+<li><strong><code>deliveryTag</code> 仅在当前 Channel 内有效</strong>：在通道 A 收到的 tag=7，绝不能拿到通道 B 去 ACK，也不能当业务幂等键。</li>
 </ul>
 <section class="tl-lab" data-lab="mq-prefetch" id="lab-mq-prefetch" aria-labelledby="lab-mq-prefetch-title"><div class="tl-header"><strong id="lab-mq-prefetch-title">手动确认与在途上限</strong><button class="tl-reset" type="button" hidden aria-label="重置手动确认与在途上限">重置</button></div><div class="tl-hint">连续取件直到触顶，确认一件后再断开连接，观察哪些任务回到队列。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<ul>
-<li><strong>Kafka 手动提交 Offset</strong>：关闭 <code>enable.auto.commit</code>，消费并落库后再手动 <code>commitSync()</code> / <code>commitAsync()</code>。特别注意：<strong>Kafka 提交的是“下一条待消费的 offset”</strong>。如果同一批拉取了 10 条，第 3 条还没处理完就提交了第 10 条之后的位点，一旦进程崩溃，第 3 条就会被永久跳过。</li>
-</ul>
+<h4 id="2-kafka-offset">2. Kafka 手动提交 Offset 的四个崩溃点</h4>
+<p>关闭 <code>enable.auto.commit</code>，处理完一批并落库后再手动 <code>commitSync()</code>。重点注意 Kafka 的两个细节：
+1. <strong>提交的是“下一条待消费的 offset”</strong>：成功处理完 offset 41 后，提交的是 <code>42</code>。
+2. <strong>异常处理切忌直接 <code>continue</code></strong>：如果一批拉了 41～50，41 处理抛异常被你 <code>try-catch</code> 吞掉继续往下跑，最后把 51 提交了，41 就永久丢了！正确做法是捕获异常后要么进入重试/死信隔离流程，要么 <code>seek</code> 回失败点停止推进位点。</p>
+<table>
+<thead>
+<tr>
+<th>崩溃时刻</th>
+<th>恢复后看到的状态</th>
+<th>正确应对</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>拿到消息 41，还没写库</td>
+<td>committed=41，DB 无流水</td>
+<td>重启后从 41 正常重跑</td>
+</tr>
+<tr>
+<td>SQL 已执行，事务未 COMMIT 即断连</td>
+<td>DB 自动回滚，committed=41</td>
+<td>重启后从 41 正常重跑</td>
+</tr>
+<tr>
+<td>COMMIT 已发出，但 DB 回执丢了</td>
+<td>DB 可能有也可能没有流水</td>
+<td>重读 41，靠业务唯一键核验不重复记账</td>
+</tr>
+<tr>
+<td>DB 已提交，提交 offset=42 前进程崩溃</td>
+<td>DB 已有流水，committed 仍是 41</td>
+<td>重启重读 41，命中幂等直接提交 42</td>
+</tr>
+<tr>
+<td><strong>错误写法</strong>：先提交 42，写库前崩溃</td>
+<td>committed=42，DB 无流水</td>
+<td><strong>消息永久跳过</strong>，只能靠离线对账补单</td>
+</tr>
+</tbody>
+</table>
 <section class="tl-lab" data-lab="mq-offset" id="lab-mq-offset" aria-labelledby="lab-mq-offset-title"><div class="tl-header"><strong id="lab-mq-offset-title">批量提交跨过了谁</strong><button class="tl-reset" type="button" hidden aria-label="重置批量提交跨过了谁">重置</button></div><div class="tl-hint">将提交位置推过已入账前缀，再向回拖，找出漏处理与重做的分界。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <h3 id="64-dlq">6.4 失败重试与死信队列（DLQ）</h3>
-<p>消费失败分为两类，处理策略完全不同：
-1. <strong>瞬时故障</strong>（下游 DB 抖动、网络超时）：适合<strong>指数退避重试</strong>（如 1s → 2s → 4s → 8s，避免重试风暴打垮正在恢复的下游）。
-2. <strong>永久故障</strong>（消息 JSON 格式损坏、字段缺失、代码 Bug）：重试一万次也不会成功，必须达到重试上限后转入<strong>死信队列（DLQ）</strong>，隔离坏消息以免阻塞正常消费，同时触发告警，待修复数据或发版后再受控重放。</p>
+<p>消费报错必须先分类，<strong>绝不能一刀切地无限重试，也不能一报错就直接丢死信</strong>：</p>
+<ol>
+<li><strong>瞬时可恢复故障</strong>（下游 DB 抖动、连接池短暂打满、外部 RPC 超时）：适合<strong>有限次数的指数退避重试</strong>（例如 5s → 30s → 2m），给正在恢复的下游留喘息时间，避免立即重试掀起重试风暴。</li>
+<li><strong>永久不可恢复故障 / 毒丸消息</strong>（JSON 格式损坏、必填字段缺失、非法业务参数、代码 Bug）：重试一万次结果都一样，必须直接隔离进<strong>死信队列（Dead Letter Queue，DLQ）</strong>，防止一条坏消息堵死整条正常消费链路，并触发值班告警。</li>
+</ol>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["消费执行失败"] --&gt; B{"错误类型判定"}
+    B --&gt;|"瞬时故障&lt;br/&gt;(超时/DB抖动)"| C{"已重试次数 &lt; 上限?"}
+    C --&gt;|"是"| D["投递到延迟重试队列&lt;br/&gt;(指数退避: 5s→30s→2m)"]
+    D --&gt;|"到期重回主队列"| A
+    C --&gt;|"否 (耗尽次数)"| E["转入死信队列 DLQ&lt;br/&gt;+ 触发告警"]
+    B --&gt;|"永久故障 / 毒丸消息&lt;br/&gt;(反序列化失败/参数非法)"| E
+    E --&gt; F["定位修复 / 发版兼容"]
+    F --&gt; G["按清单限速受控重放"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>生产工程细节</strong>：
+- <strong>Kafka 写死信的原子性</strong>：如果先把坏消息的源 offset 提交了，再往 <code>points.dlq</code> 发送，两步之间进程崩溃就会丢掉这条坏消息；必须<strong>先确认 <code>points.dlq</code> 写入成功，再提交源 offset</strong>。
+- <strong>RabbitMQ 仲裁队列死信安全</strong>：默认死信转发是 <code>at-most-once</code>（如果目标 DLX 没有绑定队列，死信会静默丢弃）。对核心业务，应在源 Quorum Queue 上配置 <code>dead-letter-strategy=at-least-once</code> 与 <code>overflow=reject-publish</code>，保证目标死信队列确认落盘前源端不会提前删除：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="c1"># 为源仲裁队列 points.work 绑定至少一次死信转发策略</span>
+rabbitmqctl<span class="w"> </span>set_policy<span class="w"> </span>-p<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$VHOST</span><span class="s2">&quot;</span><span class="w"> </span>--apply-to<span class="w"> </span>queues<span class="w"> </span>--priority<span class="w"> </span><span class="m">50</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>points-dlx<span class="w"> </span><span class="s1">&#39;^points\.work$&#39;</span><span class="w"> </span><span class="se">\</span>
+<span class="w">  </span><span class="s1">&#39;{&quot;dead-letter-exchange&quot;:&quot;points.failed&quot;,&quot;dead-letter-routing-key&quot;:&quot;bad.v1&quot;,&quot;dead-letter-strategy&quot;:&quot;at-least-once&quot;,&quot;overflow&quot;:&quot;reject-publish&quot;}&#39;</span>
+</code></pre></div>
+<p>同时注意：如果目标死信队列不可用，待转发的坏消息会继续留在源队列中占用容量，必须监控源队列深度并给死信队列配置容量告警。
+- <strong>安全重放四步法</strong>：① 冻结当前死信清单并记录总数；② 上线修复版本，先抽查核对业务主库排除已成功的单号；③ 选边界样本试放并验证幂等；④ 单独限速重放，严禁把死信队列过期后自动绕回主队列形成无人看管的死循环。</p>
 <section class="tl-lab" data-lab="mq-retry" id="lab-mq-retry" aria-labelledby="lab-mq-retry-title"><div class="tl-header"><strong id="lab-mq-retry-title">指数退避要等多久</strong><button class="tl-reset" type="button" hidden aria-label="重置指数退避要等多久">重置</button></div><div class="tl-hint">改变恢复时刻和重试预算，找出第一次赶上恢复的尝试。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <section class="tl-lab" data-lab="mq-dead" id="lab-mq-dead" aria-labelledby="lab-mq-dead-title"><div class="tl-header"><strong id="lab-mq-dead-title">隔离坏消息再重放</strong><button class="tl-reset" type="button" hidden aria-label="重置隔离坏消息再重放">重置</button></div><div class="tl-hint">先重放未修复的死信，再修复格式并重放，核对历史流水有没有增加。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="65-spring-boot">6.5 生产可用代码模板（Spring Boot）</h3>
-<p><strong>RabbitMQ 生产端 Confirm/Return + 消费端手动 ACK</strong>：</p>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// application.yml 关键配置：</span>
+<h3 id="65-spring-boot-rabbitmq">6.5 生产可用代码模板（Spring Boot + RabbitMQ）</h3>
+<p>下面这段模板完整演示了生产端 Confirm/Return，以及消费端如何<strong>真正区分对待瞬时异常与毒丸消息</strong>（瞬时异常走指数退避延迟重试队列，重试耗尽或不可恢复异常才 <code>basicNack(..., requeue=false)</code> 进死信队列，绝不使用 <code>requeue=true</code> 制造原地死循环）：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// application.yml 核心配置：</span>
 <span class="c1">// spring.rabbitmq.publisher-confirm-type: correlated</span>
 <span class="c1">// spring.rabbitmq.publisher-returns: true</span>
 <span class="c1">// spring.rabbitmq.template.mandatory: true</span>
 <span class="c1">// spring.rabbitmq.listener.simple.acknowledge-mode: manual</span>
 <span class="c1">// spring.rabbitmq.listener.simple.prefetch: 20</span>
 
-<span class="c1">// 生产端：未确认或路由退回时，落库告警并交由补偿任务处理</span>
+<span class="c1">// 1. 生产端：未确认或路由退回时，落库告警并交由补偿任务处理</span>
 <span class="n">rabbitTemplate</span><span class="p">.</span><span class="na">setConfirmCallback</span><span class="p">((</span><span class="n">correlationData</span><span class="p">,</span><span class="w"> </span><span class="n">ack</span><span class="p">,</span><span class="w"> </span><span class="n">cause</span><span class="p">)</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
 <span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">ack</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">correlationData</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 <span class="w">        </span><span class="n">retryTable</span><span class="p">.</span><span class="na">markFailed</span><span class="p">(</span><span class="n">correlationData</span><span class="p">.</span><span class="na">getId</span><span class="p">(),</span><span class="w"> </span><span class="n">cause</span><span class="p">);</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">});</span>
 <span class="n">rabbitTemplate</span><span class="p">.</span><span class="na">setReturnsCallback</span><span class="p">(</span><span class="n">returned</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">alertService</span><span class="p">.</span><span class="na">notifyUnroutable</span><span class="p">(</span><span class="n">returned</span><span class="p">.</span><span class="na">getExchange</span><span class="p">(),</span><span class="w"> </span><span class="n">returned</span><span class="p">.</span><span class="na">getRoutingKey</span><span class="p">());</span>
+<span class="w">    </span><span class="n">alertService</span><span class="p">.</span><span class="na">notifyUnroutable</span><span class="p">(</span>
+<span class="w">        </span><span class="n">returned</span><span class="p">.</span><span class="na">getExchange</span><span class="p">(),</span><span class="w"> </span><span class="n">returned</span><span class="p">.</span><span class="na">getRoutingKey</span><span class="p">(),</span><span class="w"> </span><span class="n">returned</span><span class="p">.</span><span class="na">getReplyText</span><span class="p">());</span>
 <span class="p">});</span>
 
-<span class="c1">// 消费端：先完成业务落库，再手动 ACK；不可恢复异常 requeue=false 转入死信队列</span>
-<span class="nd">@RabbitListener</span><span class="p">(</span><span class="n">queues</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;order.paid.queue&quot;</span><span class="p">)</span>
-<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onMessage</span><span class="p">(</span><span class="n">Message</span><span class="w"> </span><span class="n">message</span><span class="p">,</span><span class="w"> </span><span class="n">Channel</span><span class="w"> </span><span class="n">channel</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">deliveryTag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="na">getMessageProperties</span><span class="p">().</span><span class="na">getDeliveryTag</span><span class="p">();</span>
-<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="n">orderPointsService</span><span class="p">.</span><span class="na">handle</span><span class="p">(</span><span class="n">message</span><span class="p">);</span>
-<span class="w">        </span><span class="n">channel</span><span class="p">.</span><span class="na">basicAck</span><span class="p">(</span><span class="n">deliveryTag</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
-<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">TransientException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="c1">// 瞬时异常：按重试策略延迟重投（生产中常交由重试队列而非直接 requeue 死循环）</span>
-<span class="w">        </span><span class="n">channel</span><span class="p">.</span><span class="na">basicNack</span><span class="p">(</span><span class="n">deliveryTag</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
-<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="c1">// 坏消息直接进 DLQ，防止阻塞队列</span>
-<span class="w">        </span><span class="n">channel</span><span class="p">.</span><span class="na">basicNack</span><span class="p">(</span><span class="n">deliveryTag</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+<span class="c1">// 2. 消费端：区分“瞬时异常（退避重试）”与“毒丸/超限（进 DLQ）”</span>
+<span class="nd">@Component</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">OrderPaidConsumer</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">MAX_RETRIES</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// 预设三档固定 TTL 重试队列（绑定到 order.retry.exchange），过期后自动死信回主队列</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">RETRY_ROUTING_KEYS</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="s">&quot;order.paid.retry.5s&quot;</span><span class="p">,</span><span class="w">   </span><span class="c1">// 第 1 次重试延迟 5 秒</span>
+<span class="w">        </span><span class="s">&quot;order.paid.retry.30s&quot;</span><span class="p">,</span><span class="w">  </span><span class="c1">// 第 2 次重试延迟 30 秒</span>
+<span class="w">        </span><span class="s">&quot;order.paid.retry.2m&quot;</span><span class="w">    </span><span class="c1">// 第 3 次重试延迟 2 分钟</span>
+<span class="w">    </span><span class="p">};</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">RabbitTemplate</span><span class="w"> </span><span class="n">rabbitTemplate</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">OrderPointsService</span><span class="w"> </span><span class="n">orderPointsService</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@RabbitListener</span><span class="p">(</span><span class="n">queues</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;order.paid.queue&quot;</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onMessage</span><span class="p">(</span><span class="n">Message</span><span class="w"> </span><span class="n">message</span><span class="p">,</span><span class="w"> </span><span class="n">Channel</span><span class="w"> </span><span class="n">channel</span><span class="p">)</span><span class="w"> </span><span class="kd">throws</span><span class="w"> </span><span class="n">IOException</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">deliveryTag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="na">getMessageProperties</span><span class="p">().</span><span class="na">getDeliveryTag</span><span class="p">();</span>
+<span class="w">        </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// 先完成解析与业务 DB 事务落库，再手动 ACK</span>
+<span class="w">            </span><span class="n">orderPointsService</span><span class="p">.</span><span class="na">handle</span><span class="p">(</span><span class="n">message</span><span class="p">);</span>
+<span class="w">            </span><span class="n">channel</span><span class="p">.</span><span class="na">basicAck</span><span class="p">(</span><span class="n">deliveryTag</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">TransientException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// 瞬时故障（DB 锁超时、下游限流/网络抖动）：走指数退避延迟重试</span>
+<span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">retryCount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">getRetryCount</span><span class="p">(</span><span class="n">message</span><span class="p">);</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">retryCount</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">MAX_RETRIES</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">String</span><span class="w"> </span><span class="n">retryRoutingKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">RETRY_ROUTING_KEYS</span><span class="o">[</span><span class="n">retryCount</span><span class="o">]</span><span class="p">;</span>
+<span class="w">                </span><span class="n">Message</span><span class="w"> </span><span class="n">retryMsg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">buildRetryMessage</span><span class="p">(</span><span class="n">message</span><span class="p">,</span><span class="w"> </span><span class="n">retryCount</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">                </span><span class="c1">// 先确认重投到延迟重试队列成功，再 ACK 原消息，防止两步之间丢消息</span>
+<span class="w">                </span><span class="n">rabbitTemplate</span><span class="p">.</span><span class="na">convertAndSend</span><span class="p">(</span><span class="s">&quot;order.retry.exchange&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">retryRoutingKey</span><span class="p">,</span><span class="w"> </span><span class="n">retryMsg</span><span class="p">);</span>
+<span class="w">                </span><span class="n">channel</span><span class="p">.</span><span class="na">basicAck</span><span class="p">(</span><span class="n">deliveryTag</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="c1">// 重试次数耗尽：requeue=false 转入死信队列 DLQ 人工/定时介入</span>
+<span class="w">                </span><span class="n">channel</span><span class="p">.</span><span class="na">basicNack</span><span class="p">(</span><span class="n">deliveryTag</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">JsonProcessingException</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// 毒丸消息（格式损坏、非法参数）：重试毫无意义，直接 requeue=false 进 DLQ</span>
+<span class="w">            </span><span class="n">channel</span><span class="p">.</span><span class="na">basicNack</span><span class="p">(</span><span class="n">deliveryTag</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// 未知异常：按防御策略直接隔离进 DLQ 并告警，避免阻塞主队列</span>
+<span class="w">            </span><span class="n">channel</span><span class="p">.</span><span class="na">basicNack</span><span class="p">(</span><span class="n">deliveryTag</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">false</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">getRetryCount</span><span class="p">(</span><span class="n">Message</span><span class="w"> </span><span class="n">message</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Object</span><span class="w"> </span><span class="n">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">message</span><span class="p">.</span><span class="na">getMessageProperties</span><span class="p">().</span><span class="na">getHeaders</span><span class="p">().</span><span class="na">get</span><span class="p">(</span><span class="s">&quot;x-retry-count&quot;</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">val</span><span class="w"> </span><span class="k">instanceof</span><span class="w"> </span><span class="n">Number</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">((</span><span class="n">Number</span><span class="p">)</span><span class="w"> </span><span class="n">val</span><span class="p">).</span><span class="na">intValue</span><span class="p">()</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Message</span><span class="w"> </span><span class="nf">buildRetryMessage</span><span class="p">(</span><span class="n">Message</span><span class="w"> </span><span class="n">origin</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">nextRetryCount</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">MessageProperties</span><span class="w"> </span><span class="n">props</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MessageProperties</span><span class="p">();</span>
+<span class="w">        </span><span class="n">props</span><span class="p">.</span><span class="na">setContentType</span><span class="p">(</span><span class="n">origin</span><span class="p">.</span><span class="na">getMessageProperties</span><span class="p">().</span><span class="na">getContentType</span><span class="p">());</span>
+<span class="w">        </span><span class="n">props</span><span class="p">.</span><span class="na">setDeliveryMode</span><span class="p">(</span><span class="n">MessageDeliveryMode</span><span class="p">.</span><span class="na">PERSISTENT</span><span class="p">);</span>
+<span class="w">        </span><span class="n">props</span><span class="p">.</span><span class="na">setMessageId</span><span class="p">(</span><span class="n">origin</span><span class="p">.</span><span class="na">getMessageProperties</span><span class="p">().</span><span class="na">getMessageId</span><span class="p">());</span>
+<span class="w">        </span><span class="n">props</span><span class="p">.</span><span class="na">getHeaders</span><span class="p">().</span><span class="na">putAll</span><span class="p">(</span><span class="n">origin</span><span class="p">.</span><span class="na">getMessageProperties</span><span class="p">().</span><span class="na">getHeaders</span><span class="p">());</span>
+<span class="w">        </span><span class="n">props</span><span class="p">.</span><span class="na">setHeader</span><span class="p">(</span><span class="s">&quot;x-retry-count&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">nextRetryCount</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Message</span><span class="p">(</span><span class="n">origin</span><span class="p">.</span><span class="na">getBody</span><span class="p">(),</span><span class="w"> </span><span class="n">props</span><span class="p">);</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
 <h3 id="66">6.6 面试怎么答 &amp; 常见坑</h3>
 <ul>
-<li><strong>问：如何保证消息不丢失？</strong><br />
-  答：按三段回答——① 生产端开确认回调 + 失败重试 + 本地重试表兜底（Kafka <code>acks=all</code> + <code>min.insync.replicas&gt;=2</code>，RabbitMQ Confirm + mandatory）；② Broker 端开启持久化 + 多副本同步复制；③ 消费端关闭自动提交，业务落库后再手动 ACK，多次失败转死信队列人工或定时补偿。</li>
-<li><strong>常见坑</strong>：只答了 <code>acks=all</code>，没提 <code>min.insync.replicas</code>；或者在 RabbitMQ 消费失败时无脑 <code>basicNack(..., requeue=true)</code>，导致毒丸消息反复回到队头打死整个消费服务。</li>
+<li><strong>问：如何保证消息绝对不丢失？</strong><br />
+  答：按三段回答——① <strong>生产端</strong>：开启发送确认回调与重试（Kafka <code>acks=all</code> + <code>enable.idempotence=true</code>，RabbitMQ Publisher Confirm + <code>mandatory=true</code> ReturnCallback），失败落本地补偿表；② <strong>Broker 端</strong>：持久化 + 多副本同步（Kafka <code>RF&gt;=3</code> + <code>min.insync.replicas&gt;=2</code> + <code>unclean.leader.election.enable=false</code>；RocketMQ <code>SYNC_FLUSH</code> 或 <code>SYNC_MASTER</code>；RabbitMQ 持久化 + Quorum Queue）；③ <strong>消费端</strong>：关闭自动提交，先完成业务写库再手动 ACK，瞬时错误走退避重试队列，超过上限或坏消息进死信队列。</li>
+<li><strong>常见坑</strong>：① 只背 <code>acks=all</code> 却忘了 <code>min.insync.replicas &gt;= 2</code>；② 在 RabbitMQ 消费失败时写 <code>basicNack(tag, false, true)</code> 原地无限重回队头，一条毒丸消息就能把 CPU 打满、把整条队列彻底卡死；③ 以为 Kafka 每条消息都同步 <code>fsync</code> 落盘，实际上 Kafka 依赖 OS Page Cache + 多副本 ISR 容灾。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 生产端：确认、重试与防重</a></li><li class="lv3"><a href="#62-broker">6.2 Broker 端：持久化与多副本</a></li><li class="lv3"><a href="#63-ack">6.3 消费端：手动 ACK 与提交位点</a></li><li class="lv3"><a href="#64-dlq">6.4 失败重试与死信队列（DLQ）</a></li><li class="lv3"><a href="#65-spring-boot">6.5 生产可用代码模板（Spring Boot）</a></li><li class="lv3"><a href="#66">6.6 面试怎么答 &amp; 常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 生产端：确认、重试与防重</a></li><li class="lv3"><a href="#62-broker">6.2 Broker 端：持久化机制与刷盘策略深度对比</a></li><li class="lv3"><a href="#63-ackprefetch">6.3 消费端：手动 ACK、Prefetch 与崩溃位点</a></li><li class="lv3"><a href="#64-dlq">6.4 失败重试与死信队列（DLQ）</a></li><li class="lv3"><a href="#65-spring-boot-rabbitmq">6.5 生产可用代码模板（Spring Boot + RabbitMQ）</a></li><li class="lv3"><a href="#66">6.6 面试怎么答 &amp; 常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="message-queue:06",moduleId="message-queue";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -423,7 +565,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261229-diagram-viewport');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261229-diagram-viewport-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -448,4 +590,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261229-diagram-viewport"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261229-diagram-viewport-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

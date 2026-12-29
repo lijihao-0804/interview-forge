@@ -1,132 +1,204 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>日志体系：binlog、redo log、undo log · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-journal.css?v=4b9b92250f"><script defer src="../../assets/transformer-labs/my-journal.js?v=dd3265ff63"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：MySQL 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">架构与存储引擎</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">索引与 B+ 树</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">事务与 ACID</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">并发问题与隔离级别</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">MVCC 原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">锁机制</span></a><a class="shelf-topic-link current" href="chapter-09.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">日志体系：binlog、redo log、undo log</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">SQL 优化</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">分库分表</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="mysql:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">日志体系：binlog、redo log、undo log</span></nav><div class="module-meta">数据存储 · 第 9 / 12 章 · <span class="muted">更新于 2026-12-29</span></div><h1>日志体系：binlog、redo log、undo log</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-wal">脏页能否先于日志落盘</a><a href="#lab-my-xid">两阶段提交的断电判决</a><a href="#lab-my-replay">崩溃后先重做再撤销</a><a href="#lab-my-lag">异步复制积压在哪一段</a></nav><p>三大日志是 MySQL 实现事务持久性、原子性、崩溃恢复和主从复制的底座。</p>
-<h3 id="91">9.1 三大日志核心对比</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="mysql:09"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">日志体系：binlog、redo log、undo log</span></nav><div class="module-meta">数据存储 · 第 9 / 12 章 · <span class="muted">更新于 2026-12-29</span></div><h1>日志体系：binlog、redo log、undo log</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-wal">脏页能否先于日志落盘</a><a href="#lab-my-xid">两阶段提交的断电判决</a><a href="#lab-my-replay">崩溃后先重做再撤销</a><a href="#lab-my-lag">异步复制积压在哪一段</a></nav><h3 id="91">9.1 一笔订单留下的三种日志</h3>
+<p>每次下单都要同时改库存页、订单聚簇页和多棵二级索引页，这些页在磁盘上东一块西一块。如果每次提交都要把所有脏页同步随机写回磁盘，性能会直接崩掉；而如果不写盘就返回成功，断电就会丢单。MySQL 用三套各司其职的日志解开了这个死结：</p>
 <table>
 <thead>
 <tr>
-<th>维度</th>
-<th>redo log（重做日志）</th>
-<th>undo log（回滚日志）</th>
-<th>binlog（归档日志）</th>
+<th>日志</th>
+<th>归属层</th>
+<th>记录内容</th>
+<th>核心用途</th>
+<th>何时可清理</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>所属层级</strong></td>
-<td>InnoDB 引擎层</td>
-<td>InnoDB 引擎层</td>
-<td>Server 层（所有引擎共用）</td>
+<td><strong>undo log</strong></td>
+<td>InnoDB</td>
+<td>逻辑反向操作（插入的反向是删除，更新记旧值）</td>
+<td>事务回滚、MVCC 历史版本重建</td>
+<td>事务结束且没有老 ReadView 依赖后由 Purge 清理</td>
 </tr>
 <tr>
-<td><strong>日志类型</strong></td>
-<td><strong>物理日志</strong>（记录某页某偏移改了什么）</td>
-<td><strong>逻辑日志</strong>（记录反向操作）</td>
-<td><strong>逻辑日志</strong>（记录 SQL 原文或行变更前后值）</td>
+<td><strong>redo log</strong></td>
+<td>InnoDB</td>
+<td>物理页修改（某表空间某页偏移量改了哪些字节）</td>
+<td><strong>崩溃恢复（保证持久性 D）</strong></td>
+<td>对应脏页刷盘、Checkpoint 推进后循环复用</td>
 </tr>
 <tr>
-<td><strong>写入方式</strong></td>
-<td>固定大小、<strong>循环写</strong>（写满推进 checkpoint）</td>
-<td>随事务写入，过期由 purge 回收</td>
-<td><strong>追加写</strong>（写满切换新文件，可长期归档）</td>
-</tr>
-<tr>
-<td><strong>核心作用</strong></td>
-<td>崩溃恢复（crash-safe）、保证持久性</td>
-<td>事务回滚（原子性）、MVCC 版本链</td>
-<td>主从复制、按时间点恢复（PITR）</td>
+<td><strong>binlog</strong></td>
+<td>Server 层</td>
+<td>逻辑变更事件（ROW/STATEMENT/MIXED）及事务边界</td>
+<td><strong>主从复制、按时间点恢复（PITR）</strong>、CDC 订阅</td>
+<td>按过期策略（如 <code>binlog_expire_logs_seconds</code>）归档清理</td>
 </tr>
 </tbody>
 </table>
-<p><strong>binlog 三种格式</strong>：
-- <code>STATEMENT</code>：记录原始 SQL，体积小，但含 <code>UUID()</code>、<code>NOW()</code>、<code>LIMIT</code> 等函数时主从重放结果可能不一致；
-- <code>ROW</code>（<strong>MySQL 8.0 默认</strong>）：记录每一行修改前后的具体数据，主从绝对一致，但批量更新大表时日志体积较大；
-- <code>MIXED</code>：一般语句用 statement，遇到不确定函数自动切 row。</p>
-<h3 id="92-wal-1">9.2 WAL、刷盘策略与“双 1”配置</h3>
-<p>InnoDB 采用 WAL（先写日志再刷数据页）。日志写入先经过内存缓冲区，刷盘时机由两个核心参数控制：</p>
+<p>注意一个关键点：<strong>undo log 本身也存储在数据页里，对 undo 页的修改同样会记入 redo log</strong>。否则机器断电后，连用来回滚未提交事务的 undo 信息都会丢失。</p>
+<h3 id="92-wal-redo-log">9.2 WAL 与 redo log 环形缓冲</h3>
+<p>InnoDB 采用 <strong>WAL（Write-Ahead Logging，预写日志）</strong> 策略：修改数据时，先在内存 Buffer Pool 里改数据页并把变更写成顺序追加的 redo log，只要 redo log 落盘，事务就可以安心返回提交成功，脏页留给后台线程慢慢刷回磁盘——把昂贵的<strong>随机写</strong>变成了极快的<strong>顺序写</strong>。</p>
+<p>redo log 在磁盘上是一个固定大小的<strong>环形文件组</strong>（MySQL 8.0.30+ 改由 <code>innodb_redo_log_capacity</code> 统一管理），由两个指针控制循环写入：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">          ┌──────────────────────────────────────────┐
+          │    已落盘可覆盖区   │    待刷脏页区      │
+          └────────────────────▲────────────────▲────┘
+                               │                │
+                          checkpoint        write pos
+                         (已刷盘推进点)     (当前写入点)
+</code></pre></div>
 <ul>
-<li><strong><code>innodb_flush_log_at_trx_commit</code></strong>（控制 redo log）：</li>
-<li><code>0</code>：每秒后台刷一次盘，MySQL 进程崩溃最多丢 1 秒数据；</li>
-<li><code>1</code>（<strong>默认，最安全</strong>）：每次事务提交都将 redo log 刷到磁盘，配合 <strong>group commit（组提交）</strong> 自动合并并发事务的 fsync，兼顾安全与性能；</li>
-<li><code>2</code>：每次提交只写到操作系统 Page Cache，每秒刷盘一次，MySQL 挂了不丢但整机掉电最多丢 1 秒数据。</li>
-<li><strong><code>sync_binlog</code></strong>（控制 binlog）：</li>
-<li><code>0</code>：由操作系统决定何时刷盘；</li>
-<li><code>1</code>（<strong>默认，最安全</strong>）：每次提交都 fsync binlog；</li>
-<li><code>N</code>（N &gt; 1）：每积累 N 次提交刷一次盘。</li>
+<li><strong><code>write pos</code></strong>：当前 redo log 写到的位置，边写边顺时针推进。</li>
+<li><strong><code>checkpoint</code></strong>：当前需要擦除的位置，推进 <code>checkpoint</code> 之前必须把对应区间的脏页刷回磁盘表空间。</li>
+<li><strong><code>write pos</code> 与 <code>checkpoint</code> 之间的空着的部分</strong>，用于记录新操作。如果写入太猛、<code>write pos</code> 追上了 <code>checkpoint</code>，说明 redo log 写满了，此时 InnoDB 必须暂停新写入，紧急把一批脏页刷盘以推进 <code>checkpoint</code>——线上监控看到写入抖动掉底，经常就是这里卡住了。</li>
+<li>每个数据页页头都记录了最后修改它的 <strong>LSN（Log Sequence Number，日志序列号）</strong>。崩溃恢复扫描 redo log 时，如果某条 redo 的 LSN 小于等于磁盘数据页上的 LSN，说明这笔修改早已刷盘，<strong>直接跳过</strong>；只有大于数据页 LSN 的 redo 才会重放。</li>
 </ul>
-<p>生产核心交易库通常配置 <strong>“双 1”</strong>（<code>innodb_flush_log_at_trx_commit = 1</code> 且 <code>sync_binlog = 1</code>），保证任意时刻宕机已提交事务零丢失。</p>
+<p>可以用下面命令检查当前刷盘策略和 LSN 进度：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">innodb_flush_log_at_trx_commit</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">redo_policy</span><span class="p">,</span>
+<span class="w">       </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">sync_binlog</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">binlog_policy</span><span class="p">,</span>
+<span class="w">       </span><span class="o">@@</span><span class="k">global</span><span class="p">.</span><span class="n">log_bin</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">binlog_on</span><span class="p">,</span>
+<span class="w">       </span><span class="o">@@</span><span class="k">session</span><span class="p">.</span><span class="n">binlog_format</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">event_format</span><span class="p">;</span>
+<span class="k">SHOW</span><span class="w"> </span><span class="n">ENGINE</span><span class="w"> </span><span class="n">INNODB</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span><span class="w"> </span><span class="c1">-- 查看 LOG 段里的 Log sequence number / Log flushed up to / Last checkpoint at</span>
+</code></pre></div>
 <section class="tl-lab" data-lab="my-wal" id="lab-my-wal" aria-labelledby="lab-my-wal-title"><div class="tl-header"><strong id="lab-my-wal-title">脏页能否先于日志落盘</strong><button class="tl-reset" type="button" hidden aria-label="重置脏页能否先于日志落盘">重置</button></div><div class="tl-hint">调整持久化日志位置，检查哪几张库存页可以写回。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="93">9.3 两阶段提交与崩溃恢复</h3>
-<p>因为 redo log（引擎层）和 binlog（Server 层）是两份独立日志，如果先写完一个再写另一个，中间宕机就会导致<strong>主库恢复出来的数据与 binlog（从库或恢复备份）不一致</strong>。InnoDB 用<strong>两阶段提交（2PC）</strong>把两者用同一个事务编号 <strong>XID</strong> 绑定在一起：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
-    A[执行 UPDATE&lt;br/&gt;写 undo / 改内存页] --&gt; B[redo log prepare&lt;br/&gt;写入 XID 并刷盘]
-    B --&gt; C[Server 层写 binlog&lt;br/&gt;写入 XID_EVENT 并刷盘]
-    C --&gt; D[redo log commit&lt;br/&gt;标记提交]
-    D --&gt; E[返回客户端成功]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p><strong>逐崩溃点恢复裁决表</strong>：</p>
+<h3 id="93-doublewrite-1">9.3 页撕裂（Doublewrite）、双 1 策略与组提交</h3>
+<p><strong>1. Doublewrite Buffer（双写缓冲）防页撕裂</strong>
+InnoDB 一页是 16 KiB，而操作系统和磁盘底层写入通常以 4 KiB 为单位。如果刷脏页写到一半（比如只写了 8 KiB）突然断电，磁盘上就会留下一半旧数据、一半新数据的<strong>撕裂页（Partial Page Write）</strong>。此时 redo log 也没法救，因为物理 redo 依赖一个完好的基准页！
+InnoDB 的解法很简单：刷脏页之前，先顺序把完整的 16 KiB 页拷贝一份到磁盘的 <strong>Doublewrite Buffer</strong> 区域落盘，再往正式表空间文件写。恢复时如果发现正式页校验和损坏，就从 Doublewrite Buffer 里拷回完好副本，再重放 redo log。</p>
+<p><strong>2. 双 1 刷盘策略（金融/订单库标准配置）</strong>
+- <code>innodb_flush_log_at_trx_commit</code>（控制 redo log）：
+  - <strong><code>1</code>（默认，最安全）</strong>：每次 <code>COMMIT</code> 都把 redo log buffer 写入 OS Cache 并调用 <code>fsync</code> 刷到物理磁盘。
+  - <strong><code>2</code></strong>：每次 <code>COMMIT</code> 只 <code>write</code> 到 OS Cache，后台每秒 <code>fsync</code> 一次。MySQL 进程挂了不丢数据，但整机断电/OS 崩溃会丢近期提交。
+  - <strong><code>0</code></strong>：提交时不写也不刷，完全靠后台每秒统一写和刷，MySQL 进程崩了就会丢数据。
+- <code>sync_binlog</code>（控制 binlog）：
+  - <strong><code>1</code>（默认，最安全）</strong>：每次事务提交组都 <code>fsync</code> binlog 到磁盘。
+  - <strong><code>0</code></strong>：交给操作系统决定何时刷盘；<strong><code>N</code></strong>：每累积 N 个提交组刷一次。</p>
+<p><strong>3. 双 1 为什么没有把性能拖死？靠组提交（Group Commit）！</strong>
+如果 50 个并发事务同时提交，各自调一次 <code>fsync</code>，磁盘根本扛不住。MySQL 在提交阶段把多个并发事务打包成一组，只做<strong>一次磁盘 <code>fsync</code></strong>，拆成三个流水线阶段：
+1. <strong>Flush 阶段</strong>：把本组所有事务的 binlog 缓存统一 <code>write</code> 到 OS Page Cache（顺便把 redo prepare 刷盘）。
+2. <strong>Sync 阶段</strong>：对本组 binlog 执行<strong>一次 <code>fsync</code></strong> 刷入物理磁盘（并发越高，一次 <code>fsync</code> 摊薄的事务越多）。
+3. <strong>Commit 阶段</strong>：按顺序通知 InnoDB 引擎完成各事务的 commit 标记并释放锁。</p>
+<h3 id="94-2pc-redo-log-binlog">9.4 内部两阶段提交（2PC）：让 redo log 和 binlog 达成一致</h3>
+<p>如果先让 InnoDB 彻底提交再写 binlog，中间断电就会出现“主库有这笔订单，但 binlog 里没有，从库永远同步不到”；反过来先写 binlog 再提交 InnoDB，中间断电就会出现“主库没这单，从库却多了一单”。</p>
+<p>为了保证两份日志逻辑完全一致，MySQL 在单机内部引入了<strong>两阶段提交（2PC）</strong>：</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant C as 客户端
+    participant S as Server 层
+    participant I as InnoDB (redo)
+    participant B as binlog
+    C-&gt;&gt;S: COMMIT
+    S-&gt;&gt;I: 阶段1 (Prepare)：写 redo log 并标记 PREPARE，刷盘
+    I--&gt;&gt;S: Prepare 完成
+    S-&gt;&gt;B: 写完整 binlog 事务（含 XID），刷盘
+    B--&gt;&gt;S: binlog 落盘完成
+    S-&gt;&gt;I: 阶段2 (Commit)：写 redo log COMMIT 标记
+    I--&gt;&gt;S: Commit 完成
+    S--&gt;&gt;C: 返回提交成功</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>崩溃重启时的裁决规则极其清晰（<strong>以 binlog 是否完整落盘作为分水岭</strong>）：</p>
 <table>
 <thead>
 <tr>
-<th>崩溃时刻</th>
-<th>redo log 状态</th>
-<th>binlog 状态</th>
-<th>重启恢复行为</th>
+<th>崩溃瞬间的持久化证据</th>
+<th>重启恢复的裁决</th>
+<th>原因</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>时刻 1：prepare 之前</td>
-<td>无</td>
-<td>无</td>
-<td>直接回滚，主从均无此事务</td>
+<td>redo 还没到 PREPARE</td>
+<td><strong>回滚</strong></td>
+<td>事务根本未进入提交阶段</td>
 </tr>
 <tr>
-<td>时刻 2：prepare 后、binlog 写完前</td>
-<td><code>prepare</code>（含 XID）</td>
-<td>缺失或不完整</td>
-<td>binlog 不完整 → <strong>回滚</strong>，主从均无此事务</td>
+<td>redo 已 PREPARE，但 binlog 里没有对应完整 XID 事务</td>
+<td><strong>回滚</strong></td>
+<td>binlog 没落盘，从库看不到，主库也回滚以保一致</td>
 </tr>
 <tr>
-<td>时刻 3：binlog 写完后、commit 前</td>
-<td><code>prepare</code>（含 XID）</td>
-<td><strong>完整</strong>（含 <code>XID_EVENT</code>）</td>
-<td>用 XID 核对一致 → <strong>自动补提交</strong>，主从均有此事务</td>
+<td>redo 已 PREPARE，且 binlog 里有完整持久的对应 XID 事务</td>
+<td><strong>提交</strong></td>
+<td>binlog 已落盘可能被从库拉走，主库必须补齐提交</td>
 </tr>
 <tr>
-<td>时刻 4：commit 之后</td>
-<td><code>commit</code></td>
-<td>完整</td>
-<td>事务已提交，正常重放生效</td>
+<td>redo 已 COMMIT，但回执在网络里丢了</td>
+<td><strong>保留提交</strong></td>
+<td>事实已生效，客户端超时必须靠 <code>request_id</code> 查证</td>
 </tr>
 </tbody>
 </table>
-<p><strong>关键辨析</strong>：这是 MySQL <strong>单机内部</strong>对齐 redo log 与 binlog 的两阶段提交，与分布式事务中跨多个微服务的 2PC/XA 不是一回事，面试不要混答。</p>
-<p>崩溃重启时，InnoDB 先重放已提交的 redo log（前滚），再根据 undo log 回滚未提交的事务（撤销），确保磁盘数据页回到完全一致的状态。</p>
 <section class="tl-lab" data-lab="my-xid" id="lab-my-xid" aria-labelledby="lab-my-xid-title"><div class="tl-header"><strong id="lab-my-xid-title">两阶段提交的断电判决</strong><button class="tl-reset" type="button" hidden aria-label="重置两阶段提交的断电判决">重置</button></div><div class="tl-hint">把断电点从半条日志移到完整事务末尾，核对主库与复制结果。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
+<h3 id="95-pitr">9.5 崩溃恢复的真实过程与 PITR 误删恢复</h3>
+<blockquote>
+<p><strong>⚠️ 纠正一个流传极广的八股错误</strong>：很多人说“崩溃恢复时只重放已提交事务的 redo log”，<strong>这是错的！</strong>
+在真实的 InnoDB 崩溃恢复中，一个数据页上可能同时混合了已提交事务 A 和未提交事务 B 的修改，甚至共同依赖同一次 B+ 树页分裂。因此恢复严格分两步走：
+1. <strong>Redo 阶段（前滚）</strong>：从最后一个 Checkpoint 开始，<strong>重放所有大于数据页 LSN 的 redo log（包括已提交事务、未提交事务以及 undo 页本身的修改）</strong>，把所有数据页和 undo 页的物理结构还原到宕机那一刻的完整一致状态。
+2. <strong>Undo 阶段（回滚）</strong>：结合 binlog 裁决所有处于 <code>PREPARE</code> 状态的事务（有完整 binlog 的补提交，没有的回滚），然后利用刚刚恢复完整的 <strong>undo log</strong>，把所有未提交事务的修改全部干净回滚！</p>
+</blockquote>
+<p><strong>纸面验证</strong>：键盘原本剩 2 把。事务甲扣 1 把、插订单 106 并提交；事务乙随后扣 1 把（还没插订单，未提交），此时包含 <code>available = 0</code> 的脏页被刷到了磁盘，紧接着断电。重启恢复后键盘剩几把？
+答案是 <strong>1 把（且 106 存在）</strong>：Redo 阶段先确保物理页和 undo 页完整，Undo 阶段发现乙未提交，用乙的 undo 把库存从 0 回滚到 1，而甲已提交被保留。</p>
 <section class="tl-lab" data-lab="my-replay" id="lab-my-replay" aria-labelledby="lab-my-replay-title"><div class="tl-header"><strong id="lab-my-replay-title">崩溃后先重做再撤销</strong><button class="tl-reset" type="button" hidden aria-label="重置崩溃后先重做再撤销">重置</button></div><div class="tl-hint">改变磁盘页停留的位置，模拟未提交的第二笔扣减。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="94">9.4 主从复制与复制延迟</h3>
-<p>MySQL 默认采用<strong>异步复制</strong>，由三个线程协作完成：
-1. 主库 <strong>binlog dump 线程</strong>：读取主库 binlog 发送给从库；
-2. 从库 <strong>IO 线程</strong>：接收 binlog 写入本地 <strong>relay log（中继日志）</strong>；
-3. 从库 <strong>SQL 线程</strong>：读取并重放 relay log 中的变更到从库数据表。</p>
-<p><strong>GTID（全局事务标识符）</strong> 为每笔事务分配全局唯一 ID，主从切换或断点续传时不再需要手工算 binlog 文件名和偏移量。</p>
-<p><strong>为什么会出现主从延迟？怎么缓解？</strong>
-- <strong>成因</strong>：主库并发写入，从库重放能力跟不上（大事务、表无主键导致 row 模式全表找行、从库本身读负载过重）；
-- <strong>缓解</strong>：开启多线程并行复制（基于 <code>WRITESET</code> / <code>LOGICAL_CLOCK</code>）、拆小大事务、所有表必须有主键；
-- <strong>读写分离的“写后读”坑</strong>：刚下单成功立刻去从库查订单列表，可能因为几百毫秒延迟查不到。强一致读场景（如刚支付完查订单状态）应<strong>强制路由主库</strong>，或等待从库回放到目标 GTID 后再开启新事务读取。</p>
+<p><strong>如果是操作员误删且已经 <code>COMMIT</code> 了怎么办？</strong>
+崩溃恢复会忠实地保留已提交的误删！此时必须靠 <strong>全量备份 + binlog 按时间点/位置恢复（PITR）</strong>，在<strong>隔离的新实例</strong>上操作，绝不直接往线上库导：
+1. 找误删前最近一次全备（备份时用 <code>mysqldump --single-transaction --source-data=2</code>，备份文件头部注释里会精确记下快照对应的 binlog 文件名和起始位置 <code>P</code>）。
+2. 用 <code>mysqlbinlog --base64-output=DECODE-ROWS -vv</code> 解码 binlog，找到误删事务的<strong>起始位置 <code>Q</code></strong>（一定要停在整笔事务的起点之前，不能停在事务中间）。
+3. 在隔离实例先导入全备 <code>base.sql</code>（还原到位置 <code>P</code>），再用 <code>mysqlbinlog --start-position=P --stop-position=Q</code> 导出增量并回放，精准还原到误删前一瞬间，核对数据后再制定向线上回补的方案（不能粗暴覆盖误删之后的合法新订单）。</p>
+<h3 id="96">9.6 主从复制、并行复制与主从延迟排查</h3>
+<p>MySQL 主从复制走三段路，涉及三个核心线程：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    %% narrow: TD
+    M[主库提交写 binlog] --&gt;|Dump 线程推送| R[从库 I/O 线程接收]
+    R --&gt; RL[写入 Relay Log]
+    RL --&gt;|SQL / Coordinator 线程调度| W[Worker 线程并行回放]
+    W --&gt; S[从库提交可见]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<ul>
+<li><strong>binlog 三种格式</strong>：<code>STATEMENT</code>（记原始 SQL，日志小但遇到 <code>NOW()</code>/<code>UUID()</code> 易主从不一致）、<strong><code>ROW</code>（默认推荐，记录每一行变更前后的实际值，主从最一致且方便 CDC 解析）</strong>、<code>MIXED</code>（自动切换）。</li>
+<li><strong>异步 vs 半同步</strong>：默认异步复制主库提交不等从库；半同步复制（Semi-Sync）要求至少一个从库确认<strong>已收到并写入 Relay Log</strong> 才给客户端返回成功（降低主库宕机丢数据风险，但仍不保证从库已经回放完成）。</li>
+<li><strong>并行复制演进（解决单线程回放追不上主库并发写入）</strong>：</li>
+<li><strong><code>LOGICAL_CLOCK</code>（MySQL 5.7+）</strong>：利用主库组提交信息，在 binlog 里记录 <code>last_committed</code> 和 <code>sequence_number</code>。凡是在主库<strong>同一组提交</strong>（或锁持有期不重叠）的事务，证明它们在主库上本来就没有锁冲突，从库多个 Worker 就可以安全并行回放。</li>
+<li><strong><code>WRITESET</code>（MySQL 8.0 默认配合 <code>LOGICAL_CLOCK</code>）</strong>：更进一步！主库为每个事务修改的每一行计算主键/唯一键的哈希集合（WriteSet）。只要两个事务改的<strong>不是同一行</strong>（WriteSet 无交集），就算它们在主库上不是同一组提交，从库也能安全并行回放，极大缓解低并发主库下的从库延迟！</li>
+</ul>
+<p>排查主从延迟时，在从库执行 <code>SHOW REPLICA STATUS;</code>（旧版 <code>SHOW SLAVE STATUS;</code>）和 <code>SELECT * FROM performance_schema.replication_applier_status_by_worker;</code>：</p>
+<table>
+<thead>
+<tr>
+<th>现象</th>
+<th>瓶颈段</th>
+<th>典型原因与对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>主库已提交，从库 <code>Retrieved_Gtid_Set</code> 没收到</td>
+<td>传输段</td>
+<td>网络抖动、I/O 线程中断、主库 binlog 被提前清理</td>
+</tr>
+<tr>
+<td>已收到 Relay Log，但 <code>Executed_Gtid_Set</code> 落后越来越多</td>
+<td>回放段</td>
+<td>主库跑了大事务（单事务删百万行）、无主键表全表更新、热点行锁冲突、从库磁盘/规格太差</td>
+</tr>
+<tr>
+<td><code>Seconds_Behind_Source</code> 显示为 0，业务却查不到刚下的单</td>
+<td>指标失真或视图问题</td>
+<td>网络断续时 SQL 线程追平了落后的 I/O 线程也会显示 0！必须对比 GTID 集合；或应用连错了读快照</td>
+</tr>
+</tbody>
+</table>
 <section class="tl-lab" data-lab="my-lag" id="lab-my-lag" aria-labelledby="lab-my-lag-title"><div class="tl-header"><strong id="lab-my-lag-title">异步复制积压在哪一段</strong><button class="tl-reset" type="button" hidden aria-label="重置异步复制积压在哪一段">重置</button></div><div class="tl-hint">分别压低传输和回放速率，再停写观察追平时间。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="95">9.5 面试怎么答与常见坑</h3>
-<ul>
-<li><strong>问：为什么有了 redo log 还需要 binlog？</strong><br />
-  答：redo log 是 InnoDB 特有的物理循环写日志，空间有限会被覆盖，只负责单机崩溃恢复；binlog 是 Server 层全引擎通用的逻辑追加写日志，负责主从复制和任意时间点全量归档恢复，两者职责互补。</li>
-<li><strong>问：只有 binlog 能做到 crash-safe 吗？</strong><br />
-  答：不能。binlog 没有记录哪些脏页已刷盘、哪些没刷盘（没有 LSN / checkpoint 机制），崩溃后无法判断该重放哪些日志，也无法修复部分写脏页。</li>
-<li><strong>常见坑</strong>：在两阶段提交中，很多人误以为“崩溃在时刻 3（binlog 已完整落盘，redo 处于 prepare）会回滚”——错！因为 binlog 已经持久化且可能已被从库拉走，此时必须<strong>提交</strong>才能保证主从一致。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#91">9.1 三大日志核心对比</a></li><li class="lv3"><a href="#92-wal-1">9.2 WAL、刷盘策略与“双 1”配置</a></li><li class="lv3"><a href="#93">9.3 两阶段提交与崩溃恢复</a></li><li class="lv3"><a href="#94">9.4 主从复制与复制延迟</a></li><li class="lv3"><a href="#95">9.5 面试怎么答与常见坑</a></li></ul></div></aside></div>'
+<h3 id="97">9.7 写后立即读与计划内主从切换</h3>
+<p>解决“刚下单立刻跳转详情页却因为主从延迟查不到”的三种工程方案：
+1. <strong>核心链路强制走主库</strong>：下单后跳转订单详情、支付结果页等强一致路径直接路由主库，别依赖“写后 2 秒读主”这种脆弱的经验值。
+2. <strong>GTID 精确等待</strong>：主库提交后把该事务的 GTID 传给下游，从库查询前执行 <code>SELECT WAIT_FOR_EXECUTED_GTID_SET(@gtid, 1);</code>（返回 0 表示已追平，返回 1 表示超时则降级读主库），<strong>等完之后再开新事务读</strong>（如果先开 RR 快照再等，旧快照依然看不见！）。
+3. <strong>前端直接透传</strong>：下单接口已返回完整订单号与状态，详情页首屏直接展示或合并接口。</p>
+<p><strong>计划内主从切换（主库 P 切到从库 R）必须守住三条检查</strong>：
+1. <strong>先停写再取交接点</strong>：先切断业务写入口并给旧主开启 <code>super_read_only = ON</code>（挡住后台定时任务和连接池旧连接），排空在途事务后再读取 P 的最终 <code>@@global.gtid_executed</code> 记为 <code>@goal</code>。
+2. <strong>用集合差验全量一致</strong>：在 R 上等 <code>@goal</code> 执行完后，同时检查 <code>GTID_SUBSET(@goal, @@global.gtid_executed) = 1</code>（确认没缺任何事务）和 <code>GTID_SUBTRACT(@@global.gtid_executed, @goal) = ''</code>（确认 R 上没有多出不明来源的脏写入）。
+3. <strong>切流量并验探针</strong>：切换后写入一条探针记录并核对 <code>@@global.server_uuid</code>，确认新写全落到 R、旧主 P 彻底拒绝写入。</p>
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-08.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-10.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#91">9.1 一笔订单留下的三种日志</a></li><li class="lv3"><a href="#92-wal-redo-log">9.2 WAL 与 redo log 环形缓冲</a></li><li class="lv3"><a href="#93-doublewrite-1">9.3 页撕裂（Doublewrite）、双 1 策略与组提交</a></li><li class="lv3"><a href="#94-2pc-redo-log-binlog">9.4 内部两阶段提交（2PC）：让 redo log 和 binlog 达成一致</a></li><li class="lv3"><a href="#95-pitr">9.5 崩溃恢复的真实过程与 PITR 误删恢复</a></li><li class="lv3"><a href="#96">9.6 主从复制、并行复制与主从延迟排查</a></li><li class="lv3"><a href="#97">9.7 写后立即读与计划内主从切换</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="mysql:09",moduleId="mysql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

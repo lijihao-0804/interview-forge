@@ -1,7 +1,15 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>对象的创建、内存布局与访问 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-memory.css?v=22bb19a761"><script defer src="../../assets/transformer-labs/vm-memory.js?v=8c247d9e86"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link current" href="chapter-04.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">对象的创建、内存布局与访问</span></nav><div class="module-meta">Java 语言 · 第 4 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>对象的创建、内存布局与访问</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-tlab">追踪 TLAB 的分配指针</a><a href="#lab-vm-layout">逐字节拼出一个实例</a><a href="#lab-vm-handles">搬迁后要更新几条引用</a></nav><p>写下一句 <code>new User()</code> 时，JVM 底层要完成类检查、内存分配、零值初始化、写对象头、执行构造器五步。理解对象头和内存布局，才能打通并发课的 <code>synchronized</code> 锁升级和 GC 的分代年龄。</p>
-<h3 id="41">4.1 对象的创建流程</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:04"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">对象的创建、内存布局与访问</span></nav><div class="module-meta">Java 语言 · 第 4 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>对象的创建、内存布局与访问</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-tlab">追踪 TLAB 的分配指针</a><a href="#lab-vm-layout">逐字节拼出一个实例</a><a href="#lab-vm-handles">搬迁后要更新几条引用</a></nav><p>写下一句 <code>new Order(1001, 299)</code> 时，JVM 底层并不是一步到位，而是依次经历类加载检查、内存分配、零值初始化、设置对象头、执行构造器五步。这一章把 64 位 Mark Word 位图、TLAB 并发分配、指针压缩和逃逸分析全部拆开讲透。</p>
+<h3 id="41">4.1 对象的创建五步流程与字节码真相</h3>
+<p>先看 <code>Order o = new Order(1001, 299);</code> 编译后的字节码：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">0: new           #2    // 1. 类加载检查 + 2. 堆分配内存 + 3. 零值初始化 + 4. 写对象头，压入未初始化引用 u
+3: dup                 // 复制栈顶引用 u，因为下一步 invokespecial 会消耗掉一个 u
+4: sipush        1001  // 压入参数 1
+7: sipush        299   // 压入参数 2
+10: invokespecial #3   // 5. 调用构造器 Order.&lt;init&gt;:(II)V，消耗一个 u 和两个参数
+13: astore_1           // 把留下的已完成初始化的引用存入局部变量表 1 号槽 o
+</code></pre></div>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     new["执行 new 指令"] --&gt; check["1. 类加载检查&lt;br/&gt;检查类是否已加载、解析、初始化"]
     check --&gt;|未加载| load["触发类加载（第 9 章）"]
@@ -9,113 +17,280 @@
     check --&gt;|已加载| alloc["2. 分配内存&lt;br/&gt;TLAB 优先 / 指针碰撞 / 空闲列表"]
     alloc --&gt; zero["3. 初始化零值&lt;br/&gt;实例字段置 0 / false / null"]
     zero --&gt; head["4. 设置对象头&lt;br/&gt;Mark Word + 类型指针 + 数组长度"]
-    head --&gt; init["5. 执行构造器 init&lt;br/&gt;按代码初始化字段"]
-    init --&gt; done["对象可用"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>关键细节：
-1. <strong>分配方式取决于堆是否规整</strong>：使用带压缩整理功能的收集器（如 Serial、Parallel、G1 Region 内部）时，空闲内存连续，用<strong>指针碰撞（Bump the Pointer）</strong>，把分界指针往后挪对象大小即可；使用标记-清除（如 CMS）时内存有碎片，需维护<strong>空闲列表（Free List）</strong>；
-2. <strong>并发分配的线程安全（TLAB + CAS）</strong>：多线程同时 <code>new</code> 对象如果都去抢同一个指针，竞争会非常严重。HotSpot 默认开启 <strong>TLAB（Thread Local Allocation Buffer）</strong>：给每个线程在 Eden 区预先划一小块私有缓冲区，线程优先在自己的 TLAB 里无锁指针碰撞；TLAB 用完或对象太大放不下时，再用 CAS 申请新的 TLAB 或退回公共堆分配；</p>
+    head --&gt; init["5. 执行构造器 &amp;lt;init&amp;gt;&lt;br/&gt;按代码初始化字段与构造块"]
+    init --&gt; done["对象完整可用"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>两个高频工程关联：
+1. <strong>为什么双重检查锁（DCL）单例必须加 <code>volatile</code>？</strong> 因为 <code>instance = new Singleton()</code> 在底层分成了“分配内存并清零（步骤 2~4）”“执行 <code>&lt;init&gt;</code> 初始化字段（步骤 5）”“把引用赋值给 <code>instance</code>”三步。如果没有 <code>volatile</code> 禁止指令重排序，JIT 可能把引用赋值排到 <code>&lt;init&gt;</code> 之前，导致另一个线程拿到一个<strong>字段全是 0/null 的半初始化对象</strong>；
+2. <strong>为什么父类构造器里绝对不要调用可被子类重写的方法？</strong> 因为执行 <code>super()</code> 时，子类字段还停留在步骤 3 的零值状态，但动态分派已经指向子类的重写方法了——子类方法里读到的全是未初始化的 <code>0</code> 或 <code>null</code>。</p>
+<h3 id="42-tlab">4.2 多线程并发分配：指针碰撞、空闲列表与 TLAB</h3>
+<h4 id="_1">分配方式取决于堆是否规整</h4>
+<ul>
+<li><strong>指针碰撞（Bump the Pointer）</strong>：当使用带压缩整理的收集器（Serial、Parallel、G1 单个 Region 内部）时，已用内存和空闲内存严格分界，中间放一个 <code>top</code> 指针。分配 <span class="plain-math" aria-label="N">N</span> 字节只需把 <code>top</code> 往后挪 <span class="plain-math" aria-label="N">N</span> 字节即可，速度极快；</li>
+<li><strong>空闲列表（Free List）</strong>：当使用标记-清除收集器（如 CMS 老年代）时，空闲内存分散成碎片，JVM 必须维护一张链表记录可用块，分配时遍历查找合适大小的空洞并更新链表。</li>
+</ul>
+<h4 id="tlabthread-local-allocation-buffer">并发安全：TLAB（Thread-Local Allocation Buffer）</h4>
+<p>如果 100 个业务线程同时在 Eden 区里抢同一个 <code>top</code> 指针，哪怕用 CAS 乐观锁也会产生严重的总线缓存行乒乓效应。HotSpot 默认开启 <strong>TLAB</strong>（<code>-XX:+UseTLAB</code>）：
+- 每个线程在 Eden 区预先向堆领取一小块<strong>私有分配缓冲区</strong>（默认约占 Eden 的 1%，并随线程分配速率动态调整）；
+- 线程创建小对象时，直接在自己的 TLAB 里做<strong>无锁指针碰撞</strong>，完全没有线程竞争；
+- <strong>TLAB 只是分配隔离，不是访问隔离</strong>：一旦对象被发布到共享集合里，其他线程依然可以正常访问它。</p>
+<p><strong>TLAB 放不下时怎么办？</strong> 取决于剩余空间与 <code>refill_waste_limit</code>（允许浪费阈值）的比较。举个简化数值例子（假设某线程 TLAB 可用 128 字节，允许最大浪费 16 字节）：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">申请大小（已对齐）</th>
+<th style="text-align: right;">当前 TLAB 剩余</th>
+<th>JVM 决策</th>
+<th style="text-align: right;">结束后剩余</th>
+<th style="text-align: right;">共享堆申请</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">24 B</td>
+<td style="text-align: right;">128 B</td>
+<td>TLAB 内无锁指针碰撞</td>
+<td style="text-align: right;">104 B</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">96 B</td>
+<td style="text-align: right;">104 B</td>
+<td>TLAB 内无锁指针碰撞</td>
+<td style="text-align: right;">8 B</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">24 B</td>
+<td style="text-align: right;">8 B</td>
+<td>8 B ≤ 16 B（浪费可接受）：<strong>退休旧 TLAB</strong>，CAS 领新 128 B TLAB 再分配</td>
+<td style="text-align: right;">104 B</td>
+<td style="text-align: right;">128 B</td>
+</tr>
+<tr>
+<td style="text-align: right;">120 B</td>
+<td style="text-align: right;">104 B</td>
+<td>104 B &gt; 16 B（直接丢掉太浪费）：<strong>保留旧 TLAB</strong>，本次 120 B 走慢路径直接 CAS 在 Eden 公共区分配</td>
+<td style="text-align: right;">104 B</td>
+<td style="text-align: right;">120 B</td>
+</tr>
+<tr>
+<td style="text-align: right;">16 B</td>
+<td style="text-align: right;">104 B</td>
+<td>继续复用保留下来的旧 TLAB</td>
+<td style="text-align: right;">88 B</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<p>如果连 Eden 公共区也放不下，才会触发一次 Minor GC。用 <code>-Xlog:gc+tlab=debug</code> 可以看到每个线程的 TLAB <code>refills</code>、<code>slow allocs</code> 和浪费比例。</p>
 <section class="tl-lab" data-lab="vm-tlab" id="lab-vm-tlab" aria-labelledby="lab-vm-tlab-title"><div class="tl-header"><strong id="lab-vm-tlab-title">追踪 TLAB 的分配指针</strong><button class="tl-reset" type="button" hidden aria-label="重置追踪 TLAB 的分配指针">重置</button></div><div class="tl-hint">逐个送入对象，比较换块和绕过本地缓冲区的代价。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<ol start="3">
-<li><strong>为什么会有“半初始化对象”</strong>：第 3 步“初始化零值”和第 5 步“执行 <code>&lt;init&gt;</code>”是分开的。如果指令重排序把对象引用提前发布给其他线程，别的线程就会看到字段全是 0/null 的半初始化对象——这就是并发课里双重检查锁（DCL）必须加 <code>volatile</code> 的底层原因。</li>
-</ol>
-<h3 id="42">4.2 对象的内存布局与指针压缩</h3>
-<p>在 64 位 HotSpot 中，一个普通对象在堆里由三部分组成：</p>
+<h3 id="43-64-mark-word">4.3 对象的内存布局与 64 位 Mark Word 位图</h3>
+<p>在 64 位 HotSpot 虚拟机中，一个对象在堆里由三部分组成：<strong>对象头（Header）+ 实例数据（Instance Data）+ 对齐填充（Padding）</strong>。</p>
+<h4 id="64-hotspot-mark-word">64 位 HotSpot Mark Word 完整位布局（核心必考）</h4>
+<p>对象头中的 <strong>Mark Word</strong> 占 <strong>8 字节（64 bit）</strong>。为了节省内存，HotSpot 把它设计成一个高度复用的位字段——对象处于不同锁状态或 GC 状态时，这 64 bit 存的含义完全不同（以 HotSpot 64 位经典布局为例，从高位 bit 63 到低位 bit 0）：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">|&lt;---------------------------- 64 bits (8 Bytes) ----------------------------&gt;|
+| 56 bits (高位)                                      | 8 bits (低位)          |
+
+1. 无锁（Normal / Unlocked）：
+| unused:25 | identity_hashcode:31 | unused:1 | age:4 | biased_lock:0 | 01    |
+
+2. 偏向锁（Biased，JDK 15 起默认废弃 JEP 374，JDK 18+ 移除逻辑）：
+| JavaThread*:54           | epoch:2          | age:4 | biased_lock:1 | 01    |
+
+3. 轻量级锁（Lightweight Locked）：
+| ptr_to_lock_record (指向栈帧中 Lock Record 的指针):62                | 00    |
+
+4. 重量级锁（Heavyweight Locked）：
+| ptr_to_heavyweight_monitor (指向 ObjectMonitor 的指针):62            | 10    |
+
+5. GC 标记（Marked for GC）：
+| (空 / GC 内部转发指针 Forwarding Pointer):62                         | 11    |
+</code></pre></div>
+<p>这张位图直接回答了面试中四道超高频追问：
+1. <strong>为什么分代年龄最大值是 15？</strong> 因为 <code>age</code> 只占 <strong>4 bit</strong>，无符号最大值就是 <span class="plain-math" aria-label="2^4 - 1 = 15">2<sup>4</sup> - 1 = 15</span>，所以 <code>-XX:MaxTenuringThreshold</code> 不能超过 15；
+2. <strong>为什么计算过 <code>identityHashCode</code> 的对象无法进入偏向锁？</strong> 看第 1 行和第 2 行：<code>identity_hashcode</code> 占了 31 bit，一旦调用 <code>Object.hashCode()</code>（未重写）或 <code>System.identityHashCode()</code> 把哈希值写进 Mark Word，就没有地方再放 54 bit 的偏向线程指针 <code>JavaThread*</code> 了；如果对象正处于偏向锁状态又调用了 <code>identityHashCode</code>，会直接撤销偏向锁并膨胀为重量级锁（把哈希值转移到 <code>ObjectMonitor</code> 里保管）；
+3. <strong>轻量级锁/重量级锁期间，原本的哈希码和 GC 年龄去哪了？</strong> 升级轻量级锁时，JVM 会把原 Mark Word 拷贝一份（Displaced Mark Word）存到当前线程栈帧的 <code>Lock Record</code> 里；升级重量级锁时存到 <code>ObjectMonitor</code> 的 <code>_header</code> 字段里，解锁后再写回对象头；
+4. <strong>JDK 24/25 的紧凑对象头（Compact Object Headers, JEP 450 / JEP 519）</strong>：为了进一步压榨内存，HotSpot 把压缩后的 Klass Pointer 也塞进了 64 bit 的 Mark Word 里，普通对象头从 12 字节直接压缩到 <strong>8 字节</strong>，小对象密集的微服务可省下 10%~20% 的堆内存。</p>
+<h4 id="_2">对象整体结构与字段重排</h4>
 <table>
 <thead>
 <tr>
 <th>部分</th>
 <th>组成</th>
-<th>64 位默认大小（开启指针压缩）</th>
+<th>64 位默认（开启指针压缩）</th>
+<th>64 位关闭指针压缩</th>
 <th>说明</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>对象头（Header）</strong></td>
+<td><strong>对象头</strong></td>
 <td>Mark Word</td>
-<td>8 字节</td>
-<td>复用字段：存哈希码、GC 分代年龄（4 bit，最大 15）、锁标志位、偏向/轻量/重量级锁指针</td>
+<td>8 B</td>
+<td>8 B</td>
+<td>锁状态、哈希码、GC 年龄</td>
 </tr>
 <tr>
 <td></td>
 <td>类型指针（Klass Pointer）</td>
-<td>4 字节（关闭压缩为 8 字节）</td>
-<td>指向元空间中的类元数据，决定对象属于哪个类</td>
+<td>4 B</td>
+<td>8 B</td>
+<td>指向元空间里的类元数据 <code>Klass</code></td>
 </tr>
 <tr>
 <td></td>
 <td>数组长度（仅数组对象）</td>
-<td>4 字节</td>
+<td>4 B</td>
+<td>4 B</td>
 <td>记录数组元素个数</td>
 </tr>
 <tr>
-<td><strong>实例数据（Instance Data）</strong></td>
+<td><strong>实例数据</strong></td>
 <td>父类及本类所有实例字段</td>
-<td>按字段类型合计</td>
-<td>HotSpot 会按字段宽度重排（如 8B → 4B → 2B → 1B → 引用），减少内部空洞</td>
+<td>按字段合计</td>
+<td>按字段合计</td>
+<td>HotSpot 默认按宽度降序重排：<code>long/double(8B)</code> → <code>int/float(4B)</code> → <code>short/char(2B)</code> → <code>byte/boolean(1B)</code> → <code>reference</code>，尽量填满对齐空洞</td>
 </tr>
 <tr>
-<td><strong>对齐填充（Padding）</strong></td>
-<td>补齐字节</td>
-<td>0~7 字节</td>
-<td>HotSpot 要求任何对象的总大小必须是 <strong>8 字节的整数倍</strong></td>
+<td><strong>对齐填充</strong></td>
+<td>Padding</td>
+<td>0~7 B</td>
+<td>0~7 B</td>
+<td>任何对象的总大小必须是 <strong>8 字节的整数倍</strong>（<code>align(n, 8) = ceil(n / 8) × 8</code>）</td>
 </tr>
 </tbody>
 </table>
-<p><strong>手算一个对象有多大</strong>（64 位 + 开启指针压缩）：
-- <code>new Object()</code>：Mark Word（8B）+ Klass（4B）+ 对齐填充（4B）= <strong>16 字节</strong>；
-- 含一个 <code>int</code> 的类：Mark Word（8B）+ Klass（4B）+ <code>int</code>（4B）= <strong>16 字节</strong>（正好填进原本浪费的 4 字节对齐空洞，所以多加一个 <code>int</code> 对象总大小没变！）；
-- <code>new byte[1]</code>：Mark Word（8B）+ Klass（4B）+ 数组长度（4B）+ 1B 数据 + 7B 填充 = <strong>24 字节</strong>。</p>
+<h4 id="64">手算对象大小（64 位 + 默认开启指针压缩）</h4>
+<ul>
+<li><code>new Object()</code>：Mark Word (8B) + Klass (4B) + Padding (4B) = <strong>16 B</strong>；</li>
+<li><code>class Order { int id; byte[] payload; }</code>：Mark Word (8B) + Klass (4B) + <code>int id</code> (4B，恰好填进原本的 4B 空洞) + <code>payload</code> 引用 (4B) + Padding (4B) = <strong>24 B</strong>；</li>
+<li><code>new byte[4096]</code>：Mark Word (8B) + Klass (4B) + Length (4B) + 4096B 数据 = <strong>4112 B</strong>（恰好是 8 的倍数）；</li>
+<li><code>new byte[4097]</code>：16B + 4097B = 4113B → 向上 8 字节对齐 = <strong>4120 B</strong>（多 1 字节多花 8 字节）；</li>
+<li><code>new Object[3]</code>：16B + 3 × 4B = 28B → 向上对齐 = <strong>32 B</strong>（注意：空槽只占引用宽度，不自动创建元素对象）。</li>
+</ul>
+<p>用 JDK 自带的 <code>java.lang.instrument.Instrumentation#getObjectSize(obj)</code>（或 JOL 工具 <code>ClassLayout.parseInstance(obj).toPrintable()</code>）可以直接在本地验证上述数字。</p>
+<h4 id="64-32-gb-compressedoops">为什么 64 位堆超过 32 GB 时指针压缩（CompressedOops）会失效？</h4>
+<p>64 位机器原生指针占 8 字节，开启 <code>-XX:+UseCompressedOops</code>（默认开启）后，堆中普通对象引用压缩为 4 字节（32 位），不仅省内存，还能让 CPU L1/L2 Cache 装下更多对象引用。
+- 32 位整数原本只能表示 <span class="math-inline-wrap"><math class="math-inline" aria-label="2^32 = 4 G"><mrow><msup><mn>2</mn><mrow><mn>32</mn></mrow></msup><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mn>4</mn><mtext> G</mtext></mrow></math></span> 个地址；
+- 但 HotSpot 强制每个对象按 <strong>8 字节对齐</strong>，意味着合法对象起始地址的二进制<strong>末 3 位恒为 <code>000</code></strong>；
+- JVM 存引用时右移 3 位（丢掉末尾 3 个 0），读取时再左移 3 位解码：<code>address = base + (oop &lt;&lt; 3)</code>。这样 32 位就能寻址 <span class="math-inline-wrap"><math class="math-inline" aria-label="2^32 × 8 B = 32 GB"><mrow><msup><mn>2</mn><mrow><mn>32</mn></mrow></msup><mspace width=".18em"/><mo>×</mo><mspace width=".18em"/><mn>8</mn><mtext> B</mtext><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mn>32</mn><mtext> GB</mtext></mrow></math></span> 的堆空间；
+- 一旦 <code>-Xmx</code> 超过 ~32 GB（实际临界点略低于 32 GB，受 Zero-based 寻址和操作系统虚拟地址布局影响），压缩指针自动关闭，所有引用瞬间从 4 字节膨胀为 8 字节——<strong>线上经常出现“把 <code>-Xmx</code> 从 31 GB 调到 34 GB，可用对象容量反而变小、GC 更频繁”的反直觉现象</strong>。
+- 如果确实需要 32~64 GB 堆又想保压缩指针，可以配合 <code>-XX:ObjectAlignmentInBytes=16</code> 把对齐粒度提到 16 字节（跨度扩到 64 GB），但代价是小对象的对齐填充浪费会增大（比如 24 B 对象膨胀为 32 B），需要实测权衡。</p>
 <section class="tl-lab" data-lab="vm-layout" id="lab-vm-layout" aria-labelledby="lab-vm-layout-title"><div class="tl-header"><strong id="lab-vm-layout-title">逐字节拼出一个实例</strong><button class="tl-reset" type="button" hidden aria-label="重置逐字节拼出一个实例">重置</button></div><div class="tl-hint">切换类型指针和对齐粒度，找出多加一个字段却不增大实例的情况。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>为什么 64 位堆小于 32 GB 才推荐指针压缩（CompressedOops）？</strong>
-- 64 位地址原本占 8 字节，开启 <code>-XX:+UseCompressedOops</code>（默认开启）后引用压缩为 4 字节，既省内存又提高 CPU Cache 命中率；
-- 32 位指针本来只能寻址 <span class="math-inline-wrap"><math class="math-inline" aria-label="2^32 = 4 G"><mrow><msup><mn>2</mn><mrow><mn>32</mn></mrow></msup><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mn>4</mn><mtext> G</mtext></mrow></math></span> 个地址，但因为 HotSpot 对象按 <strong>8 字节对齐</strong>，地址末 3 位恒为 0，JVM 在寻址时自动左移 3 位（×8），因此 32 位压缩指针能覆盖 <span class="math-inline-wrap"><math class="math-inline" aria-label="4 G × 8 B = 32 GB"><mrow><mn>4</mn><mtext> G</mtext><mspace width=".18em"/><mo>×</mo><mspace width=".18em"/><mn>8</mn><mtext> B</mtext><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mn>32</mn><mtext> GB</mtext></mrow></math></span> 的堆空间；
-- 一旦 <code>-Xmx</code> 超过 ~32 GB（实际临界点略低于 32 GB），压缩指针自动失效，所有引用瞬间变回 8 字节——有时把堆从 31 GB 调到 33 GB，可用对象容量反而变小了。（注：JDK 24 引入实验性的紧凑对象头 JEP 450，进一步把对象头压到 8 字节。）</p>
-<h3 id="43">4.3 对象的访问定位</h3>
-<p>栈上的局部变量引用如何找到堆里的对象？主流有两种实现：</p>
+<h3 id="44">4.4 对象的访问定位</h3>
+<p>Java 栈帧里的引用变量 <code>o</code> 如何定位到堆里的对象实例？JVM 规范没有写死实现，主流有两种方案：</p>
 <table>
 <thead>
 <tr>
 <th>访问方式</th>
-<th>原理</th>
+<th>指针路径</th>
 <th>优点</th>
 <th>缺点</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>句柄池</strong></td>
-<td>栈引用 → 句柄池（含实例指针 + 类型指针） → 堆对象</td>
-<td>GC 移动对象时只需改句柄里的实例指针，栈引用不用改</td>
-<td>每次访问多一次间接寻址，且句柄池占额外空间</td>
+<td><strong>句柄池（Handle）</strong></td>
+<td>栈引用 → 句柄池（含实例数据指针 + 类型数据指针） → 堆对象 &amp; 元空间</td>
+<td>GC 移动对象时只需修改句柄里的实例指针，栈引用不用改</td>
+<td>每次访问多一次间接寻址；句柄池本身占额外内存</td>
 </tr>
 <tr>
-<td><strong>直接指针</strong></td>
-<td>栈引用直接指向堆对象地址（HotSpot 默认）</td>
-<td><strong>访问速度快</strong>（少一次指针跳转）</td>
-<td>GC 移动对象时，必须更新所有指向该对象的引用</td>
+<td><strong>直接指针（Direct Pointer）</strong></td>
+<td>栈引用 → 堆对象（对象头内含 Klass Pointer 指向元空间）</td>
+<td><strong>访问速度快</strong>，少一次指针跳转（<strong>HotSpot 默认采用</strong>）</td>
+<td>GC 移动对象时，必须通过转发表或屏障更新所有指向该对象的引用</td>
 </tr>
 </tbody>
 </table>
 <section class="tl-lab" data-lab="vm-handles" id="lab-vm-handles" aria-labelledby="lab-vm-handles-title"><div class="tl-header"><strong id="lab-vm-handles-title">搬迁后要更新几条引用</strong><button class="tl-reset" type="button" hidden aria-label="重置搬迁后要更新几条引用">重置</button></div><div class="tl-hint">增加指向同一对象的引用数，对比直接指针和句柄的更新位置。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="44">4.4 逃逸分析：标量替换与锁消除</h3>
-<p>并非所有 <code>new</code> 出来的对象都会落到堆上。JIT（C2 编译器）在编译热点方法时会做<strong>逃逸分析（Escape Analysis）</strong>：判断一个对象是否会“逃出”当前方法或线程（例如作为返回值返回、赋值给静态字段或外部对象的成员变量）。</p>
-<p>如果对象<strong>不逃逸</strong>，JIT 可以做两项关键优化：
-1. <strong>标量替换（Scalar Replacement，主力优化）</strong>：把聚合对象拆散成若干个基本类型局部变量，直接分配在栈帧或寄存器里，根本不在堆上创建对象，从而彻底免除 GC 压力。（注：HotSpot 实际靠标量替换实现，并没有真正意义上的“完整对象栈上分配”。）
-2. <strong>锁消除（Lock Elimination）</strong>：如果对象只在当前线程内部使用（如方法内局部创建的 <code>StringBuffer</code>），JIT 确认不可能存在多线程竞争，直接把里面的 <code>synchronized</code> 去掉。</p>
-<p>相关参数：<code>-XX:+DoEscapeAnalysis</code>、<code>-XX:+EliminateAllocations</code>、<code>-XX:+EliminateLocks</code>（HotSpot 默认全部开启）。</p>
-<h3 id="45">4.5 面试追问与常见坑</h3>
+<h3 id="45">4.5 逃逸分析：标量替换与锁消除</h3>
+<p>很多同学以为“只要写了 <code>new</code>，对象就一定在堆上分配”。在 HotSpot C2 编译器优化后，这并不一定成立。</p>
+<p>JIT 编译热点方法时会做<strong>逃逸分析（Escape Analysis）</strong>，判断对象的作用域：
+- <strong>不逃逸（NoEscape）</strong>：对象只在当前方法内部创建和使用，既没有被 <code>return</code> 出去，也没有赋值给静态字段或外部对象的成员变量，更没有传给外部未知方法；
+- <strong>方法逃逸（ArgEscape）</strong>：对象作为参数传给别的方法（如果被调方法被内联了，仍可能降级为不逃逸）；
+- <strong>线程逃逸（GlobalEscape）</strong>：对象被其他线程可见（如存入静态变量、实例字段或跨线程队列）。</p>
+<p>针对<strong>不逃逸</strong>的对象，C2 会做两项威力巨大的优化：
+1. <strong>标量替换（Scalar Replacement，主力优化）</strong>：Java 中的基本类型和引用叫<strong>标量</strong>（不可再分），对象叫<strong>聚合量</strong>。如果对象不逃逸，C2 直接把对象拆散成它的几个基本类型字段，放进 CPU 寄存器或当前栈帧的局部变量槽里，<strong>根本不在堆上分配对象，也没有对象头开销，更不会触发 GC</strong>！（注：HotSpot 靠标量替换实现免堆分配，并没有真正意义上的“完整对象栈上分配”。）
+2. <strong>锁消除（Lock Elimination）</strong>：如果对象只在单线程内使用，不可能被其他线程竞争，C2 会直接把同步锁去掉（例如方法内部局部创建并使用的 <code>StringBuffer.append()</code>）。</p>
+<h4 id="_3">用一段真实代码验证逃逸分析与标量替换</h4>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.lang.management.ManagementFactory</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">com.sun.management.ThreadMXBean</span><span class="p">;</span>
+
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">EscapeAnalysisDemo</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Point</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kd">final</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+<span class="w">        </span><span class="n">Point</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="na">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="na">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">volatile</span><span class="w"> </span><span class="n">Point</span><span class="w"> </span><span class="n">escaped</span><span class="p">;</span><span class="w"> </span><span class="c1">// 全局静态字段，用于强制制造线程逃逸</span>
+
+<span class="w">    </span><span class="c1">// 场景 1：Point 不逃逸，C2 会将其标量替换为局部变量 x 和 y，堆分配为 0</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">noEscape</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Point</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Point</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="na">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="na">y</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// 场景 2：Point 赋值给静态字段，发生线程逃逸，必须在堆上真实分配</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">withEscape</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Point</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Point</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+<span class="w">        </span><span class="n">escaped</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="na">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="na">y</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">runBatch</span><span class="p">(</span><span class="kt">boolean</span><span class="w"> </span><span class="n">escape</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">count</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">escape</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">withEscape</span><span class="p">(</span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">noEscape</span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">sum</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">ThreadMXBean</span><span class="w"> </span><span class="n">bean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ManagementFactory</span><span class="p">.</span><span class="na">getPlatformMXBean</span><span class="p">(</span><span class="n">ThreadMXBean</span><span class="p">.</span><span class="na">class</span><span class="p">);</span>
+<span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">tid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">().</span><span class="na">getId</span><span class="p">();</span>
+
+<span class="w">        </span><span class="c1">// 充分预热，触发 C2 分层编译与内联</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">runBatch</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">100_000</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">boolean</span><span class="w"> </span><span class="n">escape</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="kt">boolean</span><span class="o">[]</span><span class="p">{</span><span class="kc">false</span><span class="p">,</span><span class="w"> </span><span class="kc">true</span><span class="p">})</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">long</span><span class="w"> </span><span class="n">before</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bean</span><span class="p">.</span><span class="na">getThreadAllocatedBytes</span><span class="p">(</span><span class="n">tid</span><span class="p">);</span>
+<span class="w">            </span><span class="kt">long</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">runBatch</span><span class="p">(</span><span class="n">escape</span><span class="p">,</span><span class="w"> </span><span class="mi">1_000_000</span><span class="p">);</span>
+<span class="w">            </span><span class="kt">long</span><span class="w"> </span><span class="n">allocated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bean</span><span class="p">.</span><span class="na">getThreadAllocatedBytes</span><span class="p">(</span><span class="n">tid</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">before</span><span class="p">;</span>
+<span class="w">            </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">printf</span><span class="p">(</span><span class="s">&quot;escape=%-5s sum=%d allocated=%d bytes%n&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">escape</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="p">,</span><span class="w"> </span><span class="n">allocated</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>用下面两组命令对比运行（<code>Point</code> 在 64 位压缩指针下占 24 字节：8B Mark Word + 4B Klass + 4B <code>x</code> + 4B <code>y</code> + 4B Padding）：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash">javac<span class="w"> </span>--release<span class="w"> </span><span class="m">17</span><span class="w"> </span>EscapeAnalysisDemo.java
+<span class="c1"># 默认开启逃逸分析（-XX:+DoEscapeAnalysis -XX:+EliminateAllocations）</span>
+java<span class="w"> </span>-Xmx128m<span class="w"> </span>-Xbatch<span class="w"> </span>EscapeAnalysisDemo
+<span class="c1"># 预期输出：</span>
+<span class="c1"># escape=false sum=1000000000000 allocated=0 bytes</span>
+<span class="c1"># escape=true  sum=1000000000000 allocated=24000000 bytes</span>
+
+<span class="c1"># 手动关闭逃逸分析再跑一次</span>
+java<span class="w"> </span>-Xmx128m<span class="w"> </span>-Xbatch<span class="w"> </span>-XX:-DoEscapeAnalysis<span class="w"> </span>EscapeAnalysisDemo
+<span class="c1"># 预期输出：</span>
+<span class="c1"># escape=false sum=1000000000000 allocated=24000000 bytes</span>
+<span class="c1"># escape=true  sum=1000000000000 allocated=24000000 bytes</span>
+</code></pre></div>
+<p><strong>为什么业务代码里很多“看似局部”的对象没有被标量替换？</strong>
+HotSpot C2 的经典逃逸分析是<strong>流不敏感（flow-insensitive）</strong>的：只要方法里有一条极少走到的 <code>if (debug) logList.add(p)</code> 分支让 <code>p</code> 逃逸，或者方法太大没能内联、或者对象是超过 64 个元素的大数组（<code>-XX:EliminateAllocationArraySizeLimit=64</code>），C2 就会放弃标量替换，老老实实回堆分配。</p>
+<h3 id="46">4.6 面试追问与常见坑</h3>
 <ul>
-<li><strong>问：<code>Object o = new Object()</code> 在 64 位 JVM 里占多少字节？</strong></li>
-<li>答：默认开启指针压缩时占 <strong>16 字节</strong>（8B Mark Word + 4B Klass Pointer + 4B 对齐填充）；关闭指针压缩（<code>-XX:-UseCompressedClassPointers</code>）时也占 16 字节（8B + 8B，无需填充）。另外栈帧的局部变量表里引用 <code>o</code> 本身占 1 个槽（4 字节或 8 字节取决于栈帧槽实现）。</li>
-<li><strong>问：为什么分代年龄上限是 15？</strong></li>
-<li>答：因为 Mark Word 里留给 GC 分代年龄的字段只有 <strong>4 bit</strong>，最大无符号整数就是 <span class="plain-math" aria-label="2^4 - 1 = 15">2<sup>4</sup> - 1 = 15</span>。所以 <code>-XX:MaxTenuringThreshold</code> 设大于 15 会报错或无效。</li>
-<li><strong>常见坑</strong>：把 <code>synchronized</code> 锁升级和对象头割裂开背。其实锁升级（无锁 → 偏向锁[JDK 15 起默认废弃] → 轻量级锁 → 重量级锁）本质就是不断改写对象头里的 <strong>Mark Word</strong>。</li>
+<li><strong>问：<code>Object o = new Object()</code> 在 64 位 JVM 里到底占多少字节？</strong></li>
+<li>答：默认开启压缩类指针时：8B Mark Word + 4B Klass Pointer + 4B 对齐填充 = <strong>16 字节</strong>；关闭压缩类指针（<code>-XX:-UseCompressedClassPointers</code>）时：8B Mark Word + 8B Klass Pointer = <strong>16 字节</strong>（刚好对齐无需填充）。别忘了如果是问“这行代码一共占多少”，栈帧局部变量表里引用 <code>o</code> 还占 1 个槽。</li>
+<li><strong>问：标量替换后对象没在堆上创建，那如果运行中突然触发反优化（Deoptimization），解释器需要这个对象怎么办？</strong></li>
+<li>答：C2 编译时会在安全点元数据里记录标量替换的映射关系；一旦发生反优化退回解释执行，JVM 会在 <code>Deoptimization::realloc_objects</code> 里把这些寄存器/栈槽里的标量字段<strong>重新在堆上物化（Re-materialize）</strong>成真正的对象，保证 Java 语义完全一致。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41">4.1 对象的创建流程</a></li><li class="lv3"><a href="#42">4.2 对象的内存布局与指针压缩</a></li><li class="lv3"><a href="#43">4.3 对象的访问定位</a></li><li class="lv3"><a href="#44">4.4 逃逸分析：标量替换与锁消除</a></li><li class="lv3"><a href="#45">4.5 面试追问与常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-03.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-05.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#41">4.1 对象的创建五步流程与字节码真相</a></li><li class="lv3"><a href="#42-tlab">4.2 多线程并发分配：指针碰撞、空闲列表与 TLAB</a></li><li class="lv3"><a href="#43-64-mark-word">4.3 对象的内存布局与 64 位 Mark Word 位图</a></li><li class="lv3"><a href="#44">4.4 对象的访问定位</a></li><li class="lv3"><a href="#45">4.5 逃逸分析：标量替换与锁消除</a></li><li class="lv3"><a href="#46">4.6 面试追问与常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:04",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

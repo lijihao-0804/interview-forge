@@ -1,7 +1,13 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>垃圾回收算法与分代收集 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-collect.css?v=2e9590d5ac"><script defer src="../../assets/transformer-labs/vm-collect.js?v=b84addd52e"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-trace.css?v=0ab3350374"><script defer src="../../assets/transformer-labs/vm-trace.js?v=6346c4ca97"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">垃圾回收算法与分代收集</span></nav><div class="module-meta">Java 语言 · 第 6 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>垃圾回收算法与分代收集</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-holes">空闲总量为何够用却分配失败</a><a href="#lab-vm-compact">原地滑动与引用修正</a><a href="#lab-vm-copy">用两根指针完成半区复制</a><a href="#lab-vm-cards">从字段偏移定位脏卡</a><a href="#lab-vm-colors">手推三色标记队列</a><a href="#lab-vm-satb">重放一次并发漏标</a></nav><p>三大基础算法（标记-清除、标记-复制、标记-整理）是所有垃圾收集器的积木。把它们的代价模型和并发标记的“三色标记”搞明白，第 7 章的 CMS、G1、ZGC 一看就通。</p>
-<h3 id="61-gc">6.1 三种基础 GC 算法</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">垃圾回收算法与分代收集</span></nav><div class="module-meta">Java 语言 · 第 6 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>垃圾回收算法与分代收集</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-holes">空闲总量为何够用却分配失败</a><a href="#lab-vm-compact">原地滑动与引用修正</a><a href="#lab-vm-copy">用两根指针完成半区复制</a><a href="#lab-vm-cards">从字段偏移定位脏卡</a><a href="#lab-vm-colors">手推三色标记队列</a><a href="#lab-vm-satb">重放一次并发漏标</a></nav><p>三大基础算法（标记-清除、标记-复制、标记-整理）和并发标记的“三色标记”是所有现代垃圾收集器的底层积木。把这章吃透，第 7 章看 CMS、G1、ZGC、Shenandoah 就是降维打击。</p>
+<h3 id="61-gc">6.1 三种基础 GC 算法与代价模型</h3>
+<p>假设一段 16 格内存里，<code>A</code>、<code>B</code>、<code>C</code> 存活，<code>X</code>、<code>Y</code>、<code>Z</code> 已死：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">下标    0 1 2 3 4 5 6 7 8 9 a b c d e f
+回收前  A A X X B B B Y Y C C Z Z Z Z .
+清除后  A A . . B B B . . C C . . . . .   &lt;-- 空闲 9 格，但最大连续块仅 5 格（外部碎片）
+整理后  A A B B B C C . . . . . . . . .   &lt;-- 空闲 9 格完全连续，分配只需指针碰撞
+</code></pre></div>
 <table>
 <thead>
 <tr>
@@ -15,24 +21,24 @@
 <tbody>
 <tr>
 <td><strong>标记-清除（Mark-Sweep）</strong></td>
-<td>标记存活对象 → 原地回收未标记空间</td>
-<td>实现简单、不移动对象</td>
-<td>产生大量<strong>内存碎片</strong>，大对象分配失败会提前触发 GC</td>
+<td>标记存活对象 → 将未标记区间归还空闲链表</td>
+<td>实现简单、不移动对象、无需修正引用</td>
+<td>产生大量<strong>外部碎片</strong>，导致大对象分配失败提前触发 GC；分配需遍历空闲链表</td>
 <td>CMS 老年代</td>
 </tr>
 <tr>
 <td><strong>标记-复制（Mark-Copy）</strong></td>
-<td>把存活对象复制到另一块空闲区 → 整块清空原区</td>
-<td><strong>无碎片</strong>、分配只需指针碰撞；耗时只与<strong>存活对象数</strong>成正比</td>
-<td>空间利用率低（需预留空闲区）；存活率高时复制开销爆炸</td>
-<td>新生代（Eden + S0/S1）</td>
+<td>将存活对象复制到另一块干净空闲区 → 整块清空原区</td>
+<td><strong>无碎片</strong>、分配只需指针碰撞；耗时为 <span class="math-inline-wrap"><math class="math-inline" aria-label="O(存活对象数)"><mrow><mi mathvariant="normal">O</mi><mo>(</mo><mtext>存活对象数</mtext><mo>)</mo></mrow></math></span></td>
+<td>需预留额外空闲区（空间利用率低）；存活率高时复制成本爆炸</td>
+<td>新生代（Eden + S0/S1）、G1 Region 间疏散</td>
 </tr>
 <tr>
 <td><strong>标记-整理（Mark-Compact）</strong></td>
-<td>标记存活对象 → 全部向一端滑动紧凑 → 清理边界外空间</td>
+<td>标记存活对象 → 全部向一端滑动紧凑 → 修正所有引用并清理边界外空间</td>
 <td><strong>无碎片</strong>且内存利用率 100%</td>
-<td>移动对象并修正所有引用，STW 停顿较长</td>
-<td>老年代（Parallel Old / Serial Old）</td>
+<td>移动对象并更新全堆/栈引用，STW 停顿较长</td>
+<td>老年代（Serial Old / Parallel Old / G1 Full GC）</td>
 </tr>
 </tbody>
 </table>
@@ -40,85 +46,158 @@
 
 <section class="tl-lab" data-lab="vm-compact" id="lab-vm-compact" aria-labelledby="lab-vm-compact-title"><div class="tl-header"><strong id="lab-vm-compact-title">原地滑动与引用修正</strong><button class="tl-reset" type="button" hidden aria-label="重置原地滑动与引用修正">重置</button></div><div class="tl-hint">保留或清除前缀对象，再移动整理边界，计算实际搬移量。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
+<h4 id="cheney">深入一步：Cheney 广度优先复制算法是怎么工作的？</h4>
+<p>复制算法不仅要把对象搬走，还要保证“原来指向旧地址的引用全部改成新地址”，并且遇到循环引用（A 指 B，B 指 A）时不能死循环。经典实现是 <strong>Cheney BFS 算法</strong>，在目标空闲区维护两个指针：
+- <strong><code>free</code></strong>：下一个可放置副本的空闲位置；
+- <strong><code>scan</code></strong>：第一个尚未扫描内部引用字段的副本位置。</p>
+<p>假设根 <code>R1 -&gt; A</code>（大小 2，引用 B、C），<code>R2 -&gt; B</code>（大小 3，引用 A），<code>C</code>（大小 2，无引用）：
+1. 处理根 <code>R1</code>：复制 <code>A</code> 到目标区偏移 <code>0</code>，在旧 <code>A</code> 的对象头写上<strong>转发指针（Forwarding Pointer：<code>oldA -&gt; 0</code>）</strong>，改写 <code>R1 = 0</code>，<code>free</code> 推进到 <code>2</code>；
+2. 处理根 <code>R2</code>：复制 <code>B</code> 到偏移 <code>2</code>，写转发指针 <code>oldB -&gt; 2</code>，改写 <code>R2 = 2</code>，<code>free</code> 推进到 <code>5</code>；
+3. 扫描 <code>scan=0</code>（即新 <code>A</code> 的字段）：发现引用的 <code>B</code> 已有转发指针 <code>2</code>，直接改字段为 <code>2</code>（不重复复制）；发现 <code>C</code> 未复制，把 <code>C</code> 复制到偏移 <code>5</code>，写转发指针 <code>oldC -&gt; 5</code>，<code>free</code> 推进到 <code>7</code>，<code>scan</code> 推进到 <code>2</code>；
+4. 扫描 <code>scan=2</code>（新 <code>B</code>）：回边指向 <code>A</code>，查转发指针改为 <code>0</code>，<code>scan</code> 推进到 <code>5</code>；
+5. 扫描 <code>scan=5</code>（新 <code>C</code>）：无引用字段，<code>scan</code> 推进到 <code>7</code>。此时 <strong><code>scan == free</code></strong>，复制彻底完成！</p>
 <section class="tl-lab" data-lab="vm-copy" id="lab-vm-copy" aria-labelledby="lab-vm-copy-title"><div class="tl-header"><strong id="lab-vm-copy-title">用两根指针完成半区复制</strong><button class="tl-reset" type="button" hidden aria-label="重置用两根指针完成半区复制">重置</button></div><div class="tl-hint">移动扫描游标，切换 C 的存活状态，核对转发表。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>一句话看清选型数学逻辑</strong>：
-- 标记-复制的成本是 <span class="math-inline-wrap"><math class="math-inline" aria-label="O(存活对象数)"><mrow><mi mathvariant="normal">O</mi><mo>(</mo><mtext>存活对象数</mtext><mo>)</mo></mrow></math></span>；
-- 标记-清除与标记-整理的成本与整个区域大小相关。
-新生代 95% 以上对象朝生夕灭、存活极少，用复制算法只搬那 5% 最划算；老年代存活率高，复制成本爆炸，只能用整理或清除。</p>
-<h3 id="62">6.2 分代收集与跨代引用（卡表 / 记忆集）</h3>
+<h3 id="62-card-tablerset">6.2 分代收集与跨代引用：卡表（Card Table）与记忆集（RSet）</h3>
+<p>分代收集建立在两条统计规律之上：
+- <strong>弱分代假说</strong>：绝大多数对象都是朝生夕灭的（90%~98% 的对象活不过第一次 Minor GC）；
+- <strong>强分代假说</strong>：熬过越多次 GC 的对象，越难消亡。</p>
+<p>据此，新生代存活极少，用<strong>标记-复制</strong>（只搬那 2%~10%）最划算；老年代存活率高，用<strong>标记-整理</strong>或<strong>并发标记-清除/分区复制</strong>更合适。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
-    subgraph 新生代
+    subgraph 新生代["新生代（标记-复制）"]
         E["Eden（约 80%）"] --&gt; S0["Survivor 0（约 10%）"]
         S0 &lt;--&gt; S1["Survivor 1（约 10%）"]
     end
-    S1 --&gt;|达龄/动态年龄晋升| O["老年代 Old"]
+    S1 --&gt;|达龄 / 动态年龄晋升| O["老年代 Old"]
     E --&gt;|大对象直接进入| O</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>分代收集建立在两条经验假说上：
-1. <strong>弱分代假说</strong>：绝大多数对象都是朝生夕灭的；
-2. <strong>强分代假说</strong>：熬过越多次 GC 的对象，越难消亡。</p>
-<p><strong>核心难题：跨代引用怎么办？</strong>
-Minor GC 只回收新生代，但老年代对象可能持有指向新生代对象的引用（例如全局缓存里塞了一个新创建的对象）。如果 Minor GC 不扫描这些老年代引用，就会把活的新生代对象错误回收；但如果每次 Minor GC 都把整个老年代扫一遍，分代收集就失去了意义。</p>
-<p><strong>解法：记忆集（Remembered Set）与卡表（Card Table）</strong>
-- <strong>卡表</strong>是记忆集最常见的实现：把整个老年代按 <strong>512 字节</strong>划分成一个个“卡页（Card Page）”，用一个字节数组（卡表）一一对应；
-- 每当引用字段赋值时，JIT 插入一小段<strong>写屏障（Write Barrier）</strong>代码：只要发现老年代对象引用了新生代对象，就把该老年代对象所在的卡页标记为 <strong>Dirty（脏卡）</strong>；
-- Minor GC 时，只需把卡表中标脏的那些 512 字节卡页加入 GC Roots 扫描，无需扫描整个老年代。</p>
+<h4 id="_1">核心难题：跨代引用怎么避免全堆扫描？</h4>
+<p>Minor GC 只回收新生代，但如果老年代的某个全局 <code>HashMap</code> 里刚刚塞进了一个新生代对象 <code>Y</code>，Minor GC 时如果不把这条老年代引用当成根，<code>Y</code> 就会被误删！可如果每次 Minor GC 都把整个 10 GB 的老年代扫一遍，分代收集就失去了意义。</p>
+<p><strong>解法：记忆集（Remembered Set）+ 卡表（Card Table）+ 写后屏障（Post-Write Barrier）</strong>
+1. <strong>卡表结构</strong>：HotSpot 把整个堆按 <strong>512 字节</strong>划分成一个个<strong>卡页（Card Page）</strong>，在堆外维护一个字节数组 <code>byte[] card_table</code>（1 字节对应 512 字节堆内存，仅占堆容量的 1/512，即 1 GB 堆只需 2 MB 卡表）；
+2. <strong>卡号计算</strong>：任意堆地址 <code>addr</code> 对应的卡表下标只需一次右移：<strong><code>card_index = addr &gt;&gt; 9</code></strong>（因为 <span class="plain-math" aria-label="2^9 = 512">2<sup>9</sup> = 512</span>）；
+3. <strong>写后屏障（Post-Write Barrier）</strong>：JIT 编译引用赋值指令（如 <code>oldObj.field = youngObj</code>）时，在赋值后自动插入几条机器指令：判断如果属于跨代（老→新）引用，就把被写字段所在卡页对应的卡表字节标记为 <strong><code>Dirty</code>（值为 0）</strong>；
+4. <strong>Minor GC 扫描</strong>：只需遍历卡表，找出所有标脏的卡页，把这些 512 字节卡页里的对象作为额外 GC Roots 加入扫描，彻底免除了扫描整个老年代的开销。</p>
+<p><strong>一个隐藏的性能细节（伪共享 False Sharing）</strong>：
+现代 CPU 缓存行是 <strong>64 字节</strong>，而卡表 1 字节对应 512 字节堆内存，所以 <strong>1 个 64 字节的卡表缓存行覆盖了整整 32 KB 的堆内存</strong>！高并发下如果多个线程同时修改这 32 KB 内不同老年代对象的引用，就会反复写同一个卡表缓存行导致严重的缓存行乒乓。HotSpot 提供 <code>-XX:+UseCondCardMark</code>（条件卡标记）：写屏障先读卡表字节，如果已经是脏的就不再执行写操作，以多一次读换取减少高并发写冲突。</p>
 <section class="tl-lab" data-lab="vm-cards" id="lab-vm-cards" aria-labelledby="lab-vm-cards-title"><div class="tl-header"><strong id="lab-vm-cards-title">从字段偏移定位脏卡</strong><button class="tl-reset" type="button" hidden aria-label="重置从字段偏移定位脏卡">重置</button></div><div class="tl-hint">把第二次写入移过 512 字节边界，看扫描范围如何合并。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="63">6.3 并发标记：三色标记与漏标修复</h3>
-<p>为了缩短 STW，CMS、G1、ZGC 都把最耗时的“可达性遍历”放到并发阶段，与用户线程同时运行。业界用<strong>三色标记（Tri-color Marking）</strong>来描述并发标记过程：</p>
+<h3 id="63-satb-vs">6.3 并发标记：三色标记与漏标推演（SATB vs 增量更新）</h3>
+<p>为了避免标记阶段超长 STW，CMS、G1、ZGC 都把可达性遍历放到<strong>并发标记</strong>阶段，让 GC 线程和业务线程（赋值器 Mutator）同时跑。业界用<strong>三色标记（Tri-color Marking）</strong>抽象这一过程：</p>
 <ul>
-<li><strong>白色</strong>：尚未被 GC 访问到（标记结束仍为白色 = 垃圾）；</li>
-<li><strong>灰色</strong>：对象自身已被访问，但它引用的子对象还没扫描完；</li>
-<li><strong>黑色</strong>：对象自身和它的直接引用都已扫描完（安全存活，不会再重扫）。</li>
+<li><strong>白色</strong>：尚未被 GC 访问到（标记结束仍为白色 = 垃圾，会被回收）；</li>
+<li><strong>灰色</strong>：对象自身已被访问，但它内部的引用字段还没全部扫描完（正躺在工作队列里）；</li>
+<li><strong>黑色</strong>：对象自身和它直接引用的所有子对象都已扫描完毕（确定存活，不会再回头重扫）。</li>
 </ul>
 <section class="tl-lab" data-lab="vm-colors" id="lab-vm-colors" aria-labelledby="lab-vm-colors-title"><div class="tl-header"><strong id="lab-vm-colors-title">手推三色标记队列</strong><button class="tl-reset" type="button" hidden aria-label="重置手推三色标记队列">重置</button></div><div class="tl-hint">改变扫描顺序，跟踪共享子节点 D 是否会重复入队。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>并发标记的两类问题</strong>：
-1. <strong>多标（浮动垃圾）</strong>：原本标灰/标黑的对象在并发期间断开了引用，本轮不会被回收，变成“浮动垃圾”——<strong>无害</strong>，留到下轮 GC 清理即可；
-2. <strong>漏标（致命 Bug）</strong>：存活对象被错误标白并回收，直接导致程序崩溃！</p>
-<p><strong>漏标必须同时满足两个充要条件</strong>（面试必背）：
-1. <strong>赋值器插入</strong>了一条从<strong>黑色对象指向白色对象</strong>的新引用；
-2. <strong>赋值器删除</strong>了所有从<strong>灰色对象直接或间接指向该白色对象</strong>的引用。</p>
-<p>只要用<strong>写屏障</strong>破坏其中任意一条，就能彻底杜绝漏标：</p>
+<h4 id="_2">并发标记的两类偏差</h4>
+<ol>
+<li><strong>多标（浮动垃圾 Floating Garbage）</strong>：对象已经标灰/标黑了，随后业务线程把它的引用断开了。本轮它不会被回收，成了“浮动垃圾”——<strong>安全无害</strong>，只是稍微多占一点内存，留到下一轮 GC 清理即可；</li>
+<li><strong>漏标（致命 Bug）</strong>：存活对象在标记结束时仍是白色，被 GC 错误回收，直接导致程序读到悬空指针或崩溃！</li>
+</ol>
+<h4 id="a-b-c">手把手推演：<code>A -&gt; B -&gt; C</code> 漏标现场</h4>
+<p>设想堆里有四个对象：<code>A</code>、<code>B</code>、<code>C</code>、<code>D</code>。初始引用关系为 <code>B.ref = C</code>，<code>C.ref = D</code>（<code>C</code> 后面还挂着对象 <code>D</code>）。并发标记进行到中途：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">时刻 t0（初始态）：
+  [黑 A] (已扫完，A.ref = null)
+  [灰 B] (待扫描，B.ref = C) ──&gt; [白 C] ──&gt; [白 D]
+
+时刻 t1（业务线程执行 A.ref = C）：
+  [黑 A] ──(新引用)──&gt; [白 C] ──&gt; [白 D]
+  [灰 B] ───────────&gt; [白 C]
+  注意：此时因为 A 已经是黑色，GC 不会回头再扫描 A！
+
+时刻 t2（业务线程执行 B.ref = null）：
+  [黑 A] ───────────&gt; [白 C] ──&gt; [白 D]
+  [灰 B] (B.ref = null，断开了通往 C 的路径！)
+
+时刻 t3（GC 线程扫描 B）：
+  GC 扫描完 B，发现 B 没有任何引用，把 B 标黑。
+  灰色队列清空，并发标记结束！
+  最终结果：C 和 D 依然被活对象 A 强引用着，却都是白色 —— 致命漏标！
+</code></pre></div>
+<p>从上面的推演可以一眼看出，<strong>漏标发生必须同时满足以下两个充要条件</strong>（Wilson 定理，面试必背）：
+1. <strong>条件一</strong>：赋值器插入了一条或多条从<strong>黑色对象指向白色对象</strong>的新引用（<code>t1: A.ref = C</code>）；
+2. <strong>条件二</strong>：赋值器删除了全部从<strong>灰色对象直接或间接指向该白色对象</strong>的引用（<code>t2: B.ref = null</code>）。</p>
+<p>只要用写屏障<strong>破坏其中任意一个条件</strong>，就能从数学上彻底杜绝漏标！两大主流方案正好分别拦截条件一和条件二：</p>
+<h4 id="incremental-update-cms">方案一：增量更新（Incremental Update）—— CMS 采用，破坏条件一</h4>
+<ul>
+<li><strong>拦截点</strong>：在 <code>t1</code> 执行 <code>A.ref = C</code> 时，<strong>写后屏障（Post-Write Barrier）</strong>检测到是“黑对象指向白对象”的新引用，立刻把黑对象 <code>A</code> 记录进增量更新队列（逻辑上把 <strong><code>A</code> 重新变灰</strong>）；</li>
+<li><strong>Remark 阶段修复</strong>：重新标记（短 STW）时，以 <code>A</code> 为根<strong>重新深度扫描 <code>A</code> 的所有引用字段</strong>，于是顺着 <code>A.ref</code> 发现 <code>C</code>，再顺着 <code>C.ref</code> 发现 <code>D</code>，把 <code>C</code> 和 <code>D</code> 全部标黑，挽救成功！</li>
+<li><strong>代价</strong>：Remark 阶段必须重扫被重新变灰的黑色对象（如果 <code>A</code> 是一个包含 10 万个槽的 <code>Object[]</code>，重扫耗时不可控，容易拖长 Remark STW）。</li>
+</ul>
+<h4 id="satb-snapshot-at-the-beginning-g1-zgc">方案二：原始快照（SATB, Snapshot-At-The-Beginning）—— G1 / 分代 ZGC 采用，破坏条件二</h4>
+<ul>
+<li><strong>拦截点</strong>：在 <code>t2</code> 执行 <code>B.ref = null</code>（覆盖旧引用）<strong>之前</strong>，<strong>写前屏障（Pre-Write Barrier）</strong>先把旧值 <code>C</code> 读出来，压入线程本地的 <strong>SATB 缓冲区</strong>，然后再把 <code>B.ref</code> 改成 <code>null</code>；</li>
+</ul>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">// SATB 写前屏障伪代码（HotSpot G1BarrierSet::write_ref_field_pre）
+void pre_write_barrier(oop* field) {
+    if (gc_marking_active) {
+        oop old_val = *field;          // 1. 覆盖前先取出旧值 C
+        if (old_val != NULL) {
+            satb_queue.enqueue(old_val); // 2. 把 C 记入 SATB 队列，保证旧图快照不断裂
+        }
+    }
+}
+</code></pre></div>
+<ul>
+<li><strong>Remark 阶段修复</strong>：重新标记（短 STW）时，只需要排空各线程的 SATB 队列，把里面的旧值 <code>C</code> 标灰并向下追踪（发现 <code>D</code>），<strong>完全不需要回头重扫黑色对象 <code>A</code></strong>！</li>
+<li><strong>并发期间新分配的对象怎么办？</strong> 它们在并发标记开始时的“原始快照”里根本不存在。G1 为每个 Region 维护一个指针 <strong>TAMS（Top At Mark Start）</strong>，记录并发标记开始时的分配位置；并发期间在 TAMS 之上新分配的对象<strong>默认全部隐式视为存活（直接算黑色）</strong>，不参与本轮回收。</li>
+<li><strong>代价</strong>：如果 <code>t2</code> 之后业务线程又把 <code>A.ref = null</code> 断开了，<code>C</code> 和 <code>D</code> 其实已经真死了，但因为 SATB 队列里记下了 <code>C</code>，本轮它们依然会被保留下来成为<strong>浮动垃圾</strong>。</li>
+</ul>
 <table>
 <thead>
 <tr>
-<th>解决方案</th>
-<th>破坏的条件</th>
-<th>做法</th>
-<th>代表收集器</th>
+<th>对比维度</th>
+<th>增量更新（Incremental Update）</th>
+<th>原始快照（SATB）</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>增量更新（Incremental Update）</strong></td>
-<td>破坏条件 1（新增黑→白）</td>
-<td>写屏障记录黑色对象新增的引用；重新标记阶段把该黑色对象<strong>重新变灰</strong>，再次扫描它的引用</td>
-<td>CMS</td>
+<td><strong>破坏的条件</strong></td>
+<td>条件 1（新增黑 → 白）</td>
+<td>条件 2（删除灰 → 白）</td>
 </tr>
 <tr>
-<td><strong>原始快照（SATB, Snapshot-At-The-Beginning）</strong></td>
-<td>破坏条件 2（删除灰→白）</td>
-<td>写屏障在引用被覆盖/删除前，把<strong>旧引用的目标对象</strong>记入 SATB 队列；重新标记阶段按并发标记开始时的快照补扫</td>
-<td>G1</td>
+<td><strong>写屏障类型</strong></td>
+<td>写后屏障（记录新增引用）</td>
+<td><strong>写前屏障</strong>（覆盖前记录<strong>旧引用</strong>）</td>
+</tr>
+<tr>
+<td><strong>Remark 阶段工作</strong></td>
+<td>把变灰的黑对象重新深度扫描</td>
+<td>排空 SATB 队列，扫描旧值及其子图</td>
+</tr>
+<tr>
+<td><strong>STW 可控性</strong></td>
+<td>较差（重扫大对象/大数组耗时不可控）</td>
+<td><strong>极佳</strong>（契合 G1 可预测停顿目标）</td>
+</tr>
+<tr>
+<td><strong>浮动垃圾</strong></td>
+<td>较少</td>
+<td>略多（本轮快照里原本活、中途死的对象留到下轮）</td>
+</tr>
+<tr>
+<td><strong>代表收集器</strong></td>
+<td>CMS</td>
+<td>G1、Shenandoah、分代 ZGC</td>
 </tr>
 </tbody>
 </table>
 <section class="tl-lab" data-lab="vm-satb" id="lab-vm-satb" aria-labelledby="lab-vm-satb-title"><div class="tl-header"><strong id="lab-vm-satb-title">重放一次并发漏标</strong><button class="tl-reset" type="button" hidden aria-label="重置重放一次并发漏标">重置</button></div><div class="tl-hint">先接上黑到白的新边，再删除旧边，比较开启 SATB 前后的终局。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>为什么 G1 选 SATB 而 CMS 选增量更新？</strong>
-增量更新在重新标记阶段需要把变灰的黑色对象<strong>重新深度扫描</strong>一遍，耗时不可控；SATB 只需扫一遍写屏障记下来的旧引用队列，再配合 RSet 就能快速收尾，更符合 G1“停顿时间可预测”的目标，代价是会产生略多一点的浮动垃圾。</p>
 <h3 id="64">6.4 面试追问与常见坑</h3>
 <ul>
-<li><strong>问：Minor GC、Major GC、Mixed GC、Full GC 怎么区分？</strong></li>
-<li><strong>Minor GC / Young GC</strong>：只回收新生代；</li>
-<li><strong>Major GC / Old GC</strong>：只回收老年代（目前只有 CMS 存在单独的 Old GC 行为）；</li>
-<li><strong>Mixed GC</strong>：G1 特有，回收整个新生代 + <strong>部分</strong>垃圾比例高的老年代 Region；</li>
-<li><strong>Full GC</strong>：收集整个 Java 堆和方法区（元空间），停顿最长，线上要重点避免。</li>
-<li><strong>常见坑</strong>：把 SATB 说成“记录新建立的引用”。错了！<strong>增量更新记录的是新增的黑→白引用，SATB 记录的是被覆盖/删除掉的旧引用</strong>。</li>
+<li><strong>问：Minor GC、Major GC、Mixed GC、Full GC 到底怎么区分？</strong></li>
+<li><strong>Minor GC / Young GC</strong>：只收集新生代（Eden + Survivor）；</li>
+<li><strong>Major GC / Old GC</strong>：只收集老年代（严格说只有 CMS 存在单独的 Old GC，日常口语常与 Full GC 混用，面试时主动澄清更显专业）；</li>
+<li><strong>Mixed GC</strong>：G1 特有，同时收集<strong>整个新生代 + 部分垃圾比例最高的老年代 Region</strong>；</li>
+<li><strong>Full GC</strong>：收集<strong>整个 Java 堆 + 方法区（元空间）</strong>，停顿最长，线上必须严防。</li>
+<li><strong>问：如果 <code>A</code> 和 <code>B</code> 都在同一个 Region 里，写后屏障（卡表）能替代 SATB 解决漏标吗？</strong></li>
+<li>答：绝对不能！卡表/记忆集只记录<strong>跨代或跨 Region</strong> 的引用，同 Region 内的赋值根本不触发跨区脏卡；而且卡表解决的是“局部回收找不到外部入口”，SATB 解决的是“并发标记漏标”，两个屏障职责完全不同（G1 的一次引用赋值可以同时触发写前 SATB 屏障和写后跨区脏卡屏障）。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61-gc">6.1 三种基础 GC 算法</a></li><li class="lv3"><a href="#62">6.2 分代收集与跨代引用（卡表 / 记忆集）</a></li><li class="lv3"><a href="#63">6.3 并发标记：三色标记与漏标修复</a></li><li class="lv3"><a href="#64">6.4 面试追问与常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61-gc">6.1 三种基础 GC 算法与代价模型</a></li><li class="lv3"><a href="#62-card-tablerset">6.2 分代收集与跨代引用：卡表（Card Table）与记忆集（RSet）</a></li><li class="lv3"><a href="#63-satb-vs">6.3 并发标记：三色标记与漏标推演（SATB vs 增量更新）</a></li><li class="lv3"><a href="#64">6.4 面试追问与常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:06",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

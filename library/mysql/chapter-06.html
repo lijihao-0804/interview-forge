@@ -1,118 +1,269 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>并发问题与隔离级别 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-snapshot.css?v=33d30a664f"><script defer src="../../assets/transformer-labs/my-snapshot.js?v=34e25e2b2b"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>并发问题与隔离级别 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/my-snapshot.css?v=33d30a664f"><script defer src="../../assets/transformer-labs/my-snapshot.js?v=34e25e2b2b"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：MySQL 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">架构与存储引擎</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">索引与 B+ 树</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">事务与 ACID</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">并发问题与隔离级别</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">MVCC 原理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">锁机制</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">日志体系：binlog、redo log、undo log</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">SQL 优化</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">分库分表</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="mysql:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">并发问题与隔离级别</span></nav><div class="module-meta">数据存储 · 第 6 / 12 章 · <span class="muted">更新于 2026-12-29</span></div><h1>并发问题与隔离级别</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-isolation">三次读库存的并发时间线</a><a href="#lab-my-phantom">同一范围为何多出一单</a></nav><p>多个事务并发读写同一批数据时，隔离级别决定了“愿意牺牲多少并发度来换取多强的数据一致性”。</p>
-<h3 id="61">6.1 三类读问题与丢失更新</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="mysql:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">MySQL：从一条 SQL 到 InnoDB 事务与故障恢复</a><span aria-hidden="true">›</span><span aria-current="page">并发问题与隔离级别</span></nav><div class="module-meta">数据存储 · 第 6 / 12 章 · <span class="muted">更新于 2026-12-29</span></div><h1>并发问题与隔离级别</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-my-isolation">三次读库存的并发时间线</a><a href="#lab-my-phantom">同一范围为何多出一单</a></nav><h3 id="61">6.1 五种并发异常与四种隔离级别</h3>
+<p>并发访问数据库时，如果缺乏隔离保护，会出现五种典型异常：</p>
 <table>
 <thead>
 <tr>
-<th>并发问题</th>
-<th>现象定义</th>
-<th>典型场景</th>
+<th>并发异常</th>
+<th>通俗解释</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>脏读（Dirty Read）</strong></td>
-<td>读到了其他事务<strong>尚未提交</strong>的数据</td>
-<td>事务 A 改库存未提交，事务 B 读到了新值，随后 A 回滚，B 拿到的是从未生效的脏数据</td>
+<td>读到了别人<strong>还没提交</strong>的修改，结果人家后来回滚了，你拿了个从未存在过的假数</td>
 </tr>
 <tr>
 <td><strong>不可重复读（Non-Repeatable Read）</strong></td>
-<td>同一事务内两次读取<strong>同一行</strong>，结果不一致</td>
-<td>事务 B 两次读 <code>sku=10</code> 库存，中间事务 A 修改并提交了该行</td>
+<td>同一个事务里两次读<strong>同一行</strong>，中间别人改完提交了，导致前后两次读到的值不一样</td>
 </tr>
 <tr>
 <td><strong>幻读（Phantom Read）</strong></td>
-<td>同一事务内按相同条件两次查询，<strong>结果集行数发生变化</strong></td>
-<td>事务 B 两次查用户 7 的订单，中间事务 A 新插了一笔订单并提交</td>
+<td>同一个事务里按<strong>同一条件</strong>查两次，中间别人插入或删除了符合条件的行，导致结果集成员变了</td>
+</tr>
+<tr>
+<td><strong>丢失更新（Lost Update）</strong></td>
+<td>两个事务读到同一个旧值各自计算，后写的人把先写的人的更新直接覆盖掉了</td>
+</tr>
+<tr>
+<td><strong>写偏差（Write Skew）</strong></td>
+<td>两个事务读到同一组数据，各自修改<strong>不同的行</strong>，单看每行都合法，合在一起破坏了跨行业务约束</td>
 </tr>
 </tbody>
 </table>
-<p><strong>第四类问题——丢失更新（Lost Update）</strong>：两个事务都读到库存 2，各自在内存里减 1 再写回 1，后写覆盖先写。它不在三类读问题里，只调高隔离级别挡不住“先快照读再无条件写”，必须靠<strong>条件原子更新</strong>（<code>SET available = available - 1 WHERE available &gt;= 1</code>）、<strong>乐观锁版本号</strong>（<code>WHERE ver = 旧值</code>）或 <strong><code>SELECT ... FOR UPDATE</code></strong> 悲观锁解决。</p>
-<h3 id="62">6.2 四个隔离级别对比</h3>
+<p>SQL 标准和 InnoDB 提供了四种隔离级别（InnoDB 默认 <strong>REPEATABLE READ</strong>）：</p>
 <table>
 <thead>
 <tr>
 <th>隔离级别</th>
 <th>脏读</th>
 <th>不可重复读</th>
-<th>幻读</th>
+<th>幻读（快照读 / 当前读）</th>
+<th>InnoDB 的实际行为</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>READ UNCOMMITTED（读未提交）</strong></td>
-<td>可能</td>
-<td>可能</td>
-<td>可能</td>
+<td><strong>READ UNCOMMITTED (RU)</strong></td>
+<td>会</td>
+<td>会</td>
+<td>会</td>
+<td>直接读最新内存记录，基本不用</td>
 </tr>
 <tr>
-<td><strong>READ COMMITTED（读已提交，RC）</strong></td>
-<td>解决</td>
-<td>可能</td>
-<td>可能</td>
+<td><strong>READ COMMITTED (RC)</strong></td>
+<td>不会</td>
+<td>会</td>
+<td>会</td>
+<td><strong>每次普通 SELECT 都生成新的 ReadView</strong>；通常不用间隙锁</td>
 </tr>
 <tr>
-<td><strong>REPEATABLE READ（可重复读，RR，MySQL 默认）</strong></td>
-<td>解决</td>
-<td>解决</td>
-<td>快照读靠固定 ReadView 避免；当前读在索引范围上靠间隙锁/临键锁防止并发插入</td>
+<td><strong>REPEATABLE READ (RR)</strong></td>
+<td>不会</td>
+<td>不会</td>
+<td>快照读不会；当前读靠临键锁防插入</td>
+<td><strong>整个事务复用第一次普通 SELECT 生成的 ReadView</strong></td>
 </tr>
 <tr>
-<td><strong>SERIALIZABLE（串行化）</strong></td>
-<td>解决</td>
-<td>解决</td>
-<td>解决（读写都加锁，并发度最低）</td>
+<td><strong>SERIALIZABLE</strong></td>
+<td>不会</td>
+<td>不会</td>
+<td>不会</td>
+<td>显式事务内的普通 SELECT 自动转为 <code>FOR SHARE</code> 共享锁读，并发最低</td>
 </tr>
 </tbody>
 </table>
-<p><strong>高频追问：为什么 MySQL 默认是 RR，而很多互联网公司线上改成 RC？</strong></p>
-<ul>
-<li><strong>默认 RR 的历史原因</strong>：早期 MySQL 默认 <code>statement</code> 格式 binlog（记录原始 SQL），在 RC 下主从重放可能出现数据不一致，RR 配合间隙锁才能保证 statement 主从一致；</li>
-<li><strong>线上常选 RC + row 的原因</strong>：MySQL 8.0 默认已是 <code>row</code> 格式 binlog（记录每行真实变更），RC 下主从完全安全；同时 RC 基本不加间隙锁（除唯一键/外键冲突检查），大幅降低死锁概率、提升高并发写入吞吐，代价是业务需接受同一事务内可能读到别人新提交的数据。</li>
-</ul>
-<section class="tl-lab" data-lab="my-isolation" id="lab-my-isolation" aria-labelledby="lab-my-isolation-title"><div class="tl-header"><strong id="lab-my-isolation-title">三次读库存的并发时间线</strong><button class="tl-reset" type="button" hidden aria-label="重置三次读库存的并发时间线">重置</button></div><div class="tl-hint">切换隔离级别，让写方提交或撤销，找出哪次读到了中间值。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
-
-<h3 id="63-vs">6.3 快照读 vs 当前读与幻读边界</h3>
-<p>理解 InnoDB 的 RR 必须严格区分两种读：</p>
+<blockquote>
+<p>提醒：<code>SET TRANSACTION ISOLATION LEVEL ...</code> 不带 <code>SESSION</code> 时只对<strong>紧接着的下一笔事务</strong>生效；带 <code>SESSION</code> 会影响当前连接后续所有事务，在连接池里千万别乱改以免污染别的请求。</p>
+</blockquote>
+<h3 id="62-ru-vs-rc">6.2 双会话实验一：RU 脏读 vs RC 阻断脏读</h3>
+<p>打开会话 A 和会话 B（都先执行 <code>USE forge_shop;</code>），按下面时序表逐行执行：</p>
 <table>
 <thead>
 <tr>
-<th>读取类型</th>
-<th>对应 SQL</th>
-<th>是否加锁</th>
-<th>读到什么数据</th>
+<th>步骤</th>
+<th>会话 A（写库存）</th>
+<th>会话 B（读库存，先用 RU）</th>
+<th>观察结果</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>快照读（Consistent Read）</strong></td>
-<td>普通 <code>SELECT ...</code></td>
-<td>不加锁</td>
-<td>基于 MVCC ReadView 的历史快照</td>
+<td>1</td>
+<td><code>START TRANSACTION;</code><br><code>UPDATE stock SET available=0 WHERE sku=10;</code>（不提交）</td>
+<td></td>
+<td>A 未提交，内存页已改为 0</td>
 </tr>
 <tr>
-<td><strong>当前读（Locking Read）</strong></td>
-<td><code>SELECT ... FOR UPDATE</code> / <code>FOR SHARE</code>、<code>UPDATE</code>、<code>DELETE</code>、<code>INSERT</code></td>
-<td>加行锁（RR 范围条件下可能加间隙/临键锁）</td>
-<td>最新已提交的数据</td>
+<td>2</td>
+<td></td>
+<td><code>SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;</code><br><code>START TRANSACTION;</code><br><code>SELECT available FROM stock WHERE sku=10;</code></td>
+<td>B 读到 <strong>0</strong>（脏读！）</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ROLLBACK;</code></td>
+<td></td>
+<td>A 撤销修改，库存回到 2</td>
+</tr>
+<tr>
+<td>4</td>
+<td></td>
+<td><code>SELECT available FROM stock WHERE sku=10;</code><br><code>ROLLBACK;</code></td>
+<td>B 第二次读到 <strong>2</strong>，刚才的 0 凭空消失了</td>
 </tr>
 </tbody>
 </table>
-<p><strong>为什么在 MySQL RR 下“教材式幻读”很难复现，但又不是绝对没有？</strong></p>
-<ul>
-<li>如果事务内全是普通 <code>SELECT</code>（快照读），InnoDB 复用第一次读生成的 ReadView，别人新插并提交的行永远不可见，所以看起来没有幻读；</li>
-<li>如果事务内先普通 <code>SELECT</code>（看不见新行），随后又对同一范围执行当前读 <code>UPDATE</code> 或 <code>SELECT ... FOR UPDATE</code>，当前读会看到其他事务已提交的新行（甚至改掉它的 <code>trx_id</code> 变成自己可见），此时再普通 <code>SELECT</code> 就会多出那一行——这就是 RR 下<strong>混用快照读与当前读</strong>引发的幻读现象；</li>
-<li>同样地，两个事务各自先快照读判断“订单不存在”再直接 <code>INSERT</code>，若无唯一键约束就会真的重复插入两行；工程上防重必须靠<strong>唯一索引</strong>或 <strong><code>FOR UPDATE</code></strong> 串行化。</li>
-</ul>
+<p>把步骤 2 的 <code>READ UNCOMMITTED</code> 换成 <code>READ COMMITTED</code> 重做一遍：步骤 2 里 B 读到的直接是 <strong>2</strong>，因为 RC 下普通读会沿 undo 版本链跳过 A 未提交的修改。如果 B 改成 <code>SELECT ... FOR UPDATE</code>，则会阻塞等待 A 结束。</p>
+<section class="tl-lab" data-lab="my-isolation" id="lab-my-isolation" aria-labelledby="lab-my-isolation-title"><div class="tl-header"><strong id="lab-my-isolation-title">三次读库存的并发时间线</strong><button class="tl-reset" type="button" hidden aria-label="重置三次读库存的并发时间线">重置</button></div><div class="tl-hint">切换隔离级别，让写方提交或撤销，找出哪次读到了中间值。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="63-rc-rr-5">6.3 双会话实验二：RC 不可重复读与 RR 幻读 5 步推演</h3>
+<p>这一轮 B 会真正提交一条新订单 106，实验结束后记得运行清理语句复原基线。</p>
+<p>先看 <strong>RC 下的不可重复读与集合变化</strong>，再把 A 的隔离级别换成 <strong>RR</strong> 完整跑一遍，重点盯住第 4 步和第 5 步的区别：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>会话 A（分别用 RC 和 RR 各测一轮）</th>
+<th>会话 B（正常下单并提交）</th>
+<th>RC 下 A 的结果</th>
+<th>RR 下 A 的结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td><code>SET TRANSACTION ISOLATION LEVEL ...;</code><br><code>START TRANSACTION;</code><br><code>SELECT available FROM stock WHERE sku=10;</code><br><code>SELECT id FROM orders WHERE user_id=7 AND status='NEW' ORDER BY id;</code></td>
+<td></td>
+<td>库存 <code>2</code><br>订单 <code>102, 105</code></td>
+<td>库存 <code>2</code><br>订单 <code>102, 105</code>（<strong>此时建立 ReadView</strong>）</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td></td>
+<td><code>START TRANSACTION;</code><br><code>UPDATE stock SET available=available-1, ver=ver+1 WHERE sku=10 AND available&gt;=1;</code><br><code>INSERT INTO orders(id,user_id,request_id,sku,qty,price_cent,status,created_at) VALUES (106,7,'e',10,1,19900,'NEW','2026-05-04 10:00');</code><br><code>COMMIT;</code></td>
+<td>B 提交成功</td>
+<td>B 提交成功（A 的普通读没加锁，挡不住 B）</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>再次执行普通快照读：<br><code>SELECT available FROM stock WHERE sku=10;</code><br><code>SELECT id FROM orders WHERE user_id=7 AND status='NEW' ORDER BY id;</code></td>
+<td></td>
+<td>库存变 <strong><code>1</code></strong><br>订单变 <strong><code>102, 105, 106</code></strong>（不可重复读 + 幻行）</td>
+<td>库存仍是 <strong><code>2</code></strong><br>订单仍是 <strong><code>102, 105</code></strong>（复用快照，无幻读）</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>执行当前读（加锁读）：<br><code>SELECT available FROM stock WHERE sku=10 FOR UPDATE;</code><br><code>SELECT id FROM orders WHERE user_id=7 AND status='NEW' ORDER BY id FOR UPDATE;</code></td>
+<td></td>
+<td>库存 <code>1</code><br>订单 <code>102, 105, 106</code></td>
+<td>库存变 <strong><code>1</code></strong><br>订单变 <strong><code>102, 105, 106</code></strong>！（当前读绕过快照读最新提交）</td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td>再做一次普通读或 <code>UPDATE orders SET price_cent=19900 WHERE id=106;</code> 后再普通读，然后 <code>ROLLBACK;</code></td>
+<td>清理样本：<br><code>DELETE FROM orders WHERE id=106;</code><br><code>UPDATE stock SET available=2, ver=0 WHERE sku=10;</code></td>
+<td>106 可见</td>
+<td>仅 <code>FOR UPDATE</code> 不会替换原快照；但一旦 A <strong>自己 <code>UPDATE</code> 了 106</strong>，106 的 <code>DB_TRX_ID</code> 变成 A 自己，后续普通读也会突然多出 106！</td>
+</tr>
+</tbody>
+</table>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant A as 会话 A (RR)
+    participant B as 会话 B (下单)
+    A-&gt;&gt;A: 第1步：普通读，建立 ReadView（无 106）
+    B-&gt;&gt;B: 第2步：扣库存并插入 106，COMMIT
+    A-&gt;&gt;A: 第3步：普通快照读，仍看不到 106
+    A-&gt;&gt;A: 第4步：FOR UPDATE 当前读，立刻看到 106
+    A-&gt;&gt;A: 第5步：若 A 更新了 106，普通读也会看到 106</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>面试被问“<strong>InnoDB 的 RR 到底有没有完全解决幻读？</strong>”时，用上面这个 5 步实验回答，滴水不漏：
+1. <strong>纯快照读（普通 <code>SELECT</code>）</strong>：靠 MVCC 复用事务首次读的 ReadView，不会读到别人新插入的行，<strong>不会幻读</strong>。
+2. <strong>纯当前读（一开始就用 <code>FOR UPDATE</code> / <code>FOR SHARE</code>）</strong>：靠 Next-Key Lock（记录锁 + 间隙锁）把范围锁死，别人根本插不进来，<strong>也不会幻读</strong>。
+3. <strong>唯独“先快照读、中间别人插入提交、后面自己当前读或 <code>UPDATE</code> 到新行”这种混用场景</strong>：快照读挡不住别人插入，当前读或本事务更新后新行会突然冒出来，这正是 RR 下仍可能出现幻读的边界。</p>
 <section class="tl-lab" data-lab="my-phantom" id="lab-my-phantom" aria-labelledby="lab-my-phantom-title"><div class="tl-header"><strong id="lab-my-phantom-title">同一范围为何多出一单</strong><button class="tl-reset" type="button" hidden aria-label="重置同一范围为何多出一单">重置</button></div><div class="tl-hint">让乙插入订单，再改变甲前后两次读的方式。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="64">6.4 面试怎么答与常见坑</h3>
-<ul>
-<li><strong>问：MySQL 的 RR 彻底解决幻读了吗？</strong><br />
-  答：在纯快照读场景下，RR 靠固定 ReadView 避免了幻读；在纯当前读场景下，RR 靠临键锁（记录锁 + 间隙锁）阻止其他事务向范围内插入新行，也避免了幻读。但如果同一事务里先快照读、再执行当前读更新（修改了别的新提交行），后续快照读就会看到“多出来的行”。所以严谨说法是“很大程度上解决了幻读，但混用快照读和当前读时仍会出现”。</li>
-<li><strong>常见坑</strong>：以为 <code>START TRANSACTION;</code> 一执行就创建了快照——默认并不会，而是等到<strong>第一条普通 <code>SELECT</code> 语句</strong>执行时才创建 ReadView；若想在开启事务那一刻立刻固定快照，需显式写 <code>START TRANSACTION WITH CONSISTENT SNAPSHOT;</code>。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 三类读问题与丢失更新</a></li><li class="lv3"><a href="#62">6.2 四个隔离级别对比</a></li><li class="lv3"><a href="#63-vs">6.3 快照读 vs 当前读与幻读边界</a></li><li class="lv3"><a href="#64">6.4 面试怎么答与常见坑</a></li></ul></div></aside></div>'
+<h3 id="64-start-transaction-rc">6.4 <code>START TRANSACTION</code> 何时建立快照？以及 RC 假账报表</h3>
+<p>很多人以为执行 <code>START TRANSACTION;</code> 那一瞬间，RR 的快照就已经定格了——<strong>其实不是！</strong></p>
+<p>做个小对照（复用上面的 B 下单 106 并清理）：</p>
+<table>
+<thead>
+<tr>
+<th>对比项</th>
+<th>写法 A：<code>START TRANSACTION;</code></th>
+<th>写法 B：<code>START TRANSACTION WITH CONSISTENT SNAPSHOT;</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1（A）</td>
+<td>执行 <code>START TRANSACTION;</code>（<strong>不执行任何 SELECT</strong>）</td>
+<td>执行 <code>START TRANSACTION WITH CONSISTENT SNAPSHOT;</code></td>
+</tr>
+<tr>
+<td>T2（B）</td>
+<td>扣库存、插 106、<code>COMMIT</code></td>
+<td>扣库存、插 106、<code>COMMIT</code></td>
+</tr>
+<tr>
+<td>T3（A）</td>
+<td>第一次执行 <code>SELECT available FROM stock WHERE sku=10;</code></td>
+<td>第一次执行 <code>SELECT available FROM stock WHERE sku=10;</code></td>
+</tr>
+<tr>
+<td><strong>A 读到的结果</strong></td>
+<td><strong><code>1</code></strong>（ReadView 延迟到 T3 第一条快照读才创建！）</td>
+<td><strong><code>2</code></strong>（T1 启动事务时立刻创建了 ReadView！）</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>注意：<code>SELECT 1</code> 不访问任何 InnoDB 表，不会触发建立 ReadView。需要严格固定开始时刻的对账导出（比如 <code>mysqldump --single-transaction</code>），底层用的就是 <code>START TRANSACTION WITH CONSISTENT SNAPSHOT</code>。</p>
+</blockquote>
+<p>顺便看一眼 <strong>RC 级别下的“假缺货/假超卖”报表</strong>：如果 Java 对账服务在 RC 隔离级别下分两次 DAO 查询——第一句先算 <code>orders</code> 占用件数（在 B 提交前读到 <code>4</code>），第二句再查 <code>stock.available</code>（在 B 提交后读到 <code>1</code>），Java 把两者拼在一起算 <code>6 - 4 - 1 = 1</code>，立刻误报“丢了一把键盘”！如果把两句顺序倒过来，还会算出 <code>6 - 5 - 2 = -1</code> 的“假超卖”。两个 DAO 都没读到脏数据，错就错在两次读跨了一次提交。把对账放进<strong>同一个 RR 快照</strong>里（或合并成单条 SQL），就能彻底消除。</p>
+<p>如果把隔离级别继续提到 <code>SERIALIZABLE</code>，在显式事务里执行普通 <code>SELECT available FROM stock WHERE sku = 10;</code>，InnoDB 会自动给它加上共享锁，B 的 <code>UPDATE stock</code> 会直接卡住等待 A 提交或回滚——这就是为什么报表对账宁可用 RR 快照读，也不用 <code>SERIALIZABLE</code> 去拖垮线上写入。</p>
+<h3 id="65-write-skew-rr-bug">6.5 写偏差（Write Skew）：连 RR 快照也拦不住的跨行 Bug</h3>
+<p>假设店铺规定：“键盘（10）和鼠标（20）至少有一种处于上架状态（<code>enabled = 1</code>）”。A 和 B 两个运营同时在 RR 事务里执行下架检查：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 准备测试表（自动提交）</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">gate_lab</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">sku</span><span class="w"> </span><span class="nb">INT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">enabled</span><span class="w"> </span><span class="n">TINYINT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">enabled</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span>
+<span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">gate_lab</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>时刻</th>
+<th>会话 A（想下架键盘 10）</th>
+<th>会话 B（想下架鼠标 20）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td><code>SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; START TRANSACTION;</code><br><code>SELECT SUM(enabled) FROM gate_lab;</code> → 读到 <code>2</code>（觉得安全）</td>
+<td><code>SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; START TRANSACTION;</code><br><code>SELECT SUM(enabled) FROM gate_lab;</code> → 也读到 <code>2</code>（觉得安全）</td>
+</tr>
+<tr>
+<td>T2</td>
+<td><code>UPDATE gate_lab SET enabled = 0 WHERE sku = 10;</code>（只锁行 10）</td>
+<td><code>UPDATE gate_lab SET enabled = 0 WHERE sku = 20;</code>（只锁行 20，<strong>互不阻塞</strong>）</td>
+</tr>
+<tr>
+<td>T3</td>
+<td><code>COMMIT;</code></td>
+<td><code>COMMIT;</code></td>
+</tr>
+<tr>
+<td>T4</td>
+<td>最终查询 <code>SELECT SUM(enabled) FROM gate_lab;</code> → <strong><code>0</code></strong>！两个商品全被下架了！</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>A 和 B 修改的是不同的行，没有行锁冲突，也没有丢失更新，但合在一起违反了“至少保留一种上架”的跨行约束——这就是<strong>写偏差（Write Skew）</strong>。</p>
+<p><strong>修复方法</strong>：在事务内让所有参与方按<strong>统一主键顺序</strong>把涉及约束的所有行都用 <code>FOR UPDATE</code> 锁住再判断（比如都先锁 <code>sku=10</code> 再锁 <code>sku=20</code>），或者引入一条共同的父级守卫行（如店铺配置行）做 <code>FOR UPDATE</code> 串行化。验证完后记得 <code>DROP TABLE gate_lab;</code> 清理。</p>
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61">6.1 五种并发异常与四种隔离级别</a></li><li class="lv3"><a href="#62-ru-vs-rc">6.2 双会话实验一：RU 脏读 vs RC 阻断脏读</a></li><li class="lv3"><a href="#63-rc-rr-5">6.3 双会话实验二：RC 不可重复读与 RR 幻读 5 步推演</a></li><li class="lv3"><a href="#64-start-transaction-rc">6.4 START TRANSACTION 何时建立快照？以及 RC 假账报表</a></li><li class="lv3"><a href="#65-write-skew-rr-bug">6.5 写偏差（Write Skew）：连 RR 快照也拦不住的跨行 Bug</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="mysql:06",moduleId="mysql";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -412,7 +563,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261229-diagram-viewport');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261229-diagram-viewport-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -437,4 +588,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261229-diagram-viewport"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261229-diagram-viewport-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

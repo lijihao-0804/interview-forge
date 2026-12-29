@@ -1,84 +1,131 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>OOM 排查实战 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-observe.css?v=039126617b"><script defer src="../../assets/transformer-labs/vm-observe.js?v=68fd4ece2c"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link current" href="chapter-11.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:11"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">OOM 排查实战</span></nav><div class="module-meta">Java 语言 · 第 11 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>OOM 排查实战</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-oom">找出先耗尽的内存池</a><a href="#lab-vm-valley">谷底抬升能否证明泄漏</a><a href="#lab-vm-retained">切断缓存后能释放多少堆</a></nav><p>OOM 是线上最常见也最致命的 JVM 故障。面试问“遇到 OOM 怎么排查”，不要只背一句“用 MAT 看”，要按<strong>“先定区域 → 分清泄漏还是溢出 → 拿现场找根路径 → 验证修复”</strong>的工程闭环回答。</p>
-<h3 id="111-oom">11.1 五类常见 OOM 对照表</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:11"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">OOM 排查实战</span></nav><div class="module-meta">Java 语言 · 第 11 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>OOM 排查实战</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-oom">找出先耗尽的内存池</a><a href="#lab-vm-valley">谷底抬升能否证明泄漏</a><a href="#lab-vm-retained">切断缓存后能释放多少堆</a></nav><p>OOM 是线上最常见也最致命的 JVM 故障。面试问“线上遇到 OOM 怎么排查”，千万别只答一句“看日志用 MAT”，要按 <strong>“先定区域 → 区分泄漏还是溢出 → 拿现场追根路径 → 验证修复”</strong> 的完整工程闭环回答。</p>
+<h3 id="111">11.1 先定区域：八类常见内存/线程异常对照表</h3>
 <table>
 <thead>
 <tr>
-<th>报错信息</th>
+<th>首条证据 / 报错信息</th>
 <th>耗尽的区域</th>
 <th>常见根因</th>
-<th>第一步排查手段</th>
+<th>第一步排查动作</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>Java heap space</code></td>
-<td>堆</td>
-<td>内存泄漏（静态集合、<code>ThreadLocal</code>、未关资源）或堆容量不足/一次性大对象</td>
+<td><code>OutOfMemoryError: Java heap space</code></td>
+<td>Java 堆</td>
+<td>内存泄漏（静态集合、<code>ThreadLocal</code>、未注销监听）或堆容量不足/一次性加载超大结果集</td>
 <td><code>-XX:+HeapDumpOnOutOfMemoryError</code> + MAT 看 Dominator Tree 与 GC Roots</td>
 </tr>
 <tr>
-<td><code>GC overhead limit exceeded</code></td>
-<td>堆（回收风暴）</td>
-<td>JVM 花费 &gt;98% 时间做 GC 却回收不到 2% 堆空间</td>
-<td>同堆 OOM，几乎总是堆严重不足或泄漏尾声</td>
+<td><code>OutOfMemoryError: GC overhead limit exceeded</code></td>
+<td>Java 堆（回收风暴）</td>
+<td>JVM 花费 &gt;98% 的时间做 GC 却回收不到 2% 的堆空间</td>
+<td>同堆 OOM，几乎总是泄漏尾声或堆严重不足（关掉检查只会拖成更惨烈的假死）</td>
 </tr>
 <tr>
-<td><code>Metaspace</code></td>
-<td>元空间</td>
-<td>动态生成类失控（CGLIB <code>Enhancer</code> 未复用、脚本引擎）或热部署类加载器泄漏</td>
-<td><code>jstat -class</code> 看 <code>Loaded</code> 是否只增不减；<code>jcmd &lt;pid&gt; GC.class_stats</code></td>
+<td><code>OutOfMemoryError: Requested array size exceeds VM limit</code></td>
+<td>单数组长度上限</td>
+<td>代码算错数组长度，超过 HotSpot 数组最大允许长度（约 <code>Integer.MAX_VALUE - 2</code>）</td>
+<td>检查集合扩容、长度计算溢出或恶意大报文参数</td>
 </tr>
 <tr>
-<td><code>Direct buffer memory</code></td>
-<td>直接内存</td>
-<td><code>ByteBuffer.allocateDirect</code> / Netty 堆外内存未释放，或配额过小</td>
-<td>查 <code>-XX:MaxDirectMemorySize</code>、Netty <code>ByteBuf.release()</code> 是否成对调用、开启 NMT 追踪</td>
+<td><code>OutOfMemoryError: Metaspace</code> / <code>Compressed class space</code></td>
+<td>元空间 / 压缩类空间</td>
+<td>动态生成类失控（CGLIB <code>Enhancer</code> 未缓存、Groovy 脚本）或热部署类加载器泄漏</td>
+<td><code>jstat -class</code> 看 <code>Loaded</code> 趋势；<code>jcmd &lt;pid&gt; VM.classloader_stats</code></td>
 </tr>
 <tr>
-<td><code>unable to create new native thread</code></td>
-<td>系统线程/堆外栈</td>
-<td>线程池失控创建过多线程，或超过 Linux <code>ulimit -u</code> / <code>pids.max</code>、容器内存耗尽</td>
-<td><code>jstack</code> 看线程数与命名来源；检查 <code>ulimit -u</code> 和堆外内存余量</td>
+<td><code>OutOfMemoryError: Direct buffer memory</code></td>
+<td>堆外直接内存</td>
+<td><code>ByteBuffer.allocateDirect</code> / Netty <code>ByteBuf</code> 未释放、切片视图滞留大块缓冲，或配额过小</td>
+<td>查 <code>-XX:MaxDirectMemorySize</code>、<code>BufferPoolMXBean</code>、Netty <code>ResourceLeakDetector</code></td>
+</tr>
+<tr>
+<td><code>OutOfMemoryError: unable to create new native thread</code></td>
+<td>系统线程数 / 堆外栈</td>
+<td>线程池失控建过多线程，或触及 Linux <code>ulimit -u</code> / cgroup <code>pids.max</code> / 堆外内存耗尽</td>
+<td><code>jstack</code> 按线程名前缀分组统计；查 <code>ulimit -u</code>、<code>pids.current/pids.max</code> 与 NMT</td>
+</tr>
+<tr>
+<td><code>StackOverflowError</code></td>
+<td>单线程虚拟机栈</td>
+<td>无出口死递归、循环依赖调用（如双向关联对象 <code>toString</code>/<code>hashCode</code> 递归）</td>
+<td>直接看异常栈顶循环重复的方法调用链</td>
+</tr>
+<tr>
+<td><strong>无 Java 报错，进程退出码 <code>137</code></strong></td>
+<td>进程总 RSS 超过容器限额</td>
+<td>Linux 内核 <strong>OOM Killer</strong> 直接发 <code>SIGKILL</code>（<code>128 + 9 = 137</code>）强杀进程</td>
+<td>查宿主机 <code>dmesg -T \| grep -i oom</code>、容器 <code>memory.events</code>，开启 NMT 查堆外增量</td>
 </tr>
 </tbody>
 </table>
 <section class="tl-lab" data-lab="vm-oom" id="lab-vm-oom" aria-labelledby="lab-vm-oom-title"><div class="tl-header"><strong id="lab-vm-oom-title">找出先耗尽的内存池</strong><button class="tl-reset" type="button" hidden aria-label="重置找出先耗尽的内存池">重置</button></div><div class="tl-hint">切换每批资源的释放方式，比较三条容量线谁先触顶。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="112-vs">11.2 内存泄漏 vs 容量不足：怎么区分？</h3>
-<p>这是排查堆 OOM 的第一道分水岭——<strong>容量不足可以靠扩堆或限流解决，内存泄漏扩再大堆也只是推迟爆炸</strong>。</p>
-<p>判断方法：拉出连续一段时间的老年代使用率曲线（看 GC 日志或监控面板里的 <code>Old Used</code>）：
-- <strong>锯齿谷底单调抬升</strong>：每次 Full GC 后剩下的“活对象底线”一次比一次高，流量回落后也不下降 → <strong>高度怀疑内存泄漏</strong>；
-- <strong>随流量起伏、谷底平稳</strong>：低峰期谷底很低，只是高峰期突然冲顶 → 往往是<strong>容量不足、缓存预热或瞬间大对象峰值</strong>。</p>
+<h3 id="112-vs">11.2 内存泄漏 vs 容量不足：排查第一道分水岭</h3>
+<p>在动手改代码或扩机器之前，必须先判断是<strong>内存泄漏（Memory Leak）</strong>还是<strong>正常容量不足（Capacity Overflow）</strong>：容量不足靠扩堆、限流或优化大对象就能解决，而内存泄漏扩再大堆也只是推迟爆炸时间。</p>
+<p><strong>核心判据：拉出连续一段时间的老年代使用率曲线（<code>Old Used</code>）</strong>
+- <strong>锯齿谷底单调抬升</strong>：每次 Full GC 或 Mixed GC 完成后，回落到的最低点（谷底）一次比一次高，哪怕凌晨流量掉到零也降不下去 → <strong>高度怀疑内存泄漏</strong>；
+- <strong>随流量起伏、谷底平稳</strong>：低峰期谷底一直稳定在 20%~30%，只是大促高峰期瞬时冲顶 → 往往是<strong>堆容量不足、并发在途工作集过大或缓存预热</strong>。</p>
 <section class="tl-lab" data-lab="vm-valley" id="lab-vm-valley" aria-labelledby="lab-vm-valley-title"><div class="tl-header"><strong id="lab-vm-valley-title">谷底抬升能否证明泄漏</strong><button class="tl-reset" type="button" hidden aria-label="重置谷底抬升能否证明泄漏">重置</button></div><div class="tl-hint">模拟流量回落，比较无界保留、缓存预热与瞬时峰值。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="113-oom">11.3 堆 OOM 排查标准五步法</h3>
+<h3 id="113-oom-mat">11.3 堆 OOM 排查标准五步法（MAT 实战）</h3>
 <ol>
-<li><strong>保现场</strong>：生产启动参数务必提前加上 <code>-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/logs/heap.hprof</code>。若现场没自动生成，摘除该节点流量后用 <code>jmap -dump:format=b,file=heap.hprof &lt;pid&gt;</code> 导出；</li>
-<li><strong>看直方图（Histogram）</strong>：用 MAT 打开 <code>.hprof</code>，先看哪类对象实例数最多、浅堆（Shallow Heap）最大（注意：满屏 <code>byte[]</code> 或 <code>char[]</code> 只是表象，它们是被业务对象持有的）；</li>
-<li><strong>看支配树（Dominator Tree）</strong>：按 <strong>保留堆（Retained Heap）</strong> 排序。<strong>浅堆</strong>是对象自身占的字节数，<strong>保留堆</strong>是“如果剪断这个对象的引用，能跟着一起被 GC 释放掉的总字节数”——真正吃内存的大户（比如某个全局 <code>HashMap</code> 或积压队列）会立刻排在第一行；</li>
+<li><strong>保现场</strong>：生产启动参数务必提前配好 <code>-XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/logs/heap.hprof</code>。若需手动取证，先将该实例从负载均衡摘流，再执行 <code>jcmd &lt;pid&gt; GC.heap_dump /logs/heap.hprof</code>；</li>
+<li><strong>看直方图（Histogram）</strong>：用 MAT 打开 <code>.hprof</code>，按 Shallow Heap 排序。<strong>切记：排第一的往往是 <code>byte[]</code>、<code>char[]</code>、<code>Object[]</code> 或 <code>HashMap$Node</code>，它们只是受害者/表象</strong>，真正要找的是“谁攥着这几百万个数组不放”；
+   - <em>实战技巧：做两次直方图差分</em>。假设业务未确认队列多了 2,000 个 <code>Order</code>（每张 24 B，浅大小增 48 KB），同时 <code>byte[]</code> 浅大小增了 8.24 MB（约 <code>2,000 × 4,112 B</code>），两者增量严丝合缝，就能立刻锁定是 <code>Order.detail</code> 数组在积压；</li>
+<li><strong>看支配树（Dominator Tree）</strong>：按 <strong>Retained Heap（保留堆）</strong> 降序排列。
+   - <strong>Shallow Heap（浅堆）</strong>：对象自身占用的字节数（不含它引用的其他对象）；
+   - <strong>Retained Heap（保留堆）</strong>：<strong>如果剪断这个对象的引用，能跟着一起被 GC 回收掉的总字节数</strong>。
+   支配树会把真正吃内存的大户（比如某个无界静态 <code>ConcurrentHashMap</code>、积压的 <code>ArrayBlockingQueue</code> 或未清理的 <code>ThreadLocalMap</code>）直接顶到第一行！</li>
 </ol>
 <section class="tl-lab" data-lab="vm-retained" id="lab-vm-retained" aria-labelledby="lab-vm-retained-title"><div class="tl-header"><strong id="lab-vm-retained-title">切断缓存后能释放多少堆</strong><button class="tl-reset" type="button" hidden aria-label="重置切断缓存后能释放多少堆">重置</button></div><div class="tl-hint">改变共享负载的第二条根路径，对比浅大小与保留大小。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <ol start="4">
-<li><strong>追 GC Roots 路径（Path to GC Roots）</strong>：右键可疑大对象 → <code>Merge Shortest Paths to GC Roots</code> → 勾选 <code>exclude all phantom/weak/soft etc. references</code>（排除弱/软/虚引用，只看强引用链），一路顺藤摸瓜就能直接定位到持有它不放的静态字段或线程变量；</li>
-<li><strong>修复并压测验证</strong>：常见泄漏代码包括——无界静态集合/本地缓存（没设容量上限和过期策略）、<code>ThreadLocal</code> 在线程池里没 <code>remove()</code>、连接/流未关闭、监听器注册后未注销。修复后压测观察老年代谷底是否稳定。</li>
+<li><strong>追 GC Roots 强引用路径（Path to GC Roots）</strong>：右键支配树里排第一的大对象 → <code>Merge Shortest Paths to GC Roots</code> → 勾选 <strong><code>exclude all phantom/weak/soft etc. references</code></strong>（过滤掉弱/软/虚引用干扰，只保留强引用链），一路顺藤摸瓜就能看到精确到类名和字段名的泄漏源头：</li>
 </ol>
-<h3 id="114">11.4 堆外与“进程莫名消失”的排查</h3>
-<p>如果应用日志里<strong>没有任何 <code>OutOfMemoryError</code></strong>，进程却突然退出（退出码 137 = <code>128 + 9</code>）：
-1. 查宿主机内核日志：<code>dmesg -T | grep -i -E 'oom|killed'</code>，确认是否被 Linux OOM Killer 干掉；
-2. 如果确认是 OOM Killer，说明 <strong>Java 进程总 RSS 超过了容器/机器限额</strong>；
-3. 开启 <code>-XX:NativeMemoryTracking=summary</code>（或 <code>detail</code>），用 <code>jcmd &lt;pid&gt; VM.native_memory baseline</code> 和 <code>VM.native_memory summary.diff</code> 对比哪块堆外内存（<code>Internal</code>/<code>Thread</code>/<code>Class</code>/<code>Code</code>/<code>GC</code>）在持续上涨；
-4. 若 NMT 里看不出异常，可能是 JNI/本地库（如压缩库 <code>Deflater</code>/<code>Inflater</code> 未 <code>end()</code>、glibc <code>malloc</code> 内存碎片）导致，用 <code>pmap -x &lt;pid&gt;</code> 或 <code>jemalloc</code> 进一步定位。</p>
-<h3 id="115">11.5 面试追问与常见坑</h3>
-<ul>
-<li><strong>问：线上突然 CPU 100% 怎么排查？（常与 OOM 联动考）</strong></li>
-<li>答：经典四步：① <code>top</code> 找到 CPU 最高的 Java 进程 PID；② <code>top -Hp &lt;pid&gt;</code> 找到最耗 CPU 的线程 TID，把十进制 TID 转十六进制（<code>printf "%x\n" &lt;tid&gt;</code>）；③ <code>jstack &lt;pid&gt; | grep -A 30 &lt;hex_tid&gt;</code> 查看该线程正在执行什么代码；④ 如果是业务线程，看是不是死循环或高频正则/序列化；如果是 <strong>GC Thread</strong> 占满 CPU，说明堆快满了正在疯狂 Full GC，立刻转入 OOM 排查流程。</li>
-<li><strong>问：为什么 <code>ByteBuffer</code> 视图只有 16 字节，却可能导致 1 MiB 堆外内存无法释放？</strong></li>
-<li>答：<code>DirectByteBuffer.slice()</code> 或 <code>duplicate()</code> 创建的视图对象内部持有对原始 <code>DirectByteBuffer</code> 的强引用（<code>att</code> 字段），只要一个小小的切片视图还被缓存攥在手里，整块底层的 1 MiB 直接内存就无法通过 <code>Cleaner</code> 回收。同理，长字符串上截取并长期持有的大数组引用也会造成类似问题。</li>
-</ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-10.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-12.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#111-oom">11.1 五类常见 OOM 对照表</a></li><li class="lv3"><a href="#112-vs">11.2 内存泄漏 vs 容量不足：怎么区分？</a></li><li class="lv3"><a href="#113-oom">11.3 堆 OOM 排查标准五步法</a></li><li class="lv3"><a href="#114">11.4 堆外与“进程莫名消失”的排查</a></li><li class="lv3"><a href="#115">11.5 面试追问与常见坑</a></li></ul></div></aside></div>'
+<div class="codehilite" data-lang="text"><pre><code class="language-text">GC Root (AppClassLoader -&gt; OrderAuditService.class)
+  └── static auditBuffer (ArrayList)
+        └── elementData (Object[])
+              └── [i] -&gt; Order -&gt; detail (byte[4096])
+</code></pre></div>
+<ol start="5">
+<li><strong>修复与压测验收</strong>：常见泄漏代码包括——无界静态集合/本地缓存（必须换 Caffeine 并设 <code>maximumSize</code> 与过期时间）、线程池里的 <code>ThreadLocal</code> 漏写 <code>finally { remove(); }</code>、监听器/回调注册后未注销、未关闭的连接/流。修复后用同等流量压测，确认停止输入后经完整 GC 老年代谷底能回落到基线。</li>
+</ol>
+<h3 id="114-16-1-mib">11.4 堆外直接内存隐蔽坑：16 字节切片视图锁死 1 MiB 内存</h3>
+<p>排查 <code>Direct buffer memory</code> OOM 时，有一个极隐蔽的坑：<strong>业务缓存里只存了 16 字节的 <code>ByteBuffer</code>，却锁死了几百 MB 堆外内存！</strong></p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 危险写法：从 1 MiB 直接缓冲切出一个 16 字节视图并长期缓存</span>
+<span class="n">ByteBuffer</span><span class="w"> </span><span class="n">big</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ByteBuffer</span><span class="p">.</span><span class="na">allocateDirect</span><span class="p">(</span><span class="mi">1024</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="p">);</span><span class="w"> </span><span class="c1">// 1 MiB 堆外内存</span>
+<span class="n">big</span><span class="p">.</span><span class="na">limit</span><span class="p">(</span><span class="mi">16</span><span class="p">);</span>
+<span class="n">ByteBuffer</span><span class="w"> </span><span class="n">slice</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">big</span><span class="p">.</span><span class="na">slice</span><span class="p">();</span><span class="w"> </span><span class="c1">// 仅可见 16 字节，但内部 att 字段强引用着整个 big！</span>
+<span class="n">cache</span><span class="p">.</span><span class="na">add</span><span class="p">(</span><span class="n">slice</span><span class="p">);</span><span class="w">               </span><span class="c1">// big 的 Cleaner 永远无法触发释放！</span>
+</code></pre></div>
+<p>底层原理：<code>DirectByteBuffer.slice()</code> 创建的视图对象共享原始内存块，并在内部的 <code>att</code>（attachment）字段持有原始 <code>DirectByteBuffer</code> 的强引用。只要一个 16 字节的切片视图还留在缓存里，底层整块 1 MiB 堆外内存就绝不会通过 <code>Cleaner</code> 归还给操作系统。在 <code>java.nio.Bits.reserveMemory()</code> 额度用尽时，线程会先尝试触发 GC 等待清理（导致接口毛刺），重试失败后直接抛出 <code>Direct buffer memory</code>。</p>
+<p><strong>修复方式</strong>：如果只需要保留 16 字节摘要，必须拷贝到独立的堆内 <code>byte[16]</code> 数组再缓存，彻底切断对原始 <code>DirectByteBuffer</code> 的强引用；使用 Netty 时则严格遵守引用计数协议（<code>ReferenceCountUtil.release(buf)</code> 成对释放），测试环境开启 <code>-Dio.netty.leakDetection.level=PARANOID</code> 抓泄漏。</p>
+<h3 id="115-metaspace">11.5 Metaspace 泄漏排查：为什么“同名类”也能撑爆元空间</h3>
+<p>如果监控发现 <code>jstat -class</code> 里 <code>Loaded</code> 不断上涨且 <code>Unloaded</code> 几乎不动，或者每次热部署/规则更新后 Metaspace 持续抬升：
+1. <strong>分清两种元空间泄漏</strong>：
+   - <strong>动态生成新类名</strong>：如 CGLIB <code>Enhancer.create()</code> 每次请求都新建代理类、Groovy/Aviator 脚本引擎未开启表达式缓存，导致单个 <code>AppClassLoader</code> 下类名带自增编号无限增长；
+   - <strong>旧类加载器无法卸载</strong>：热部署/插件系统每次创建新的 <code>ClassLoader</code> 定义同名类，但宿主里残留了一条指向旧加载器的强引用（例如缓存了插件类的 <code>Method</code> 对象、<code>ThreadLocal</code>、未停止的定时线程、或线程 TCCL 没还原），导致整代旧加载器及其定义的几百个类永远卡在元空间里；
+2. <strong>排查命令</strong>：用 <code>jcmd &lt;pid&gt; VM.classloader_stats</code> 按类加载器实例分组统计加载的类数量和元空间占用；如果看到同一个插件类加载器存在十几个历史实例，直接对堆 Dump 在 MAT 里搜该 <code>ClassLoader</code> 子类，沿 <code>Path to GC Roots</code> 找到滞留它的宿主字段；
+3. <strong>正确理解 Metaspace 的三个数值</strong>：在弹性元空间（JEP 387）下，<strong><code>reserved</code></strong> 是虚拟地址预留、<strong><code>committed</code></strong> 是向 OS 提交的块（卸载后空闲块会暂留复用，不会立刻归零）、<strong><code>used</code></strong> 才是真实元数据用量——排查泄漏重点看 <code>used</code> 趋势，不要把 <code>reserved</code> 误当成物理内存占用。</p>
+<h3 id="116-137-oom-killer">11.6 堆很空却退出码 137：容器 OOM Killer 与线程创建失败</h3>
+<p>当应用日志里没有任何 <code>OutOfMemoryError</code>，容器却突然重启并报 <code>Exit Code 137</code>：
+1. <strong>确认是否 OOM Killer</strong>：查宿主机 <code>dmesg -T | grep -i -E 'oom|killed'</code> 或容器事件 <code>cat /sys/fs/cgroup/memory.events</code>（看 <code>oom_kill</code> 计数是否增加）；
+2. <strong>用 NMT 锁定 JVM 内部堆外增长</strong>：启动加 <code>-XX:NativeMemoryTracking=summary</code>，预热后执行 <code>jcmd &lt;pid&gt; VM.native_memory baseline</code>，运行一段时间后执行 <code>jcmd &lt;pid&gt; VM.native_memory summary.diff scale=MB</code>，看 <code>Class</code>、<code>Thread</code>、<code>Code</code>、<code>GC</code>、<code>Internal</code> 哪一项在持续上涨；
+3. <strong>NMT 正常但 RSS 还在涨</strong>：说明内存泄漏发生在 <strong>JVM 之外的本地库（JNI / C 层面）</strong>——典型元凶包括 <code>java.util.zip.Deflater</code>/<code>Inflater</code> 用完没调 <code>end()</code>（底层 zlib <code>malloc</code> 泄漏）、JNI 图像/加密库泄漏，或 Linux glibc <code>malloc</code> 多线程 Arena 内存碎片（可尝试配置 <code>MALLOC_ARENA_MAX=2</code> 或切换 <code>jemalloc</code> 验证，并用 <code>pmap -x &lt;pid&gt;</code> 查看匿名大内存段）；
+4. <strong>平台线程创建失败（<code>unable to create new native thread</code>）</strong>：别盲目调小 <code>-Xss</code>！先查容器 cgroup v2 的 <code>pids.current</code> 与 <code>pids.max</code>（注意：JVM 自身 GC/JIT/监控线程和同容器辅助进程也占 <code>pids.current</code> 名额），再 <code>jstack</code> 看是否线程池无界扩张或下游阻塞导致线程堆积。</p>
+<h3 id="117-cpu-100">11.7 联动高频题：线上 CPU 突然飙到 100% 怎么排查？</h3>
+<p>面试常把 CPU 100% 和 OOM 放在一起考，标准四步法必须脱口而出：
+1. <strong><code>top</code></strong>：找到 CPU 占用最高的 Java 进程 PID；
+2. <strong><code>top -Hp &lt;pid&gt;</code></strong>：按 <code>P</code> 按 CPU 排序，找到进程内最耗 CPU 的线程十进制 TID；
+3. <strong><code>printf "%x\n" &lt;tid&gt;</code></strong>：把十进制 TID 转成小写十六进制（如 <code>0x1a3f</code>）；
+4. <strong><code>jstack &lt;pid&gt; | grep -A 30 "nid=0x1a3f"</code></strong>：定位该线程正在执行的栈帧（或直接用 Arthas <code>thread -n 3</code> 一键出结果）：
+   - 如果是<strong>业务线程</strong>：看是不是死循环、高频正则回溯、<code>HashMap</code> 并发死链（JDK 7）或疯狂序列化/压缩；
+   - 如果是 <strong><code>GC Thread</code> / <code>G1 Conc#</code></strong>：说明堆内存快见底了，JVM 正在疯狂 Full GC 救火，立刻切入上面的堆 OOM 排查流程！</p>
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-10.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-12.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#111">11.1 先定区域：八类常见内存/线程异常对照表</a></li><li class="lv3"><a href="#112-vs">11.2 内存泄漏 vs 容量不足：排查第一道分水岭</a></li><li class="lv3"><a href="#113-oom-mat">11.3 堆 OOM 排查标准五步法（MAT 实战）</a></li><li class="lv3"><a href="#114-16-1-mib">11.4 堆外直接内存隐蔽坑：16 字节切片视图锁死 1 MiB 内存</a></li><li class="lv3"><a href="#115-metaspace">11.5 Metaspace 泄漏排查：为什么“同名类”也能撑爆元空间</a></li><li class="lv3"><a href="#116-137-oom-killer">11.6 堆很空却退出码 137：容器 OOM Killer 与线程创建失败</a></li><li class="lv3"><a href="#117-cpu-100">11.7 联动高频题：线上 CPU 突然飙到 100% 怎么排查？</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:11",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

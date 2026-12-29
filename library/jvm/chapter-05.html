@@ -1,104 +1,159 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>垃圾回收基础：哪些对象需要回收 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-trace.css?v=0ab3350374"><script defer src="../../assets/transformer-labs/vm-trace.js?v=6346c4ca97"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>垃圾回收基础：哪些对象需要回收 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-trace.css?v=0ab3350374"><script defer src="../../assets/transformer-labs/vm-trace.js?v=6346c4ca97"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link current" href="chapter-05.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:05"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">垃圾回收基础：哪些对象需要回收</span></nav><div class="module-meta">Java 语言 · 第 5 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>垃圾回收基础：哪些对象需要回收</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-roots">剪断根路径后环还能活吗</a><a href="#lab-vm-refs">看清引用对象和目标的寿命</a></nav><p>垃圾回收的第一步是准确回答“哪些对象已经死了”。这一章讲清可达性分析、GC Roots、安全点/OopMap，以及 Java 的四种引用。</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:05"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">垃圾回收基础：哪些对象需要回收</span></nav><div class="module-meta">Java 语言 · 第 5 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>垃圾回收基础：哪些对象需要回收</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-roots">剪断根路径后环还能活吗</a><a href="#lab-vm-refs">看清引用对象和目标的寿命</a></nav><p>垃圾回收的第一步，是准确且安全地回答“堆里哪些对象已经死了”。这一章讲清可达性分析、GC Roots、OopMap 与安全点、Java 四种引用及 <code>ThreadLocal</code> 泄漏原理。</p>
 <h3 id="51-vs">5.1 引用计数 vs 可达性分析</h3>
 <table>
 <thead>
 <tr>
 <th>判定算法</th>
-<th>原理</th>
-<th>优缺点</th>
+<th>核心原理</th>
+<th>优点</th>
+<th>致命缺陷 / 代价</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>引用计数法</strong></td>
-<td>对象头维护计数器，多一个引用 +1，失效 -1，为 0 即回收</td>
-<td>实现简单、即时回收；但<strong>无法解决循环引用</strong>（A 引 B、B 引 A，外部已无引用但计数仍为 1），主流 JVM 不采用</td>
+<td>对象头维护引用计数器，多一个引用 +1，失效 -1，为 0 立即回收</td>
+<td>实现简单、即时回收、无全局停顿</td>
+<td><strong>无法解决循环引用</strong>（A 引 B、B 引 A，外部已无任何路径但计数仍为 1）；并发修改计数器有额外同步开销，主流 JVM 不采用</td>
 </tr>
 <tr>
 <td><strong>可达性分析</strong></td>
-<td>从一组称为 <strong>GC Roots</strong> 的根对象出发向下遍历，能到达的存活，不可达的判定可回收</td>
-<td><strong>HotSpot 采用</strong>；天然解决循环引用，但需要一致性快照（STW）</td>
+<td>从一组称为 <strong>GC Roots</strong> 的根对象出发沿引用链向下遍历，能到达的存活，不可达的判定可回收</td>
+<td><strong>HotSpot 采用</strong>；天然免疫任何循环引用</td>
+<td>遍历起点和一致性维护需要 STW 或读写屏障配合</td>
 </tr>
 </tbody>
 </table>
-<p><strong>哪些对象可以作为 GC Roots？</strong>（记住“必然活着”的入口）
-1. <strong>虚拟机栈</strong>（栈帧局部变量表）中引用的对象（最常见，正在执行的方法参数和局部变量）；
+<p><strong>哪些对象可以作为 GC Roots？</strong>（记住“必然活着、作为程序执行入口”的五类对象）：
+1. <strong>虚拟机栈</strong>（栈帧局部变量表）中引用的对象：当前所有正在执行的方法的参数、局部变量；
 2. <strong>方法区中类静态变量</strong>引用的对象（<code>static</code> 字段）；
 3. <strong>方法区中常量</strong>引用的对象（如字符串常量池里的引用）；
-4. <strong>本地方法栈中 JNI</strong> 引用的对象；
-5. <strong>JVM 内部引用</strong>：活跃的 <code>Thread</code> 对象、被 <code>synchronized</code> 持有的锁对象、系统类加载器、常驻异常对象等。</p>
+4. <strong>本地方法栈中 JNI</strong>（Native 方法）引用的对象；
+5. <strong>JVM 内部引用</strong>：活跃的 <code>Thread</code> 对象、被 <code>synchronized</code> 持有的锁对象、系统类加载器、常驻异常对象（如 <code>NullPointerException</code>、<code>OutOfMemoryError</code>）。</p>
+<p><strong>容易忽略的边界</strong>：并不是所有 <code>static</code> 字段都永远不会回收！如果一个自定义类加载器（如热部署插件加载器）本身失去外部引用，它加载的 <code>Class</code> 对象和里面的 <code>static</code> 集合即使内部互相引用，整体也与根断开，依然可以被卸载回收。</p>
 <section class="tl-lab" data-lab="vm-roots" id="lab-vm-roots" aria-labelledby="lab-vm-roots-title"><div class="tl-header"><strong id="lab-vm-roots-title">剪断根路径后环还能活吗</strong><button class="tl-reset" type="button" hidden aria-label="重置剪断根路径后环还能活吗">重置</button></div><div class="tl-hint">分别撤掉栈和静态字段的强引用，检查环中的对象。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="52-stwoopmap">5.2 为什么需要 STW？OopMap 与安全点</h3>
-<p>可达性分析必须在一个<strong>一致性快照</strong>里完成：如果用户线程一边改引用关系、GC 线程一边遍历，就可能把活对象误判成垃圾（程序崩溃）或漏收死对象。因此分析开始时必须暂停所有用户线程，即 <strong>STW（Stop The World）</strong>。</p>
-<p>暂停之后，GC 怎么快速知道栈上哪些槽位是对象引用、哪些只是普通 <code>int</code> 整数？总不能逐个槽去猜：
-- <strong>OopMap（Ordinary Object Pointer Map）</strong>：JIT 编译代码时，会在特定位置生成一份“地图”，精确记录当前栈帧和寄存器里哪些位置存放着对象引用。GC 直接查 OopMap 即可枚举所有根节点，不用扫整个栈；
-- <strong>安全点（Safepoint）</strong>：JVM 不会为每条指令都生成 OopMap，只在<strong>方法调用、循环回跳、异常跳转</strong>等位置放置安全点。GC 发起时设一个全局轮询标志，各线程运行到最近的安全点时主动挂起；
-- <strong>安全区域（Safe Region）</strong>：如果某个线程正处于 <code>sleep</code> 或 <code>blocked</code> 状态，跑不到安全点怎么办？它进入阻塞前先标记自己处于“安全区域”（期间引用关系不会变），GC 可以直接跳过它；该线程醒来要离开安全区域时，若 GC 还没结束就等一下再继续。</p>
-<p><strong>工程坑</strong>：如果代码里写了一个超大次数的 <code>int</code> 计数循环（HotSpot 默认对 <code>int</code> 计数循环做<strong>可数循环优化</strong>，循环体内不插安全点），该线程迟迟进不了安全点，其他所有线程都会在安全点干等它，导致一次极其漫长的 STW（TTL / Safepoint 耗时飙升）。把循环变量改成 <code>long</code> 或开启 <code>-XX:+UseCountedLoopSafepoints</code> 可以避免。</p>
-<h3 id="53-java">5.3 Java 的四种引用</h3>
-<p><code>java.lang.ref</code> 包提供了四种强度递减的引用，让开发者可以精细控制对象的生命周期：</p>
+<h4 id="_1">支配树直觉：为什么“切断一个引用”未必释放全部内存</h4>
+<p>排查泄漏时经常遇到多条强路径指向同一批大对象的情况：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">GC Root -&gt; 审计列表 A -&gt; 订单 T1 -&gt; 4 KB 详情 D1
+        -&gt; 审计列表 A -&gt; 订单 T2 -&gt; 4 KB 详情 D2
+GC Root -&gt; 重试队列 B -&gt; 订单 T2
+</code></pre></div>
+<ul>
+<li>订单 <code>T1</code> 和 <code>D1</code> 的所有根路径都必须经过 <code>A</code>，所以我们说 <strong><code>A</code> 支配（Dominate）<code>T1</code> 和 <code>D1</code></strong>——只要清空 <code>A</code>，<code>T1</code> 和 <code>D1</code> 立刻就能被回收；</li>
+<li>订单 <code>T2</code> 和 <code>D2</code> 同时被 <code>A</code> 和 <code>B</code> 持有，绕开 <code>A</code> 还能从 <code>B</code> 走到 <code>T2</code>，所以 <code>A</code> <strong>不支配</strong> <code>T2</code>。单独清空 <code>A</code> 根本释放不了 <code>T2</code> 和 <code>D2</code>，必须把 <code>A</code> 和 <code>B</code> 两条强边同时切断。这就是第 11 章用 MAT 看 <strong>Dominator Tree（支配树）</strong> 和 <strong>Retained Heap（保留堆）</strong> 的数学基础。</li>
+</ul>
+<h3 id="52-gcoopmap">5.2 精确式 GC：OopMap、安全点与安全区域</h3>
+<p>可达性分析必须在逻辑上的<strong>一致性快照</strong>里进行：如果用户线程一边修改对象引用，GC 线程一边扫描，就可能把活对象误判成垃圾或把整数误当成指针去改写。因此枚举根节点时需要暂停用户线程，即 <strong>STW（Stop The World）</strong>。</p>
+<h4 id="1-oopmap-gc">1. OopMap：让 GC 不用盲扫整个栈</h4>
+<p>线程栈里既有对象引用（<code>reference</code>），又有普通整数（<code>int</code>/<code>long</code>）。如果某整数恰好等于堆里某个地址，误当引用去移动对象就会直接破坏业务数据。HotSpot 是<strong>精确式 GC（Exact GC）</strong>：
+- JIT 编译机器码时，会在特定指令位置生成一张 <strong>OopMap（Ordinary Object Pointer Map）</strong>，精确记录当前栈帧哪些偏移量、哪些 CPU 寄存器里存着对象引用；
+- GC 枚举根节点时直接查 OopMap，毫秒级拿到全部根引用，完全不需要逐槽扫描整个线程栈。</p>
+<h4 id="2-safepoint">2. 安全点（Safepoint）：线程在哪里停下来</h4>
+<p>JVM 不可能为每条机器指令都生成 OopMap（元数据会爆炸），只在能防止线程“长时间执行不停顿”的关键位置插入安全点轮询（Safepoint Poll）：
+- <strong>方法调用结束 / 方法返回前</strong>；
+- <strong>循环回跳（Loop Back-edge）处</strong>；
+- <strong>异常跳转处</strong>。</p>
+<p>HotSpot 采用<strong>主动式中断</strong>：GC 需要 STW 时，在内存中设置一个全局轮询页不可读（或轮询标志位）；各业务线程运行到最近的安全点时主动检测该标志，发现被置位就自行挂起，等待所有线程到达安全点后，VM 线程才开始执行 GC。</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant VM as VM Thread
+    participant T1 as 业务线程 1
+    participant T2 as 业务线程 2（长循环）
+    VM-&gt;&gt;VM: 发起 Safepoint 请求（设轮询标志）
+    T1--&gt;&gt;VM: 很快到达安全点并挂起
+    Note over T1,T2: T1 已停，但必须干等 T2（Reaching safepoint / TTSP）
+    T2-&gt;&gt;T2: 跑完当前循环块，到达安全点轮询
+    T2--&gt;&gt;VM: 挂起，全员到达！
+    VM-&gt;&gt;VM: 执行 GC 暂停工作（At safepoint）
+    VM--&gt;&gt;T1: 恢复运行
+    VM--&gt;&gt;T2: 恢复运行</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong>线上经典坑：可数循环导致的超长 TTSP（Time To SafePoint）</strong>
+HotSpot C2 为了性能，默认认为用 <code>int</code> 做循环变量且步长为常量的循环（Counted Loop，如 <code>for (int i = 0; i &lt; 100_000_000; i++)</code>）很快就能跑完，<strong>默认不在循环体内插安全点</strong>！如果循环体很重或次数极大，该线程会拖着全进程几十个已经停下来的线程一起干等几百毫秒甚至几秒——在 <code>-Xlog:safepoint</code> 日志里表现为 <strong><code>Reaching safepoint</code> 极长，但 <code>At safepoint</code>（真正 GC 耗时）极短</strong>。解法：把循环变量改成 <code>long</code>（不可数循环会插安全点），或加上 <code>-XX:+UseCountedLoopSafepoints</code>（JDK 10+ 引入的 Loop Strip Mining 已默认缓解了大部分场景）。</p>
+<h4 id="3-safe-region">3. 安全区域（Safe Region）</h4>
+<p>如果线程正处于 <code>Thread.sleep()</code>、<code>LockSupport.park()</code> 或阻塞在 Socket I/O 上，根本跑不到安全点指令怎么办？线程进入这类阻塞态时，会标记自己进入<strong>安全区域</strong>（期间它的引用关系不可能变化），GC 发起时直接忽略它；当它被唤醒准备离开安全区域时，先检查 GC 是否正在进行，如果还在进行就等 GC 结束后再恢复执行。</p>
+<h3 id="53-java-referencequeue">5.3 Java 的四种引用与 <code>ReferenceQueue</code></h3>
+<p><code>java.lang.ref</code> 包提供了四种强度递减的引用，让程序在“必须留住”和“内存紧张时可丢弃”之间做精细控制：</p>
 <table>
 <thead>
 <tr>
 <th>引用类型</th>
 <th>回收时机</th>
-<th>典型用途</th>
+<th><code>get()</code> 行为</th>
+<th>典型工程用途</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>强引用（Strong）</strong></td>
-<td>只要可达，宁可 OOM 也不回收</td>
+<td>只要强可达，宁可 OOM 也不回收</td>
+<td>正常返回对象</td>
 <td>日常 <code>Object o = new Object()</code></td>
 </tr>
 <tr>
 <td><strong>软引用（SoftReference）</strong></td>
-<td>内存不足（即将 OOM 之前）才会被回收</td>
-<td>内存敏感的缓存（如图片缓存、本地临时缓存）</td>
+<td>内存不足（即将 OOM 前）才会被清除</td>
+<td>未清除前返回对象，清除后返回 <code>null</code></td>
+<td>内存敏感的本地缓存（注意抖动风险）</td>
 </tr>
 <tr>
 <td><strong>弱引用（WeakReference）</strong></td>
-<td><strong>下一次 GC 必定回收</strong>（无论内存是否充足）</td>
-<td><code>ThreadLocalMap</code> 的 key、<code>WeakHashMap</code></td>
+<td><strong>下一次 GC 扫描到它时必定清除</strong>（无论内存是否充足）</td>
+<td>未清除前返回对象，清除后返回 <code>null</code></td>
+<td><code>ThreadLocalMap</code> 的 key、<code>WeakHashMap</code>、元数据映射</td>
 </tr>
 <tr>
 <td><strong>虚引用（PhantomReference）</strong></td>
-<td><code>get()</code> 永远返回 <code>null</code>，无法通过它获取对象</td>
-<td>对象被回收时收到 <code>ReferenceQueue</code> 通知，用于堆外资源清理（如 <code>Cleaner</code> / <code>DirectByteBuffer</code>）</td>
+<td>随时可能被回收，<strong>完全不影响对象寿命</strong></td>
+<td><strong><code>get()</code> 永远返回 <code>null</code></strong></td>
+<td>必须配合 <code>ReferenceQueue</code>，在对象被回收时收到通知，执行堆外资源释放（如 <code>DirectByteBuffer</code> 的 <code>Cleaner</code>）</td>
 </tr>
 </tbody>
 </table>
 <p>一句话口诀：<strong>强不死，软不够才死，弱见 GC 必死，虚死了才通知。</strong></p>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kn">import</span><span class="w"> </span><span class="nn">java.lang.ref.SoftReference</span><span class="p">;</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">java.lang.ref.WeakReference</span><span class="p">;</span>
-
-<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">RefDemo</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="n">SoftReference</span><span class="o">&lt;</span><span class="kt">byte</span><span class="o">[]&gt;</span><span class="w"> </span><span class="n">soft</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">SoftReference</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="kt">byte</span><span class="o">[</span><span class="mi">1024</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="o">]</span><span class="p">);</span>
-<span class="w">        </span><span class="n">WeakReference</span><span class="o">&lt;</span><span class="n">Object</span><span class="o">&gt;</span><span class="w"> </span><span class="n">weak</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">WeakReference</span><span class="o">&lt;&gt;</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Object</span><span class="p">());</span>
-<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">gc</span><span class="p">();</span><span class="w"> </span><span class="c1">// 仅建议 JVM 触发 GC，生产代码不要依赖</span>
-<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;soft alive: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">soft</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">));</span>
-<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="s">&quot;weak alive: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">weak</span><span class="p">.</span><span class="na">get</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">));</span>
-<span class="w">    </span><span class="p">}</span>
+<h4 id="_2">软/弱引用的两个真实工程细节</h4>
+<ol>
+<li><strong>读取软/弱引用必须先赋给局部强引用</strong>：</li>
+</ol>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kt">byte</span><span class="o">[]</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">softRef</span><span class="p">.</span><span class="na">get</span><span class="p">();</span><span class="w"> </span><span class="c1">// 先用局部变量强引用接住</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">data</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">process</span><span class="p">(</span><span class="n">data</span><span class="p">);</span><span class="w">           </span><span class="c1">// 安全使用</span>
 <span class="p">}</span>
+<span class="c1">// 错误写法：if (softRef.get() != null) { process(softRef.get()); }</span>
+<span class="c1">// 两次 get() 之间可能刚好发生 GC，第二次 get() 抛出 NullPointerException！</span>
 </code></pre></div>
+<ol start="2">
+<li><strong>用 <code>ReferenceQueue</code> 清理弱缓存索引时的竞态坑</strong>：
+   如果用 <code>ConcurrentHashMap&lt;String, WeakValue&gt;</code> 做缓存，旧值被 GC 回收后包装对象进入 <code>ReferenceQueue</code>，后台清理线程从队列取出通知去删 map 里的键。如果此时业务线程已经给同一个 key 写入了新值，清理线程直接调 <code>map.remove(key)</code> 会把<strong>刚写入的新值误删</strong>！正确做法是使用条件原子移除：<strong><code>map.remove(notice.key, notice)</code></strong>，只有当前映射值仍是那个旧的 <code>WeakReference</code> 实例时才删除。</li>
+</ol>
 <section class="tl-lab" data-lab="vm-refs" id="lab-vm-refs" aria-labelledby="lab-vm-refs-title"><div class="tl-header"><strong id="lab-vm-refs-title">看清引用对象和目标的寿命</strong><button class="tl-reset" type="button" hidden aria-label="重置看清引用对象和目标的寿命">重置</button></div><div class="tl-hint">撤掉最后一条额外强边，切换引用种类和软引用清理策略。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p><strong>弱引用的经典陷阱（<code>ThreadLocal</code> / <code>WeakHashMap</code> 泄漏）</strong>：
-<code>ThreadLocalMap</code> 的 <code>Entry</code> 把 key（<code>ThreadLocal</code> 实例）包装成弱引用，但 <strong>value 依然是强引用</strong>。外部不再引用 <code>ThreadLocal</code> 后，下一次 GC 会把 key 清成 <code>null</code>，可只要线程池里的核心线程一直活着，<code>Thread -&gt; ThreadLocalMap -&gt; Entry -&gt; value</code> 这条强引用链就永远不断，最终导致内存泄漏。所以使用 <code>ThreadLocal</code> 必须在 <code>finally</code> 中显式调用 <code>remove()</code>。</p>
-<h3 id="54-finalize">5.4 资源清理：别用 <code>finalize()</code></h3>
-<p><code>Object.finalize()</code> 从 JDK 9 起已被标记弃用（JDK 18 进一步标记为计划移除）。它执行时机不确定、优先级低、可能拖慢 GC 甚至导致对象“复活”。文件句柄、数据库连接、堆外内存等外部资源清理，一律使用 <strong><code>try-with-resources</code>（<code>AutoCloseable</code>）</strong>，底层兜底用 JDK 9 引入的 <code>java.lang.ref.Cleaner</code>。</p>
-<h3 id="55">5.5 面试追问与常见坑</h3>
+<h3 id="54-threadlocal-weakhashmap">5.4 <code>ThreadLocal</code> 弱键泄漏与 <code>WeakHashMap</code> 陷阱</h3>
+<p>很多同学以为“既然 <code>ThreadLocalMap</code> 的 key 是弱引用，请求结束就一定自动回收不会泄漏”，这是面试里最常被追问的坑。画出线程池里一条长寿命工作线程的引用链：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">Thread (核心线程长期存活)
+  └── threadLocals (ThreadLocalMap)
+        └── table[] (Entry 数组)
+              └── Entry (extends WeakReference&lt;ThreadLocal&lt;?&gt;&gt;)
+                    ├── referent ──(弱引用)──&gt; ThreadLocal 实例
+                    └── value    ──(强引用)──&gt; 业务大对象（如 2 MB 上下文）
+</code></pre></div>
+<p>这里有两层风险：
+1. <strong>如果 <code>ThreadLocal</code> 是 <code>static final</code> 常量</strong>：只要类没卸载，key 本身被静态字段强引用着，弱引用根本不会断！如果不调用 <code>remove()</code>，不仅内存不释放，下一个复用该线程的请求还会读到上一个用户的脏数据（串单事故）；
+2. <strong>如果 <code>ThreadLocal</code> 是局部临时创建后丢弃的</strong>：下一次 GC 会把 <code>Entry</code> 的弱引用 key 清为 <code>null</code>，但 <code>Entry.value</code> 依然被 <code>Thread -&gt; ThreadLocalMap -&gt; Entry</code> 这条<strong>强引用链</strong>死死拉住！虽然 <code>ThreadLocalMap</code> 在后续 <code>get()</code>/<code>set()</code>/<code>remove()</code> 时会顺带调用 <code>expungeStaleEntry()</code> 清理 <code>key == null</code> 的脏槽，但如果该线程一直空闲或只读别的 key，这块内存就会长期泄漏。</p>
+<p><strong>铁律</strong>：使用 <code>ThreadLocal</code> 务必配合 <code>try { ... } finally { local.remove(); }</code>。类似地，使用 <code>WeakHashMap</code> 时也要防止 <strong>value 反向强引用 key</strong>，否则 key 经 value 变成强可达，永远无法被回收。</p>
+<h3 id="55-finalize">5.5 外部资源清理：为什么彻底告别 <code>finalize()</code></h3>
+<p>文件描述符、Socket、堆外内存等本地资源，在 Java 堆里往往只对应一个几十字节的包装对象。即使本地句柄快耗尽了，Java 堆还很空，GC 根本不会触发。
+- <strong><code>Object.finalize()</code></strong>：JDK 9 弃用、JDK 18 正式标记为计划移除（JEP 421）。它在低优先级的单线程 <code>Finalizer</code> 线程中执行，时机不可控、容易阻塞整个队列、甚至能在 <code>finalize()</code> 里把 <code>this</code> 重新赋给静态变量让对象“复活”；
+- <strong>正确姿势</strong>：业务代码一律实现 <code>AutoCloseable</code> 并用 <strong><code>try-with-resources</code></strong> 确定性释放；底层框架兜底清理使用 JDK 9 引入的 <strong><code>java.lang.ref.Cleaner</code></strong>（基于 <code>PhantomReference</code>），且传给 <code>Cleaner</code> 的清理动作必须是<strong>独立静态类</strong>，绝不能捕获外层 <code>this</code>（否则清理动作自己强引用了目标对象，目标永远不可达不了）。</p>
+<h3 id="56">5.6 面试追问与常见坑</h3>
 <ul>
-<li><strong>问：为什么 <code>ThreadLocalMap</code> 的 key 要用弱引用而不是强引用？</strong></li>
-<li>答：如果 key 用强引用，即使业务代码把 <code>ThreadLocal</code> 变量置为 <code>null</code>，线程池线程里的 map 依然强引用着 key 和 value，两者都无法回收；改用弱引用后，至少 key 能在 GC 时被回收变成 <code>null</code>，<code>ThreadLocalMap</code> 在后续 <code>get</code>/<code>set</code>/<code>remove</code> 时还能顺手探测清理这些 <code>key == null</code> 的脏 Entry，多一层兜底保护。但根本解法还是用完主动 <code>remove()</code>。</li>
-<li><strong>问：软引用一定在 OOM 前一瞬间才回收吗？</strong></li>
-<li>答：不一定。HotSpot 用 <code>-XX:SoftRefLRUPolicyMSPerMB</code>（默认 1000 ms/MB）结合当前堆剩余空间和上次访问时间决定是否清理软引用；另外大量软引用集中失效时容易在临界点引发 GC 抖动，线上高并发缓存优先使用 Caffeine 等带容量上限的缓存组件。</li>
+<li><strong>问：软引用真的非要等到 OOM 前一瞬间才清理吗？</strong></li>
+<li>答：不是。HotSpot 用 <code>-XX:SoftRefLRUPolicyMSPerMB</code>（默认 <code>1000</code> ms/MB）结合当前堆空闲 MB 数和软引用上次访问时间来计算存活窗口。另外，内存吃紧时大批软引用集中失效容易把流量瞬间打穿到数据库（缓存雪崩），线上高并发本地缓存优先用 Caffeine 等带明确容量上限和 LRU/W-TinyLFU 淘汰策略的组件。</li>
+<li><strong>问：调用 <code>System.gc()</code> 会立刻同步完成垃圾回收吗？</strong></li>
+<li>答：不一定。它只是向 JVM 发出一次建议（且生产通常会配 <code>-XX:+DisableExplicitGC</code> 直接禁用它，但要注意这会影响旧版 NIO 直接内存依赖 <code>System.gc()</code> 触发清理的路径）。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#51-vs">5.1 引用计数 vs 可达性分析</a></li><li class="lv3"><a href="#52-stwoopmap">5.2 为什么需要 STW？OopMap 与安全点</a></li><li class="lv3"><a href="#53-java">5.3 Java 的四种引用</a></li><li class="lv3"><a href="#54-finalize">5.4 资源清理：别用 finalize()</a></li><li class="lv3"><a href="#55">5.5 面试追问与常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-04.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-06.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#51-vs">5.1 引用计数 vs 可达性分析</a></li><li class="lv3"><a href="#52-gcoopmap">5.2 精确式 GC：OopMap、安全点与安全区域</a></li><li class="lv3"><a href="#53-java-referencequeue">5.3 Java 的四种引用与 ReferenceQueue</a></li><li class="lv3"><a href="#54-threadlocal-weakhashmap">5.4 ThreadLocal 弱键泄漏与 WeakHashMap 陷阱</a></li><li class="lv3"><a href="#55-finalize">5.5 外部资源清理：为什么彻底告别 finalize()</a></li><li class="lv3"><a href="#56">5.6 面试追问与常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:05",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
@@ -398,7 +453,7 @@ otpMap.forEach(function(a,id){var h=document.getElementById(id);if(h)io.observe(
   });
   obs.observe(topBtn,{childList:true,characterData:true,subtree:true,attributes:true});
 })();
-guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261229-diagram-viewport');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
+guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({status:'error',reason:'session_check_failed'});});document.getElementById('exportChapter').addEventListener('click',async()=>{try{const cssResponse=await fetchWithTimeout('../assets/library.css?v=20261229-diagram-viewport-compact-diagrams');if(!cssResponse.ok)throw new Error('样式加载失败');const css=await cssResponse.text();const reader=document.querySelector('main.reader');const html='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+document.title+'</title><style>'+css+'</style></head><body>'+reader.outerHTML+'</body></html>';const blob=new Blob([html],{type:'text/html'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=document.title.replace(/[\\/:*?"<>|]/g,'_')+'.html';document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);toast.textContent='已导出本章 HTML'}catch(error){toast.textContent='导出失败：'+readableError(error,'请检查网络后重试')}});</script>
 <script>
 /* Esc 返回上级：章节→模块→书架→中控台。输入框/弹窗内不触发。 */
 (function(){
@@ -423,4 +478,4 @@ guestAuth.ready().then(handleChapterSession).catch(function(){paintChapterAuth({
   });
 })();
 </script>
-<script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>
+<script defer src="../assets/mermaid-11.16.1.min.js?v=20261229-diagram-viewport"></script><script defer data-lab-diagrams src="../assets/library-mermaid.js?v=20261229-diagram-viewport-progressive"></script><script src="../assets/term-tooltip.js?v=20261112-guest-python"></script><script>(function(){function go(){if(!window.GlossaryEngine)return;GlossaryEngine.init({root:document.querySelector(".reader-body"),glossaryUrl:"../assets/glossary.json",style:"underline",trigger:"hover",scopeKey:moduleId});}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",go);}else{go();}})();</script><script src="../assets/engagement-tracker.js?v=20261112-guest-python" defer></script><script>(function(){var rail=document.querySelector(".shelf-topic-links");if(!rail)return;function focusCurrent(){var cur=rail.querySelector(".shelf-topic-link.current");if(!cur)return;var rr=rail.getBoundingClientRect(),cr=cur.getBoundingClientRect();var target=rail.scrollTop+(cr.top-rr.top)-rr.height/2+cr.height/2;rail.scrollTop=Math.max(0,target);}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",focusCurrent);else focusCurrent();window.addEventListener("load",focusCurrent);})();</script></body></html>

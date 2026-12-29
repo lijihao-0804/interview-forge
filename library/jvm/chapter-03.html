@@ -1,14 +1,15 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>运行时数据区 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/vm-memory.css?v=22bb19a761"><script defer src="../../assets/transformer-labs/vm-memory.js?v=8c247d9e86"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">13 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：JVM 考什么</span></a><a class="shelf-topic-link current" href="chapter-03.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">运行时数据区</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">对象的创建、内存布局与访问</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">垃圾回收基础：哪些对象需要回收</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">垃圾回收算法与分代收集</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">垃圾收集器：Serial 到 ZGC</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">内存分配与回收策略</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">类加载机制与双亲委派</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">JVM 工具与常用参数</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">OOM 排查实战</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">JVM 调优思路与案例</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="jvm:03"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">运行时数据区</span></nav><div class="module-meta">Java 语言 · 第 3 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>运行时数据区</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-frames">跟着字节码走进栈帧</a><a href="#lab-vm-depth">递归在哪一层越界</a></nav><p>JVM 在执行 Java 程序时，会把管理的内存划分为几个职责明确的区域。面试开场常考：“画出 JVM 运行时数据区，说明哪些线程共享、哪些私有、哪些会 OOM。”</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="jvm:03"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">JVM：内存区域、垃圾回收与类加载</a><span aria-hidden="true">›</span><span aria-current="page">运行时数据区</span></nav><div class="module-meta">Java 语言 · 第 3 / 13 章 · <span class="muted">更新于 2026-12-29</span></div><h1>运行时数据区</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-vm-frames">跟着字节码走进栈帧</a><a href="#lab-vm-depth">递归在哪一层越界</a></nav><p>JVM 在执行 Java 程序时，会把管理的内存划分为职责明确的几个区域。面试开场高频题：“画出 JVM 运行时数据区，说明哪些线程共享、哪些私有、分别存什么、哪些会 OOM。”</p>
 <h3 id="31">3.1 运行时数据区总览</h3>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    subgraph 线程共享
-        heap["堆 Heap&lt;br/&gt;对象实例 / 数组 / 字符串常量池"]
-        metaspace["方法区（元空间 Metaspace）&lt;br/&gt;类元信息 / 运行时常量池 / 方法字节码"]
-        dm["直接内存 Direct Memory&lt;br/&gt;NIO DirectByteBuffer（堆外，常一并考察）"]
+    subgraph 线程共享["线程共享（随进程创建/销毁）"]
+        heap["堆 Heap&lt;br/&gt;对象实例 / 数组 / 字符串常量池 / 静态变量实例"]
+        metaspace["方法区（HotSpot 8+ 为元空间 Metaspace）&lt;br/&gt;类元信息 Klass / 运行时常量池 / 方法字节码"]
+        codecache["代码缓存 Code Cache&lt;br/&gt;JIT 编译后的本地机器码"]
+        dm["直接内存 Direct Memory（堆外，非规范内但必考）&lt;br/&gt;NIO DirectByteBuffer / Netty 堆外池"]
     end
-    subgraph 线程私有
+    subgraph 线程私有["线程私有（随线程创建/销毁）"]
         pc["程序计数器 Program Counter"]
         vms["虚拟机栈 VM Stack&lt;br/&gt;栈帧：局部变量表 / 操作数栈 / 动态链接 / 返回地址"]
         nms["本地方法栈 Native Method Stack"]
@@ -19,115 +20,197 @@
 <th>区域</th>
 <th>线程归属</th>
 <th>存放内容</th>
+<th>HotSpot 17 物理位置</th>
 <th>可能抛出的异常</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>程序计数器</td>
+<td><strong>程序计数器</strong></td>
 <td>线程私有</td>
-<td>当前线程<strong>下一条</strong>要执行的字节码指令地址</td>
+<td>当前线程<strong>下一条</strong>要执行的字节码指令地址（执行 <code>native</code> 方法时为 <code>undefined</code>）</td>
+<td>线程本地寄存器/内存</td>
 <td><strong>唯一不会 OOM</strong></td>
 </tr>
 <tr>
-<td>虚拟机栈</td>
+<td><strong>虚拟机栈</strong></td>
 <td>线程私有</td>
-<td>每个方法调用对应一个栈帧</td>
+<td>Java 方法调用栈帧</td>
+<td>本地线程栈（<code>-Xss</code>）</td>
 <td><code>StackOverflowError</code> / <code>OutOfMemoryError</code></td>
 </tr>
 <tr>
-<td>本地方法栈</td>
+<td><strong>本地方法栈</strong></td>
 <td>线程私有</td>
-<td>执行 <code>native</code> 方法所需的栈空间（HotSpot 中与虚拟机栈合二为一）</td>
+<td><code>native</code> 方法调用栈（HotSpot 中与虚拟机栈合二为一）</td>
+<td>本地线程栈</td>
 <td>同虚拟机栈</td>
 </tr>
 <tr>
-<td>堆（Heap）</td>
+<td><strong>堆（Heap）</strong></td>
 <td>线程共享</td>
-<td>对象实例、数组、字符串常量池（JDK 7+）、静态变量实例（JDK 7+）</td>
+<td>对象实例、数组、字符串常量池（JDK 7+）、类静态变量（JDK 7+）</td>
+<td>连续/分区虚拟地址（<code>-Xms</code>/<code>-Xmx</code>）</td>
 <td><code>OutOfMemoryError: Java heap space</code></td>
 </tr>
 <tr>
-<td>方法区（元空间）</td>
+<td><strong>方法区（元空间）</strong></td>
 <td>线程共享</td>
-<td>类元信息（Klass）、运行时常量池、方法字节码、JIT 编译代码等</td>
-<td><code>OutOfMemoryError: Metaspace</code></td>
+<td>类元数据（Klass）、运行时常量池、方法元信息</td>
+<td><strong>本地内存 Native Memory</strong>（<code>-XX:MaxMetaspaceSize</code>）</td>
+<td><code>OutOfMemoryError: Metaspace</code> / <code>Compressed class space</code></td>
 </tr>
 <tr>
-<td>直接内存</td>
+<td><strong>Code Cache</strong></td>
 <td>线程共享</td>
-<td><code>ByteBuffer.allocateDirect</code>、Netty 堆外内存（不属于规范内运行时数据区）</td>
+<td>C1/C2 JIT 编译生成的本地机器码</td>
+<td>本地内存（<code>-XX:ReservedCodeCacheSize</code>）</td>
+<td>满后停止 JIT 编译（退化解释执行，性能暴跌）</td>
+</tr>
+<tr>
+<td><strong>直接内存</strong></td>
+<td>线程共享</td>
+<td><code>ByteBuffer.allocateDirect</code> 等堆外缓冲区</td>
+<td>本地内存（<code>-XX:MaxDirectMemorySize</code>）</td>
 <td><code>OutOfMemoryError: Direct buffer memory</code></td>
 </tr>
 </tbody>
 </table>
-<p>记忆窍门：<strong>线程私有的都和“执行进度与调用现场”有关，线程共享的都和“数据与类元数据存储”有关。</strong></p>
-<h3 id="32">3.2 虚拟机栈与栈帧</h3>
-<p>每个线程启动时都会分配一个私有的虚拟机栈（大小由 <code>-Xss</code> 控制，x64 Linux 默认通常为 1 MB）。每调用一个方法就压入一个<strong>栈帧（Stack Frame）</strong>，方法返回或抛出未捕获异常时栈帧弹出。</p>
-<p>一个栈帧包含四部分：</p>
+<p>记忆窍门：<strong>线程私有的都和“执行进度与调用现场”绑定，线程共享的都和“对象数据与类代码存储”绑定。</strong></p>
+<h3 id="32">3.2 虚拟机栈与栈帧详解</h3>
+<p>每个平台线程启动时都会分配一个私有的虚拟机栈（大小由 <code>-Xss</code> 控制，x64 Linux 默认通常为 1 MiB）。每调用一个方法就压入一个<strong>栈帧（Stack Frame）</strong>，正常 <code>return</code> 或抛出未捕获异常时栈帧弹出。</p>
+<p>一个栈帧由四部分组成：</p>
 <table>
 <thead>
 <tr>
 <th>组成部分</th>
 <th>作用</th>
-<th>细节与考点</th>
+<th>底层细节与高频考点</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>局部变量表</td>
+<td><strong>局部变量表</strong></td>
 <td>存放方法参数和方法内局部变量</td>
-<td>以槽（Slot，32 位）为单位；<code>long</code>/<code>double</code> 占 2 个槽；实例方法的 0 号槽固定存放 <code>this</code></td>
+<td>以 <strong>Slot（变量槽，32 位）</strong> 为单位；<code>boolean/byte/char/short/int/float/reference</code> 各占 1 槽，<strong><code>long</code> 和 <code>double</code> 占 2 个连续槽</strong>；<strong>实例方法的 0 号槽固定存放 <code>this</code></strong>，静态方法没有 <code>this</code>；作用域结束的局部变量槽可被后续变量<strong>复用</strong></td>
 </tr>
 <tr>
-<td>操作数栈</td>
+<td><strong>操作数栈</strong></td>
 <td>字节码指令运算的临时工作区</td>
-<td>JVM 是基于栈的指令集架构，运算指令从操作数栈弹数、算完压回</td>
+<td>JVM 是基于栈的指令集架构，算术、方法传参、返回值都通过操作数栈弹压完成；最大深度在编译期写入 class 文件的 <code>max_stack</code></td>
 </tr>
 <tr>
-<td>动态链接</td>
-<td>指向运行时常量池中该方法的符号引用</td>
-<td>支持运行期动态分派（多态方法调用）</td>
+<td><strong>动态链接</strong></td>
+<td>指向当前方法所属类运行时常量池的引用</td>
+<td>支持运行期把符号引用转为直接引用（多态虚方法分派依赖它）</td>
 </tr>
 <tr>
-<td>方法返回地址</td>
-<td>方法正常返回或异常退出后恢复上层调用者的位置</td>
-<td>恢复上层帧的程序计数器，并把返回值压入调用者的操作数栈</td>
+<td><strong>方法返回地址</strong></td>
+<td>记录调用者的 PC 位置，以便返回时恢复现场</td>
+<td>正常退出时把返回值压入调用者操作数栈；异常退出时通过异常表查找处理器，不压返回值</td>
 </tr>
 </tbody>
 </table>
-<p>用 <code>javap -c</code> 看一段最简单的方法字节码，就能直观看到局部变量表和操作数栈如何配合：</p>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">StackFrameDemo</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<h4 id="javap-v">用 <code>javap -v</code> 手推一次带分支汇合的操作数栈</h4>
+<p>很多同学只看过 <code>a + b</code> 这种直线字节码，但真正理解栈帧要看一个带 <code>long</code>（占 2 槽）和条件分支的例子：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">FrameTrace</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">calc</span><span class="p">(</span><span class="kt">int</span><span class="o">[]</span><span class="w"> </span><span class="n">fees</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">base</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">extra</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">fees</span><span class="p">.</span><span class="na">length</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">fees</span><span class="o">[</span><span class="mi">0</span><span class="o">]</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">extra</span><span class="p">;</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>编译后执行 <code>javap -c StackFrameDemo</code>，<code>add</code> 方法的核心指令如下：</p>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">0: iload_0      // 把局部变量表 0 号槽（a）压入操作数栈
-1: iload_1      // 把局部变量表 1 号槽（b）压入操作数栈
-2: iadd         // 弹出栈顶两个 int 相加，结果压回操作数栈
-3: istore_2     // 弹出结果存入局部变量表 2 号槽（c）
-4: iload_2      // 把 c 重新压入操作数栈
-5: iconst_2     // 把常量 2 压入操作数栈
-6: imul         // 弹出相乘，结果压回操作数栈
-7: ireturn      // 弹出栈顶结果返回给调用者
+<p>用 <code>javac --release 17 -g FrameTrace.java</code> 编译，执行 <code>javap -c -v FrameTrace</code>，方法描述符为 <code>([IJ)J</code>（<code>[I</code> 表示 <code>int[]</code>，<code>J</code> 表示 <code>long</code>）。先看局部变量表排槽：
+- Slot 0：<code>fees</code>（数组引用，不管数组有一万个元素，局部变量表只存 1 个引用，占 1 槽）
+- Slot 1~2：<code>base</code>（<code>long</code>，占 2 槽）
+- Slot 3：<code>extra</code>（<code>int</code>，占 1 槽）
+共 <code>locals=4</code>。再逐条看字节码与操作数栈变化（右侧中括号为指令执行后的栈状态，最右是栈顶）：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">偏移  指令            执行后操作数栈          说明
+ 0:   aload_0        [fees]                 压入 0 号槽的数组引用
+ 1:   arraylength    [len]                  弹出数组引用，压入长度 int
+ 2:   ifne 9         []                     长度 != 0 跳到偏移 9，否则继续执行 5
+ 5:   iconst_3       [3]                    空数组分支：压入常量 3
+ 6:   goto 12        [3]                    跳到汇合点 12
+ 9:   aload_0        [fees]                 非空分支：重新压入 fees（上次已被 arraylength 消耗）
+10:   iconst_0       [fees, 0]              压入下标 0
+11:   iaload         [fees[0]]              弹出下标与数组，压入 int 元素
+12:   istore_3       []                     汇合点：弹出栈顶 int 存入 3 号槽（extra）
+13:   lload_1        [base(2单位)]           压入 1~2 号槽的 long
+14:   iload_3        [base, extra]          压入 3 号槽的 int
+15:   i2l            [base, (long)extra]    int 转 long，此时栈深达到峰值 2 + 2 = 4！
+16:   ladd           [sum(2单位)]            弹出两个 long 相加，压回一个 long
+17:   lreturn        []                     返回 long 给调用者
 </code></pre></div>
+<p>这里有三个容易忽略的细节：
+1. <strong>为什么偏移量不是连续的 0、1、2、3？</strong> 因为偏移量按字节计，<code>ifne 9</code> 本身 1 字节 + 2 字节跳转偏移，共占 3 字节，所以下一条指令从 5 开始；
+2. <strong><code>stack=4</code> 怎么算出来的？</strong> 偏移 15 执行 <code>i2l</code> 后，栈里同时有两个 <code>long</code>（各占 2 单位深度），所以最大深度是 4；
+3. <strong><code>StackMapTable</code> 的作用</strong>：两条分支在偏移 12 汇合前，栈上都恰好有 1 个 <code>int</code>；类验证阶段校验字节码合法性就是靠 class 文件里记录的 <code>StackMapTable</code>，无需在加载时跑一遍数据流推演。</p>
 <section class="tl-lab" data-lab="vm-frames" id="lab-vm-frames" aria-labelledby="lab-vm-frames-title"><div class="tl-header"><strong id="lab-vm-frames-title">跟着字节码走进栈帧</strong><button class="tl-reset" type="button" hidden aria-label="重置跟着字节码走进栈帧">重置</button></div><div class="tl-hint">修改实参，再逐步拖到返回，观察操作数从哪一帧消失、又在哪里出现。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<p>当递归没有正确出口，或者单帧局部变量过多导致调用深度超过 <code>-Xss</code> 限制时，就会抛出 <code>StackOverflowError</code>。如果线程数无限增长，系统无法再为新线程分配栈空间，则会抛出 <code>OutOfMemoryError: unable to create new native thread</code>。</p>
+<h4 id="exception-table">异常表（Exception Table）与方法退栈</h4>
+<p>当代码里有 <code>try-catch</code> 时，JVM 并不会在正常执行路径上增加任何额外指令，而是在字节码末尾生成一张 <strong>Exception table</strong>。每条记录包含 <code>[from, to)</code> 字节码偏移区间、捕获的异常类型和跳转目标 <code>target</code>：
+- 一旦某条指令抛出异常，JVM 按顺序扫描当前帧的异常表，找到第一个覆盖当前 PC 且异常类型匹配的条目，<strong>清空当前操作数栈</strong>，把异常对象引用压入栈顶，然后跳到 <code>target</code> 执行 <code>catch</code> 块；
+- 如果当前帧没匹配到，就立刻弹出当前栈帧，把异常抛给上一层调用者继续查表，直到被捕获或导致线程终止。</p>
+<h4 id="jdk-21">栈溢出、线程栈与 JDK 21 虚拟线程</h4>
+<ul>
+<li><strong><code>StackOverflowError</code></strong>：单线程方法调用深度超过 <code>-Xss</code> 允许的栈空间（最常见原因是无终止条件的递归，或互相调用导致循环递归）；</li>
+<li><strong><code>OutOfMemoryError: unable to create new native thread</code></strong>：创建新平台线程时，操作系统或容器无法分配新的线程栈内存（或触及 <code>ulimit -u</code> / cgroup <code>pids.max</code> 上限）；</li>
+<li><strong>JDK 21 虚拟线程（JEP 444）的栈差异</strong>：传统平台线程（Platform Thread）1:1 绑定 OS 内核线程，每个线程都预留一块独立的本地栈；而 JDK 21 的虚拟线程把栈帧以 <strong>Stack Chunk 对象</strong>的形式保存在 <strong>Java 堆</strong>中，挂起时卸下、恢复时挂载到载体线程（Carrier Thread），因此单机轻松创建几十万个虚拟线程也不会因为 <code>-Xss</code> 把堆外内存撑爆。</li>
+</ul>
 <section class="tl-lab" data-lab="vm-depth" id="lab-vm-depth" aria-labelledby="lab-vm-depth-title"><div class="tl-header"><strong id="lab-vm-depth-title">递归在哪一层越界</strong><button class="tl-reset" type="button" hidden aria-label="重置递归在哪一层越界">重置</button></div><div class="tl-hint">增大单帧开销，再把递归深度推过剩余栈空间。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="33-heap">3.3 堆（Heap）</h3>
-<p>堆是 JVM 管理的内存中最大的一块，也是 <strong>GC 的主战场</strong>：</p>
+<h3 id="33">3.3 动态链接：静态分派、动态分派与泛型桥接方法</h3>
+<p>运行时常量池里存着大量的<strong>符号引用</strong>（例如 <code>Methodref: Base.fee:(Ljava/lang/Number;)I</code>）。面试常考一个看似简单却极易踩坑的问题：<strong>方法重载（Overload）和方法重写（Override）在 JVM 底层有什么区别？</strong></p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">DispatchDemo</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Base</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="nf">fee</span><span class="p">(</span><span class="n">Number</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="nf">fee</span><span class="p">(</span><span class="n">Integer</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">static</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Vip</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">Base</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nd">@Override</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">fee</span><span class="p">(</span><span class="n">Number</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Base</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Vip</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Number</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="mi">100</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Integer</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Integer</span><span class="p">.</span><span class="na">valueOf</span><span class="p">(</span><span class="mi">100</span><span class="p">);</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="na">fee</span><span class="p">(</span><span class="n">n</span><span class="p">));</span><span class="w"> </span><span class="c1">// 输出 3</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">b</span><span class="p">.</span><span class="na">fee</span><span class="p">(</span><span class="n">i</span><span class="p">));</span><span class="w"> </span><span class="c1">// 输出 2</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
 <ul>
-<li><strong>存放内容</strong>：绝大多数对象实例和数组都在堆上分配（除非被 JIT 逃逸分析优化掉）；JDK 7 起，<strong>字符串常量池</strong>和<strong>类的静态变量</strong>也从方法区迁入了堆；</li>
-<li><strong>逻辑分代</strong>：传统收集器（Serial/Parallel/CMS）按物理连续的新生代（Eden + S0 + S1）和老年代划分；G1 把堆切成等大的 Region，逻辑分代、物理不再连续；ZGC 在 JDK 21 引入了分代 ZGC；</li>
-<li><strong>常用参数</strong>：<code>-Xms</code>（初始堆）和 <code>-Xmx</code>（最大堆）。生产环境通常将两者设为相等（如 <code>-Xms4g -Xmx4g</code>），避免运行期动态扩缩容触发额外 GC 和停顿抖动。</li>
+<li><strong>静态分派（重载）在编译期决定</strong>：编译器只看变量的<strong>静态类型</strong>（声明类型）。<code>b.fee(n)</code> 里 <code>n</code> 的声明类型是 <code>Number</code>，所以字节码里写死了 <code>invokevirtual Base.fee:(Ljava/lang/Number;)I</code>；而 <code>b.fee(i)</code> 写死了 <code>Base.fee:(Ljava/lang/Integer;)I</code>；</li>
+<li><strong>动态分派（重写）在运行期决定</strong>：执行 <code>invokevirtual</code> 时，JVM 取出接收者 <code>b</code> 在堆里的<strong>实际类型</strong>（<code>Vip</code>），在 <code>Vip</code> 的虚方法表（vtable）里找对应签名的方法：<code>fee(Number)</code> 被 <code>Vip</code> 重写了，所以返回 3；<code>fee(Integer)</code> <code>Vip</code> 没重写，沿用父类 <code>Base</code> 的实现，返回 2。</li>
 </ul>
-<h3 id="34-metaspace">3.4 方法区与元空间（Metaspace）</h3>
-<p>方法区是 JVM 规范中的概念，不同版本 HotSpot 的实现不同：</p>
+<p><strong>顺带理解泛型擦除后的桥接方法（Bridge Method）</strong>：
+假设接口 <code>interface Rule&lt;T&gt; { T apply(T x); }</code>，实现类 <code>class TextRule implements Rule&lt;String&gt; { public String apply(String x) { ... } }</code>。
+由于 Java 泛型在编译期擦除，接口 <code>Rule</code> 在字节码里的签名其实是 <code>apply(Object)Object</code>，而 <code>TextRule</code> 手写的是 <code>apply(String)String</code>，签名根本对不上！为了维持多态，<strong><code>javac</code> 会自动在 <code>TextRule</code> 里生成一个 <code>ACC_BRIDGE + ACC_SYNTHETIC</code> 的桥接方法</strong> <code>Object apply(Object x)</code>，里面先做 <code>checkcast String</code>，再转调 <code>apply(String)</code>。这也是为什么用反射 <code>getDeclaredMethods()</code> 扫描泛型实现类时，会看到两个同名 <code>apply</code> 方法，框架扫描时通常需要用 <code>method.isBridge()</code> 过滤掉桥接方法。</p>
+<h3 id="34-heap">3.4 堆（Heap）与字符串常量池</h3>
+<p>堆是 JVM 管理的内存中最大的一块，所有线程共享，也是 <strong>GC 的主战场</strong>：</p>
+<ul>
+<li><strong>存放内容</strong>：几乎所有对象实例和数组都在堆上分配（除非被 JIT 逃逸分析做标量替换优化掉）；</li>
+<li><strong>逻辑分代</strong>：Serial/Parallel/CMS 采用物理连续的新生代（Eden + S0 + S1）和老年代；G1 把堆切成等大的 Region，逻辑分代、物理不再连续；ZGC 在 JDK 21 正式引入分代 ZGC；</li>
+<li><strong>常用参数</strong>：<code>-Xms</code>（初始堆）和 <code>-Xmx</code>（最大堆）。在线服务生产环境强烈建议设为相等（如 <code>-Xms4g -Xmx4g</code>），防止运行期反复向 OS 申请或归还内存触发额外 GC 抖动。</li>
+</ul>
+<h4 id="stringtable-intern">字符串常量池（StringTable）与 <code>intern()</code> 变迁</h4>
+<p>面试极高频考点：下面几行代码在 JDK 7+ 中分别输出什么？</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">StringPoolDemo</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="n">String</span><span class="o">[]</span><span class="w"> </span><span class="n">args</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;ja&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;va&quot;</span><span class="p">;</span><span class="w">              </span><span class="c1">// 编译期常量折叠，等价于字面量 &quot;java&quot;</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">String</span><span class="p">(</span><span class="s">&quot;java&quot;</span><span class="p">);</span><span class="w">       </span><span class="c1">// 堆上新建 String 对象，内部 value 复用常量池数组</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">StringBuilder</span><span class="p">(</span><span class="s">&quot;inter&quot;</span><span class="p">).</span><span class="na">append</span><span class="p">(</span><span class="s">&quot;view&quot;</span><span class="p">).</span><span class="na">toString</span><span class="p">();</span><span class="w"> </span><span class="c1">// 堆上新对象，常量池里原本没有 &quot;interview&quot;</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="na">intern</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">c</span><span class="p">);</span><span class="w"> </span><span class="c1">// JDK 7+ 输出 true！</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">b</span><span class="p">);</span><span class="w">          </span><span class="c1">// false</span>
+<span class="w">        </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="na">intern</span><span class="p">());</span><span class="w"> </span><span class="c1">// true</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<ul>
+<li><strong>JDK 6</strong>：字符串常量池在<strong>永久代</strong>。调用 <code>c.intern()</code> 时如果常量池里没有，会把堆里的字符串对象<strong>复制一份</strong>放进永久代，返回永久代副本的地址，所以 <code>c.intern() == c</code> 为 <code>false</code>；</li>
+<li><strong>JDK 7+（含 JDK 8/17/21）</strong>：字符串常量池迁入了<strong>堆</strong>中（底层是一个固定桶数的哈希表 <code>StringTable</code>，可通过 <code>-XX:StringTableSize</code> 调整桶数，JDK 11+ 默认 65536）。调用 <code>c.intern()</code> 时，如果池里还没有，JVM <strong>不再复制对象，而是直接在池里记下指向堆中 <code>c</code> 的引用</strong>，因此 <code>c.intern() == c</code> 返回 <code>true</code>（注意：如果是 <code>"java"</code> 这种 JVM 启动时就已经加载进常量池的字符串，<code>intern()</code> 返回的是池里已有的引用，所以 <code>==</code> 为 <code>false</code>）。</li>
+</ul>
+<h3 id="35-metaspace">3.5 方法区与元空间（Metaspace）</h3>
+<p>方法区是 JVM 规范里的逻辑概念，HotSpot 在 JDK 8 用<strong>元空间（Metaspace）</strong>彻底取代了永久代（PermGen，JEP 122）：</p>
 <table>
 <thead>
 <tr>
@@ -139,50 +222,47 @@
 <tbody>
 <tr>
 <td>存储位置</td>
-<td>JVM 堆内，与堆共享连续地址空间</td>
-<td><strong>本地内存（Native Memory）</strong>，不占堆空间</td>
+<td>JVM 堆内，与堆共享连续地址</td>
+<td><strong>本地内存（Native Memory）</strong>，不占 <code>-Xmx</code></td>
 </tr>
 <tr>
 <td>默认上限</td>
-<td>受 <code>-XX:MaxPermSize</code> 限制，大小难预估</td>
-<td>默认无上限（仅受机器/容器物理内存限制）</td>
+<td>受 <code>-XX:MaxPermSize</code> 限制</td>
+<td>默认无上限（受限于机器/容器物理内存）</td>
 </tr>
 <tr>
-<td>字符串常量池</td>
+<td>字符串常量池 &amp; 静态变量</td>
 <td>JDK 6 在永久代，JDK 7 迁入堆</td>
-<td>在堆中</td>
-</tr>
-<tr>
-<td>运行时常量池</td>
-<td>永久代</td>
-<td>元空间</td>
+<td>均在<strong>堆</strong>中（静态字段存放在堆里的 <code>Class</code> 镜像对象中）</td>
 </tr>
 <tr>
 <td>关键参数</td>
-<td><code>-XX:PermSize</code> / <code>-XX:MaxPermSize</code>（JDK 8 已移除）</td>
+<td><code>-XX:PermSize</code> / <code>-XX:MaxPermSize</code>（已移除）</td>
 <td><code>-XX:MetaspaceSize</code> / <code>-XX:MaxMetaspaceSize</code></td>
+</tr>
+<tr>
+<td>垃圾回收</td>
+<td>依赖 Full GC，调优复杂</td>
+<td>按类加载器分块管理；JDK 16 引入弹性元空间（JEP 387）可更及时归还空闲块给 OS</td>
 </tr>
 </tbody>
 </table>
-<p><strong>为什么要拿元空间替代永久代？</strong>
-1. 永久代大小极难预估：类元数据数量随动态代理、反射、JSP/脚本增长而变化，设小了频繁 <code>PermGen space</code> OOM，设大了浪费堆内存；
-2. 永久代与堆耦合导致 GC 调优复杂，且 Oracle 合并 JRockit（本身没有永久代）后顺势统一架构；
-3. 字符串常量池在 JDK 7 迁出后，方法区剩下的主要是类元信息，放到本地内存管理更灵活。</p>
-<p><strong>工程坑</strong>：正因为元空间默认没有上限，线上服务务必显式配置 <code>-XX:MaxMetaspaceSize</code>（如 <code>512m</code>），防止动态类泄漏把宿主机内存吃光触发 OS OOM Killer。</p>
-<h3 id="35">3.5 程序计数器与直接内存</h3>
+<p><strong>两个极易踩的工程坑</strong>：
+1. <strong><code>-XX:MetaspaceSize</code> 不是初始分配大小！</strong> 它是触发首次元空间 Full GC 的<strong>高水位阈值</strong>（x64 Server 默认仅约 21 MB）。如果服务启动就要加载几万个类，把 <code>-XX:MetaspaceSize</code> 保持默认会导致启动期间连续触发好几次 Full GC 扩容。生产建议把 <code>-XX:MetaspaceSize</code> 和 <code>-XX:MaxMetaspaceSize</code> 一起设成合理值（如 <code>256m</code>~<code>512m</code>），既消除启动期扩容 GC，又防止动态类泄漏把宿主机内存吃光；
+2. <strong>Compressed Class Space（压缩类空间）</strong>：开启 <code>-XX:+UseCompressedClassPointers</code>（64 位默认开启）时，类的 <code>Klass</code> 元数据单独存放在元空间内一块连续区域，默认上限 1 GiB（<code>-XX:CompressedClassSpaceSize</code>），其余方法字节码、常量池元数据在普通 Metaspace 里。</p>
+<h3 id="36">3.6 程序计数器与直接内存</h3>
 <ul>
-<li><strong>程序计数器（PC Register）</strong>：占极小一块内存，记录当前线程正在执行的字节码行号（若执行 <code>native</code> 方法则值为空）。多线程切换时靠它恢复现场。因为大小固定，它是<strong>唯一不会 OOM</strong> 的区域。</li>
-<li><strong>直接内存（Direct Memory）</strong>：通过 <code>ByteBuffer.allocateDirect()</code> 或 Netty 申请的堆外内存，能减少一次内核态到用户态的数据拷贝（零拷贝基础）。它不受 <code>-Xmx</code> 限制，但受 <code>-XX:MaxDirectMemorySize</code> 和机器物理内存限制。</li>
+<li><strong>程序计数器（PC Register）</strong>：每个线程独享，只保存下一条字节码指令偏移量，体积微小且大小恒定，是<strong>唯一不会抛出 <code>OutOfMemoryError</code></strong> 的区域；</li>
+<li><strong>直接内存（Direct Memory）</strong>：不属于 JVM 规范内的运行时数据区，但 NIO <code>ByteBuffer.allocateDirect()</code>、Netty 堆外池、MappedByteBuffer 大量使用它，避免数据在 Java 堆和操作系统内核态之间来回拷贝。它不受 <code>-Xmx</code> 限制，受 <code>-XX:MaxDirectMemorySize</code>（默认近似等于 <code>-Xmx</code>）和物理内存限制。</li>
 </ul>
-<h3 id="36">3.6 面试追问与常见坑</h3>
+<h3 id="37">3.7 面试追问与常见坑</h3>
 <ul>
-<li><strong>问：运行时数据区哪些会 OOM？怎么快速区分？</strong></li>
-<li>答：除程序计数器外都会。看异常后缀就能直接分清：<code>Java heap space</code> 是堆；<code>Metaspace</code> 是元空间（动态类过多）；<code>Direct buffer memory</code> 是堆外直接内存；<code>unable to create new native thread</code> 是线程数超限或堆外内存耗尽；<code>StackOverflowError</code> 则是单线程栈深度超限（通常是死递归）。</li>
-<li><strong>问：字符串常量池到底在哪？<code>String.intern()</code> 在 JDK 7+ 做了什么优化？</strong></li>
-<li>答：JDK 7 起字符串常量池在<strong>堆</strong>里。调用 <code>intern()</code> 时，如果常量池里还没有该字符串，JDK 7+ 不再把整个字符串对象拷贝进永久代，而是只在常量池里记录<strong>指向堆中已有字符串实例的引用</strong>，大幅节省内存。</li>
-<li><strong>常见坑</strong>：认为 <code>-Xmx</code> 就是 Java 进程占用的最大内存。实际上进程真实 RSS = 堆 + 元空间 + 直接内存 + 线程数 × <code>-Xss</code> + JIT CodeCache + GC 自身数据结构（如 G1 RSet）。容器环境不留堆外余量极易被 OOM Killed。</li>
+<li><strong>问：静态变量到底存在方法区还是堆里？</strong></li>
+<li>答：要分版本，也要分清楚“引用”和“对象”。JDK 7 之前静态变量存在永久代；<strong>JDK 7+ 起，类的静态字段跟随着 <code>java.lang.Class</code> 镜像对象一起存放在 Java 堆中</strong>，而静态变量指向的实例（如 <code>static List&lt;Order&gt; list = new ArrayList&lt;&gt;()</code>）自然也在堆里。元空间里只存字段的元信息描述（名字、类型、修饰符）。</li>
+<li><strong>问：为什么把 <code>-Xmx</code> 设成容器内存的 90% 很容易被杀？</strong></li>
+<li>答：因为 Java 进程真实 RSS = <strong>Java 堆（<code>-Xmx</code>）+ 元空间 + 直接内存 + 线程数 × 实际触及的栈页 + JIT CodeCache + GC 自身数据结构（如 G1 RSet/卡表）+ 本地库（glibc/JNI）</strong>。只看 <code>-Xmx</code> 不留堆外余量，在容器里极易触发 Linux OOM Killer（退出码 137）。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#31">3.1 运行时数据区总览</a></li><li class="lv3"><a href="#32">3.2 虚拟机栈与栈帧</a></li><li class="lv3"><a href="#33-heap">3.3 堆（Heap）</a></li><li class="lv3"><a href="#34-metaspace">3.4 方法区与元空间（Metaspace）</a></li><li class="lv3"><a href="#35">3.5 程序计数器与直接内存</a></li><li class="lv3"><a href="#36">3.6 面试追问与常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#31">3.1 运行时数据区总览</a></li><li class="lv3"><a href="#32">3.2 虚拟机栈与栈帧详解</a></li><li class="lv3"><a href="#33">3.3 动态链接：静态分派、动态分派与泛型桥接方法</a></li><li class="lv3"><a href="#34-heap">3.4 堆（Heap）与字符串常量池</a></li><li class="lv3"><a href="#35-metaspace">3.5 方法区与元空间（Metaspace）</a></li><li class="lv3"><a href="#36">3.6 程序计数器与直接内存</a></li><li class="lv3"><a href="#37">3.7 面试追问与常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="jvm:03",moduleId="jvm";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

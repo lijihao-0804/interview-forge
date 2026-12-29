@@ -1,60 +1,402 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>Kafka 核心原理 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/mq-kafka.css?v=3b2d981a63"><script defer src="../../assets/transformer-labs/mq-kafka.js?v=832473c62c"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">12 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：消息队列考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">为什么用 MQ</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">MQ 核心模型</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">三大 MQ 对比与选型</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">消息可靠性：不丢消息</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">顺序消息</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">重复消费与幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">消息积压与消费堆积</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高可用与数据一致性</span></a><a class="shelf-topic-link current" href="chapter-11.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">Kafka 核心原理</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:11"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">Kafka 核心原理</span></nav><div class="module-meta">分布式与工程 · 第 11 / 12 章 · <span class="muted">更新于 2026-12-29</span></div><h1>Kafka 核心原理</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-mq-water">复制水位与事务稳定边界</a><a href="#lab-mq-prefix">并行完成时该提交哪里</a><a href="#lab-mq-rebalance">旧成员退出后谁能提交</a></nav><h3 id="111-zookeeper-kraft">11.1 架构演进：ZooKeeper → KRaft</h3>
-<p>早期 Kafka 依赖 ZooKeeper 存储集群元数据并选举 Controller，运维重且元数据同步存在瓶颈。从 2.8 引入 <strong>KRaft</strong>（基于 Raft 共识协议的内置元数据管理）、3.3 生产可用，到 <strong>Kafka 4.0 彻底移除 ZooKeeper</strong>。</p>
-<p>面试答“为什么移除 ZK”：去掉外部组件依赖，元数据直接以日志形式存于 Controller 节点的内部主题并通过 Raft 复制，大规模分区下的 Controller 故障切换从分钟级缩短到秒级。</p>
-<h3 id="112-kafka">11.2 为什么 Kafka 这么快？（五大核心原因）</h3>
+<main class="reader" data-page-type="library/chapter" data-content-id="message-queue:11"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">消息队列：Kafka/RocketMQ/RabbitMQ 选型、可靠性与高可用</a><span aria-hidden="true">›</span><span aria-current="page">Kafka 核心原理</span></nav><div class="module-meta">分布式与工程 · 第 11 / 12 章 · <span class="muted">更新于 2026-12-29</span></div><h1>Kafka 核心原理</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-mq-water">复制水位与事务稳定边界</a><a href="#lab-mq-prefix">并行完成时该提交哪里</a><a href="#lab-mq-rebalance">旧成员退出后谁能提交</a></nav><p>这一章是校招大厂二面、三面最爱深挖的硬核原理区。不要只背名词，要把<strong>架构演进（KRaft）、磁盘存储与索引、零拷贝路径、副本水位与 Leader Epoch、增量协作重平衡</strong>的每一步因果推演清楚。</p>
+<h3 id="111-kraft-zookeeper">11.1 架构演进：为什么用 KRaft 彻底移除 ZooKeeper？</h3>
+<p>早期 Kafka 强依赖外部 ZooKeeper 集群，从 2.8 引入 <strong>KRaft</strong>（Kafka Raft Metadata mode）、3.3 生产可用，到 <strong>Kafka 4.0 已彻底移除 ZooKeeper</strong>。面试问“为什么要去掉 ZK”，分三层回答就能拿满分：</p>
+<h4 id="1-zookeeper-kafka">1. ZooKeeper 原来在 Kafka 里存了什么？</h4>
+<ul>
+<li><strong>Broker 注册表</strong>：每个 Broker 启动后在 <code>/brokers/ids/&lt;id&gt;</code> 创建临时节点（Ephemeral Node），通过心跳维持在线状态。</li>
+<li><strong>Controller 选举</strong>：所有 Broker 抢注 <code>/controller</code> 临时节点，先抢到者成为集群唯一的 Active Controller。</li>
+<li><strong>Topic / Partition 元数据与 ISR 状态</strong>：分区副本列表、Leader 归属、ISR 集合、Topic 配置、ACL 权限和配额全部存在 ZK 的 ZNode 树里。</li>
+</ul>
+<h4 id="2-zk">2. 为什么分区数一上万，ZK 架构就成了致命瓶颈？</h4>
+<p>当集群规模扩大到 <strong>1 万～10 万+ 分区</strong>时，ZK 模式暴露出三大硬伤：
+- <strong>Controller 故障切换极慢（分钟级）</strong>：Active Controller 宕机后，新选出的 Controller 内存里是空的，必须把 ZK 里成千上万个分区的 ZNode 元数据<strong>全量拉取加载一遍</strong>，然后再通过网络向集群每一台 Broker 推送海量的 <code>LeaderAndIsrRequest</code> 和 <code>UpdateMetadataRequest</code> RPC。分区越多，切换时间越长，期间整个集群无法正常选主或建 Topic。
+- <strong>ZK 写瓶颈与 Watch 风暴</strong>：每次分区 ISR 变动都要写 ZK，触发大量 Watch 通知；ZK 本身不是为高并发高频元数据变更设计的。
+- <strong>元数据脑裂与运维双倍成本</strong>：集群状态同时分散在 ZK、Active Controller 内存和各 Broker 内存三处，极端网络抖动下容易不一致；运维团队还必须额外维护一套 ZooKeeper 集群。</p>
+<h4 id="3-kraft">3. KRaft 如何解决这些问题？</h4>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    subgraph Quorum["KRaft Controller Quorum (Raft 共识组)"]
+        AC["Active Controller&lt;br/&gt;负责元数据变更决策"] --&gt;|"Raft 多数派复制"| LOG["__cluster_metadata&lt;br/&gt;单分区内部元数据日志"]
+        LOG --&gt;|"内存实时重放 (热备)"| SC1["Standby Controller 1"]
+        LOG --&gt;|"内存实时重放 (热备)"| SC2["Standby Controller 2"]
+    end
+    LOG --&gt;|"Broker 主动 Fetch 增量拉取&lt;br/&gt;(无需 Controller 推送风暴)"| B1["Broker 1"]
+    LOG --&gt;|"增量拉取"| B2["Broker 2"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<ul>
+<li><strong>元数据即日志（<code>__cluster_metadata</code>）</strong>：KRaft 在 Kafka 内部直接内置了一个基于 Raft 协议的 Controller 仲裁组（通常 3 或 5 个节点），集群所有元数据变更（Broker 上下线、Topic 增删、分区 Leader/ISR 变更）都作为事件顺序追加到单分区内部主题 <strong><code>__cluster_metadata</code></strong> 中，并定期做快照（Snapshot）防止日志无限膨胀。</li>
+<li><strong>热备秒级切换</strong>：Standby Controller 节点实时通过 Raft 同步并<strong>在内存中持续重放 <code>__cluster_metadata</code></strong>，始终与 Active Controller 保持热同步状态。一旦 Active Controller 宕机，Standby 瞬间接管，<strong>无需从外部重新加载全量元数据，故障切换从分钟级缩短到秒级</strong>！</li>
+<li><strong>拉取替代推送</strong>：普通 Broker 像 Follower 一样定期向 Active Controller 发起 <code>Fetch</code> 请求，按位点拉取增量的元数据变更，彻底消除了 Controller 推送 RPC 风暴，单集群可轻松支撑数百万分区。</li>
+</ul>
+<h3 id="112-log-compaction">11.2 存储结构、稀疏索引与 Log Compaction</h3>
+<h4 id="1-segment">1. 分区目录与段文件（Segment）命名规则</h4>
+<p>Kafka 把每个 Partition 的无限追加日志切分成多个固定大小的 <strong>Segment（段文件，默认 1 GB，<code>log.segment.bytes</code>）</strong>，方便按段整块删除过期数据而无需移动文件内容。每个 Segment 由三个核心文件组成，文件名统一采用 <strong>20 位数字的该段起始基准偏移量（Base Offset）</strong>：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">order-events-2/                           # Topic &quot;order-events&quot; 的 Partition 2 目录
+ ├── 00000000000000000000.log             # 第 1 段消息实体（存放 offset 0 ~ 999）
+ ├── 00000000000000000000.index           # offset 稀疏索引文件（mmap 映射到内存）
+ ├── 00000000000000000000.timeindex       # 时间戳索引文件（支持按时间查找 offset）
+ ├── 00000000000000001000.log             # 第 2 段消息实体（base offset = 1000）
+ ├── 00000000000000001000.index
+ └── 00000000000000001000.timeindex
+</code></pre></div>
+<h4 id="2-sparse-index-offset">2. 稀疏索引（Sparse Index）如何快速定位任意 Offset？</h4>
+<p><code>.index</code> 文件<strong>不会给每一条消息都建索引</strong>（否则索引体积太大，装不进内存），而是采用<strong>稀疏索引</strong>：每向 <code>.log</code> 写入一定字节数的数据（由 <strong><code>log.index.interval.bytes</code></strong> 控制，<strong>默认 4 KB</strong>），才往 <code>.index</code> 追加一条固定 <strong>8 字节</strong>的索引项：
+- <strong>前 4 字节</strong>：相对偏移量（<code>relativeOffset = 真实 offset - 段 baseOffset</code>，用 4 字节省去 8 字节长整型空间）；
+- <strong>后 4 字节</strong>：该消息批次在 <code>.log</code> 文件中的物理字节位置（<code>physicalPosition</code>）。</p>
+<p><strong>以查找 <code>offset = 1372</code> 为例，完整定位只需 4 步</strong>：
+1. <strong>二分定位 Segment</strong>：对目录内所有段的 base offset <code>[0, 1000, 2000]</code> 做二分查找，找到不超过 1372 的最大值 <code>1000</code>，锁定 <code>00000000000000001000.log</code> 与 <code>.index</code>。
+2. <strong>计算相对偏移量</strong>：<code>1372 - 1000 = 372</code>。
+3. <strong>二分查稀疏 <code>.index</code></strong>：在 <code>1000.index</code>（已通过 <code>mmap</code> 映射在内存）中二分查找不大于 <code>372</code> 的最大索引项，命中 <code>(320, 64000)</code>。
+4. <strong>顺序扫 <code>.log</code></strong>：直接 <code>seek</code> 到 <code>1000.log</code> 的第 <code>64000</code> 字节，向后顺序扫描不超过 4 KB 的数据，立刻拿到 <code>offset = 1372</code>！</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">bisect</span> <span class="kn">import</span> <span class="n">bisect_right</span>
+
+<span class="n">segment_bases</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">2000</span><span class="p">]</span>
+<span class="n">sparse_index</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mi">320</span><span class="p">,</span> <span class="mi">64000</span><span class="p">),</span> <span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="mi">82000</span><span class="p">)]</span>  <span class="c1"># (relative_offset, file_byte_pos)</span>
+<span class="n">log_records</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">1320</span><span class="p">,</span> <span class="mi">64000</span><span class="p">),</span> <span class="p">(</span><span class="mi">1360</span><span class="p">,</span> <span class="mi">71300</span><span class="p">),</span> <span class="p">(</span><span class="mi">1372</span><span class="p">,</span> <span class="mi">72800</span><span class="p">),</span> <span class="p">(</span><span class="mi">1400</span><span class="p">,</span> <span class="mi">82000</span><span class="p">)]</span>
+
+<span class="n">target</span> <span class="o">=</span> <span class="mi">1372</span>
+<span class="n">base</span> <span class="o">=</span> <span class="n">segment_bases</span><span class="p">[</span><span class="n">bisect_right</span><span class="p">(</span><span class="n">segment_bases</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+<span class="n">idx</span> <span class="o">=</span> <span class="n">bisect_right</span><span class="p">([</span><span class="n">rel</span> <span class="k">for</span> <span class="n">rel</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">sparse_index</span><span class="p">],</span> <span class="n">target</span> <span class="o">-</span> <span class="n">base</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+<span class="n">start_pos</span> <span class="o">=</span> <span class="n">sparse_index</span><span class="p">[</span><span class="n">idx</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span>
+<span class="n">found</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">off</span><span class="p">,</span> <span class="n">pos</span><span class="p">)</span> <span class="k">for</span> <span class="n">off</span><span class="p">,</span> <span class="n">pos</span> <span class="ow">in</span> <span class="n">log_records</span> <span class="k">if</span> <span class="n">pos</span> <span class="o">&gt;=</span> <span class="n">start_pos</span> <span class="ow">and</span> <span class="n">off</span> <span class="o">&gt;=</span> <span class="n">target</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;锁定段 base=</span><span class="si">{</span><span class="n">base</span><span class="si">}</span><span class="s2">, 索引跳转字节=</span><span class="si">{</span><span class="n">start_pos</span><span class="si">}</span><span class="s2">, 扫描命中=</span><span class="si">{</span><span class="n">found</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+</code></pre></div>
+<h4 id="3-log-retentionvs-log-compaction">3. Log Retention（保留删除）vs Log Compaction（日志压缩）</h4>
+<p>Kafka 提供两种截然不同的日志清理策略（<code>cleanup.policy</code>）：</p>
+<table>
+<thead>
+<tr>
+<th>策略</th>
+<th>配置值</th>
+<th>工作方式</th>
+<th>典型场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>日志保留（Retention）</strong></td>
+<td><code>delete</code>（默认）</td>
+<td>按时间（<code>log.retention.hours</code>，默认 168h 即 7 天）或大小（<code>log.retention.bytes</code>）<strong>整段删除</strong>已关闭的旧 Segment 文件</td>
+<td>普通事件流、订单流水、监控日志（每条历史记录都要保留）</td>
+</tr>
+<tr>
+<td><strong>日志压缩（Compaction）</strong></td>
+<td><code>compact</code></td>
+<td>后台 Log Cleaner 线程扫描旧段，<strong>按消息 Key 只保留每个 Key 最新的一条 Value</strong>，淘汰同一 Key 的旧版本记录</td>
+<td>只需恢复“每个 Key 当前最新状态”的主题</td>
+</tr>
+</tbody>
+</table>
+<p><strong>深入理解 Log Compaction 的两个核心考点</strong>：
+1. <strong>它支撑着 <code>__consumer_offsets</code></strong>：Kafka 内部主题 <code>__consumer_offsets</code>（默认 50 分区）保存所有消费组的提交进度，每条消息的 Key 是 <code>(group, topic, partition)</code>，Value 是最新提交的 <code>offset</code>。如果一直只追加不压缩，消费组每提交一次位点就多一行历史记录，磁盘很快爆炸；正是因为开启了 <code>cleanup.policy=compact</code>，后台不断清理旧提交记录，才让 <code>__consumer_offsets</code> 始终保持紧凑，同时消费者重启又能精准恢复最新位点！
+2. <strong>墓碑消息（Tombstone）与清理边界</strong>：在压缩主题里想删除某个 Key，只需发送一条 <code>key = K, value = null</code> 的<strong>墓碑消息</strong>。Log Cleaner 会把该 Key 的历史值全部清掉，并在 <code>delete.retention.ms</code>（默认 24 小时）后再彻底清除墓碑本身（给在线消费者留出感知删除的窗口）。注意：<strong>当前正在写入的活跃段（Active Segment）永远不会被压缩</strong>，因此消费者在压缩发生前仍可能读到同一 Key 的多个版本。</p>
+<h3 id="113-kafka-page-cache">11.3 为什么 Kafka 这么快？（顺序写、Page Cache 与零拷贝深度拆解）</h3>
+<p>面试答“Kafka 为什么吞吐这么高”，按五大支柱展开，重点把<strong>零拷贝的拷贝次数和上下文切换</strong>讲透：</p>
 <ol>
-<li><strong>磁盘顺序写</strong>：消息永远追加（Append-only）到 Partition 日志文件末尾，省去磁头随机寻道，顺序写吞吐可接近内存写速度。</li>
-<li><strong>OS Page Cache（页缓存）</strong>：读写直接利用操作系统页缓存，不额外在 JVM 堆内缓存消息，避免了大内存 GC 停顿；且 <strong>Kafka 进程重启后 Page Cache 依然热着</strong>（整机断电靠多副本 ISR 兜底）。</li>
-<li><strong>零拷贝（Zero-Copy，<code>sendfile</code>）</strong>：消费者拉取消息时，数据直接从内核 Page Cache 通过 DMA 发送到网卡 Socket 缓冲区，<strong>不经过用户态内存拷贝</strong>，减少上下文切换与 CPU 消耗。</li>
-<li><strong>分区并行 + 批量压缩</strong>：Topic 拆成多 Partition 并行读写；生产端攒批（<code>batch.size</code> + <code>linger.ms</code>）并配合 LZ4 / Snappy / Zstd 压缩，大幅降低网络包数和磁盘占用。</li>
-<li><strong>稀疏索引</strong>：每个 Segment 日志配有 <code>.index</code>（offset 稀疏索引）和 <code>.timeindex</code>（时间戳索引），查找任意 offset 先二分定位 Segment 文件，再二分查稀疏索引并顺序扫描极短一段日志。</li>
+<li><strong>磁盘顺序写（Append-Only）</strong>：所有消息只追加到活跃 Segment 末尾，消除机械盘磁头随机寻道，对 SSD 也极度友好（大块连续写大幅降低写放大）。</li>
+<li><strong>OS Page Cache（操作系统页缓存）</strong>：读写直接走内核 Page Cache，<strong>不把海量消息缓存在 JVM 堆内</strong>——既避免了数十 GB 堆内存引发的致命 Full GC 停顿，又能让热数据在 Broker 进程重启后依然留在 OS 缓存中（消费者紧跟生产者时直接命中内存，几乎零磁盘读）。
+   - <em>运维陷阱</em>：如果审计任务突然从 7 天前的冷段全量回放，大量冷数据读盘会挤出 Page Cache 里的热页，同时抢占磁盘 I/O，反而拖慢线上实时写入和 Follower 复制！因此冷数据回放必须限速或错峰。</li>
+<li><strong>零拷贝（Zero-Copy：<code>sendfile</code> + DMA Gather Copy）</strong>：对比传统 <code>read()</code> + <code>write()</code> 与 Kafka 使用的 <code>sendfile</code>（Java <code>FileChannel.transferTo()</code>）：</li>
 </ol>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
-    subgraph Normal["传统读取：4 次拷贝 + 4 次切换"]
-        D1["磁盘"] --&gt; K1["内核缓冲区"] --&gt; U1["用户态 JVM"] --&gt; S1["Socket 缓冲区"] --&gt; N1["网卡"]
+    subgraph Trad["传统 read + write：4 次拷贝 (2 DMA + 2 CPU) + 4 次上下文切换"]
+        direction LR
+        D1["磁盘"] --&gt;|"1. DMA 拷贝"| K1["内核 Page Cache"]
+        K1 --&gt;|"2. CPU 拷贝"| U1["用户态 JVM Buffer"]
+        U1 --&gt;|"3. CPU 拷贝"| S1["内核 Socket Buffer"]
+        S1 --&gt;|"4. DMA 拷贝"| N1["网卡 NIC"]
     end
-    subgraph ZeroCopy["零拷贝 sendfile：省去用户态往返"]
-        D2["磁盘"] --&gt; K2["内核 Page Cache"] --&gt;|DMA 直接传输| N2["网卡"]
+    subgraph ZC["sendfile + DMA Gather (Linux 2.4+)：2 次 DMA 拷贝 + 0 次 CPU 拷贝 + 2 次切换"]
+        direction LR
+        D2["磁盘"] --&gt;|"1. DMA 拷贝"| K2["内核 Page Cache"]
+        K2 -.仅传偏移量+长度描述符.-&gt; S2["内核 Socket Buffer"]
+        K2 --&gt;|"2. NIC DMA Gather 直接拉取"| N2["网卡 NIC"]
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<h3 id="113">11.3 存储结构</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">Topic
- └── Partition 0（独立目录）
-      ├── 00000000000000000000.log        # 实际消息数据（Segment 段文件，默认 1GB 切分）
-      ├── 00000000000000000000.index      # offset → 物理位置 稀疏索引
-      ├── 00000000000000000000.timeindex  # 时间戳 → offset 索引
-      └── 00000000000000500000.log        # 下一个 Segment（方便按时间/大小整段删除过期日志）
+<table>
+<thead>
+<tr>
+<th>传输方式</th>
+<th style="text-align: right;">数据拷贝次数</th>
+<th style="text-align: right;">CPU 参与拷贝次数</th>
+<th style="text-align: right;">上下文切换次数</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>传统 <code>read()</code> + <code>write()</code></td>
+<td style="text-align: right;"><strong>4 次</strong>（2 DMA + 2 CPU）</td>
+<td style="text-align: right;">2 次</td>
+<td style="text-align: right;"><strong>4 次</strong></td>
+<td>数据在内核态与用户态之间白跑一趟</td>
+</tr>
+<tr>
+<td><code>sendfile</code>（Linux 2.1）</td>
+<td style="text-align: right;"><strong>3 次</strong>（2 DMA + 1 CPU）</td>
+<td style="text-align: right;">1 次</td>
+<td style="text-align: right;"><strong>2 次</strong></td>
+<td>跳过用户态，但仍需 CPU 从 Page Cache 拷到 Socket Buffer</td>
+</tr>
+<tr>
+<td><code>sendfile</code> + <strong>DMA Scatter-Gather</strong>（Linux 2.4+）</td>
+<td style="text-align: right;"><strong>2 次</strong>（2 DMA + <strong>0 CPU</strong>）</td>
+<td style="text-align: right;"><strong>0 次</strong></td>
+<td style="text-align: right;"><strong>2 次</strong></td>
+<td>内核只把 Page Cache 地址与长度描述符写入 Socket Buffer，网卡 DMA 直接从 Page Cache 抓取发送</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>高频反问加分点</strong>：开启 <strong>SSL/TLS 加密传输</strong>时，Kafka 能用 <code>sendfile</code> 零拷贝吗？<strong>不能！</strong>因为数据必须在用户态经过 CPU 加密后再写回 Socket，无法走明文 <code>sendfile</code> 路径。生产压测必须在开启真实加密与认证的环境下评估。</p>
+</blockquote>
+<ol start="4">
+<li><strong>分区并行</strong>：一个 Topic 拆成多个 Partition 分散在不同 Broker 和磁盘上，多线程并行读写。</li>
+<li><strong>批量发送 + 压缩</strong>：生产端按分区攒批（<code>batch.size</code> 默认 16KB + <code>linger.ms</code>）并整批采用 LZ4 / Snappy / Zstd 压缩，把网络小包合并成大块连续传输，Broker 端原样存储压缩批次，直到消费端才解压。</li>
+</ol>
+<h3 id="114-leo-hw-lso-leader-epoch">11.4 副本复制水位（LEO / HW / LSO）与 Leader Epoch</h3>
+<p>这是 Kafka 一致性最核心、也是大厂最容易问倒候选人的部分。先记清三个水位边界（均按<strong>排他右边界</strong>理解，即“下一条待写/待读位置”）：</p>
+<ul>
+<li><strong>LEO（Log End Offset）</strong>：某个副本本地日志下一条待写入的位置（所有副本各自维护自己的 LEO）。</li>
+<li><strong>HW（High Watermark，高水位）</strong>：ISR 中所有副本都已经同步完成的最小 LEO。<strong>普通消费者最多只能读到 HW 之前的消息</strong>，防止读到“只写在 Leader、随时可能因 Leader 宕机而丢失”的未提交脏数据。</li>
+<li><strong>LSO（Last Stable Offset，最后稳定位点）</strong>：开启事务后，最早一笔尚未提交或中止的事务的起始位点。配置 <code>isolation.level=read_committed</code> 的消费者只能读到 <strong><code>min(HW, LSO)</code></strong> 之前——即便后面有已经提交的事务或普通消息，也必须等最早那笔未决事务尘埃落定后才能越过（防乱序），且会自动过滤掉已中止事务的数据和控制标记。</li>
+</ul>
+<p>看一个具体例子就能彻底理解 LSO 的阻塞效应。假设分区日志从 offset 103 开始依次写入了事务 <code>T</code>、事务 <code>U</code> 和普通消息：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">103: T(收款甲)  |  104: U(收款乙)  |  105: 普通通知  |  106: commit(U)
+107: 普通收款   |  108: T(补充行)  |  109: 普通通知  |  110: abort(T)
 </code></pre></div>
-<h3 id="114-hw-leo-lso">11.4 复制水位（HW / LEO / LSO）与事务隔离</h3>
-<p>理解 Kafka 副本一致性，记住三个位点：
-- <strong>LEO（Log End Offset）</strong>：某个副本当前已写入的下一条消息位置。
-- <strong>HW（High Watermark，高水位）</strong>：ISR 中所有副本都已同步完成的最小 LEO。普通消费者最多只能读到 HW 之前的数据，防止读到“尚未复制到 Follower、随时可能因 Leader 宕机丢失”的脏数据。
-- <strong>LSO（Last Stable Offset，最后稳定位点）</strong>：开启事务后，最早一笔尚未提交/中止的事务的起始位点。配置 <code>isolation.level=read_committed</code> 的消费者只能读到 <code>min(HW, LSO)</code> 之前，避免读到未决事务或已中止事务的数据。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">当前 HW</th>
+<th style="text-align: right;">当前 LSO</th>
+<th><code>read_uncommitted</code> 可见数据</th>
+<th><code>read_committed</code> 可见数据</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;"><code>107</code></td>
+<td style="text-align: right;"><strong><code>103</code></strong></td>
+<td><code>103, 104, 105</code></td>
+<td><strong>空</strong></td>
+<td>尽管 <code>U</code> 已在 106 提交，但 <code>T</code>（103）未决，LSO 被钉死在 103</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>110</code></td>
+<td style="text-align: right;"><strong><code>103</code></strong></td>
+<td><code>103, 104, 105, 107, 108, 109</code></td>
+<td><strong>空</strong></td>
+<td>110 处的 <code>abort(T)</code> 尚未进入 HW 左侧，仍不可放行</td>
+</tr>
+<tr>
+<td style="text-align: right;"><code>111</code></td>
+<td style="text-align: right;"><strong><code>111</code></strong></td>
+<td>同上</td>
+<td><strong><code>104, 105, 107, 109</code></strong></td>
+<td><code>abort(T)</code> 进入 HW 左侧，LSO 跃迁到 111，自动过滤掉已中止的 103、108 及控制标记</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>线上排障提示</strong>：如果看到 <code>read_committed</code> 消费者 lag 突然卡住不动、<code>poll()</code> 一直返回空，但分区还在不断写入新消息，除了查消费组状态，务必排查是不是<strong>某个上游事务生产者开启了长事务迟迟没有提交/中止</strong>，把整条分区的 LSO 给卡死了！</p>
+</blockquote>
 <section class="tl-lab" data-lab="mq-water" id="lab-mq-water" aria-labelledby="lab-mq-water-title"><div class="tl-header"><strong id="lab-mq-water-title">复制水位与事务稳定边界</strong><button class="tl-reset" type="button" hidden aria-label="重置复制水位与事务稳定边界">重置</button></div><div class="tl-hint">推进最慢副本，再解除未决事务，对照两种隔离级别可读的记录。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="115-rebalance">11.5 消费者组、位点提交与 Rebalance</h3>
+<h4 id="fetch-leader-hw-follower-hw">两轮 Fetch 数值推演：Leader HW 与 Follower HW 如何一步步推进？</h4>
+<p>假设分区有 Leader A 和 Follower B（都在 ISR 中），初始状态两者日志为空：<code>LEO=0, HW=0</code>。注意：Kafka 中 <strong>Follower 主动向 Leader 发 <code>Fetch</code> 请求拉取数据</strong>，Leader 需要在<strong>下一轮 <code>Fetch</code></strong> 才能得知 Follower 上一轮已经落盘成功！</p>
+<ol>
+<li><strong>写入阶段</strong>：Producer 向 Leader A 写入 2 条消息（<code>offset=0, 1</code>）。Leader A 本地写入完成：<code>A.LEO = 2</code>，此时 A 还不确定 B 拉没拉走，所以 <code>A.HW = 0</code>（消费者此时什么都读不到）。</li>
+<li><strong>第 1 轮 Fetch</strong>：
+   - Follower B 发送 <code>FetchRequest(fetchOffset = 0)</code> 给 Leader A；
+   - Leader A 收到后，更新自己记录的 B 的远端位点 <code>remoteLEO(B) = 0</code>，重新计算 <code>A.HW = min(A.LEO=2, remoteLEO(B)=0) = 0</code>；
+   - Leader A 返回消息 <code>[0, 1]</code> 以及当前的 <code>leaderHW = 0</code> 给 B；
+   - Follower B 将 <code>[0, 1]</code> 写入本地日志，<code>B.LEO</code> 变为 <strong><code>2</code></strong>，并更新自己的高水位 <code>B.HW = min(B.LEO=2, leaderHW=0) = 0</code>。</li>
+<li><strong>第 2 轮 Fetch</strong>：
+   - Follower B 发送下一轮 <code>FetchRequest(fetchOffset = 2)</code> 给 Leader A；
+   - Leader A 收到 <code>fetchOffset = 2</code>，终于确信 B 已经把 <code>[0, 1]</code> 落盘！于是更新 <code>remoteLEO(B) = 2</code>，重新计算 <code>A.HW = min(2, 2) = 2</code>（<strong>Leader HW 推进到 2，消费者现在可读 <code>[0, 1]</code>！</strong>）；
+   - Leader A 返回空数据以及最新的 <code>leaderHW = 2</code> 给 B；
+   - Follower B 收到 <code>leaderHW = 2</code>，更新 <code>B.HW = min(B.LEO=2, leaderHW=2) = 2</code>（<strong>Follower HW 追平到 2</strong>）。</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>Leader A (<code>LEO / HW</code>)</th>
+<th>Leader 记录的 <code>remoteLEO(B)</code></th>
+<th>Follower B (<code>LEO / HW</code>)</th>
+<th>消费者可读范围</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>初始状态</td>
+<td><code>0 / 0</code></td>
+<td><code>0</code></td>
+<td><code>0 / 0</code></td>
+<td>空</td>
+</tr>
+<tr>
+<td>Producer 写 <code>[0, 1]</code></td>
+<td><code>2 / 0</code></td>
+<td><code>0</code></td>
+<td><code>0 / 0</code></td>
+<td>空</td>
+</tr>
+<tr>
+<td>第 1 轮 Fetch 结束</td>
+<td><code>2 / 0</code></td>
+<td><code>0</code></td>
+<td><strong><code>2 / 0</code></strong>（已落盘但 HW 滞后！）</td>
+<td>空</td>
+</tr>
+<tr>
+<td>第 2 轮 Fetch（Leader 收到请求）</td>
+<td><strong><code>2 / 2</code></strong></td>
+<td><strong><code>2</code></strong></td>
+<td><code>2 / 0</code></td>
+<td><code>[0, 1]</code></td>
+</tr>
+<tr>
+<td>第 2 轮 Fetch（Follower 收到响应）</td>
+<td><code>2 / 2</code></td>
+<td><code>2</code></td>
+<td><strong><code>2 / 2</code></strong></td>
+<td><code>[0, 1]</code></td>
+</tr>
+</tbody>
+</table>
+<h4 id="leader-epochkip-101-hw">Leader Epoch（KIP-101）：为什么仅靠 HW 截断会丢数据甚至日志分叉？</h4>
+<p>仔细看上面表格的第 3 行——<strong>第 1 轮 Fetch 结束后，Follower B 明明已经落盘了 <code>[0, 1]</code>（<code>B.LEO=2</code>），但它的 <code>B.HW</code> 还滞后在 <code>0</code>（要等第 2 轮 Fetch 响应才能更新）</strong>！在 Kafka 0.11 引入 <strong>Leader Epoch</strong> 之前，副本重启恢复全靠本地 HW 做日志截断，直接引发了两个著名的致命 Bug：</p>
+<ol>
+<li>
+<p><strong>Bug 1：HW 滞后截断导致已提交数据丢失</strong>
+   - 紧接上表第 4 行：Leader A 的 <code>HW</code> 已经推进到 <code>2</code>（已向 Producer 返回 <code>acks=all</code> 成功！），但第 2 轮响应还没送到 B，<strong>B 突然重启了</strong>（此时 <code>B.LEO=2, B.HW=0</code>）。
+   - 在旧版机制下，B 重启后盲目按自己本地滞后的 <code>B.HW=0</code> 执行日志截断——<strong>把已经落盘的 <code>[0, 1]</code> 全删了</strong>（<code>B.LEO</code> 倒退回 <code>0</code>）！
+   - 恰在 B 准备向 A 重新拉取前的瞬间，<strong>Leader A 宕机了</strong>！Controller 选还在 ISR 里的 B 当新 Leader——结果<strong>已向 Producer 确认成功的 <code>[0, 1]</code> 永久丢失</strong>！</p>
+</li>
+<li>
+<p><strong>Bug 2：旧 Leader 重启导致副本日志分叉（Divergence）</strong>
+   - 假设 Leader A 有消息 <code>m1(offset=0)</code>、<code>m2(offset=1)</code>（<code>A.LEO=2, A.HW=1</code>），Follower B 只有 <code>m1</code>（<code>B.LEO=1, B.HW=1</code>）。
+   - A 突然宕机，B 被选为新 Leader，并接收新消息 <code>m2'(offset=1)</code> 写入（<code>B.LEO=2, B.HW=2</code>）。
+   - 此时 A 重启回归，发现自己的 <code>A.HW=1</code>，而新 Leader 的 <code>HW=2</code> 大于自己的 <code>A.HW</code>，旧机制下 A 不会截断 offset 1——结果 <strong>A 的 offset 1 存的是旧消息 <code>m2</code>，B 的 offset 1 存的是新消息 <code>m2'</code></strong>，主从副本在同一个 offset 上内容完全分叉！</p>
+</li>
+<li>
+<p><strong>Leader Epoch 如何根治这两个 Bug？</strong>
+   - Kafka 给每一任 Leader 分配一个单调递增的纪元号 <strong><code>epoch</code></strong>，并在磁盘文件 <code>leader-epoch-checkpoint</code> 中记录每任纪元的 <strong><code>(epoch, startOffset)</code></strong>（例如 <code>(epoch=0, startOffset=0)</code>、<code>(epoch=1, startOffset=1)</code>）。
+   - 副本重启恢复时，<strong>不再盲目按本地滞后的 HW 截断</strong>，而是向当前 Leader 发送 <strong><code>OffsetsForLeaderEpochRequest(lastEpoch)</code></strong> 询问自己最后一个纪元的有效结束位点：</p>
 <ul>
-<li><strong>Offset 存储</strong>：消费者组的消费位点持久化在 Kafka 内部主题 <code>__consumer_offsets</code>（默认 50 个分区，开启 Log Compaction 保留最新位点）。</li>
-<li><strong>并行消费的连续前缀提交</strong>：如果在单分区内把拉到的一批消息（如 offset 41、42、43）交由工作线程并行处理，42 和 43 先完成但 41 还在执行时，<strong>绝不能提交 44</strong>，必须等连续前缀推进——只有 41 也完成后，安全提交点才能一次跨过 41～43 推进到 44。</li>
+<li>回到 <strong>Bug 1</strong>：B 重启后携带 <code>epoch=0</code> 问 Leader A，A 回复 <code>endOffset = 2</code>，B 发现自己 <code>LEO=2</code> 完全合法，<strong>不截断</strong>，数据零丢失！</li>
+<li>回到 <strong>Bug 2</strong>：A 重启后携带 <code>epoch=0</code> 问新 Leader B，B 查自己的 checkpoint 发现 <code>epoch=1</code> 从 <code>startOffset=1</code> 开始，于是回复 <code>endOffset = 1</code>。A 立刻精准截断掉 offset 1 上的脏数据 <code>m2</code>，再从 B 拉取合法的 <code>m2'</code>，主从日志严丝合缝！</li>
 </ul>
+</li>
+</ol>
+<h3 id="115">11.5 消费者组、位点提交与增量协作重平衡</h3>
+<h4 id="1">1. 位点存储与并发消费的“连续前缀提交”</h4>
+<p>消费者组的提交进度保存在 <code>__consumer_offsets</code> 内部主题中。如果单线程逐批同步处理，整批落库后直接 <code>consumer.commitSync(records.nextOffsets())</code> 即可。</p>
+<p>但如果为了提速，把单分区拉到的一批消息（例如 <code>41, 42, 45</code>，中间 43/44 因日志压缩或事务过滤为空洞）交给了后台工作线程池并行执行，且完成顺序是 <code>45 → 41 → 42</code>：
+- <code>45</code> 先完成时，<code>41</code> 还没落库，<strong>绝不能提交 46</strong>，安全提交点必须停在 <strong><code>41</code></strong>；
+- <code>41</code> 完成后，<code>42</code> 还在执行，安全提交点推进到 <strong><code>42</code></strong>；
+- <code>42</code> 完成后，连同早已完成的 <code>45</code> 一起跨过，安全提交点一次性推进到 <strong><code>46</code></strong>！</p>
+<p>下面这段 Python 代码演示了带<strong>本地代次（epoch）防旧回调污染</strong>的连续前缀提交算法：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">deque</span>
+
+<span class="k">class</span> <span class="nc">PartitionProgress</span><span class="p">:</span>
+    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">epoch</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">offsets</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">],</span> <span class="n">next_pos</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">epoch</span> <span class="o">=</span> <span class="n">epoch</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">pending</span> <span class="o">=</span> <span class="n">deque</span><span class="p">(</span><span class="n">offsets</span><span class="p">)</span>  <span class="c1"># 按实际拉取顺序记录，天然跳过压缩/事务空洞</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">done</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">next_pos</span> <span class="o">=</span> <span class="n">next_pos</span>
+
+    <span class="k">def</span> <span class="nf">mark_done</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">epoch</span><span class="p">:</span> <span class="nb">int</span><span class="p">,</span> <span class="n">offset</span><span class="p">:</span> <span class="nb">int</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">epoch</span> <span class="o">!=</span> <span class="bp">self</span><span class="o">.</span><span class="n">epoch</span> <span class="ow">or</span> <span class="n">offset</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">pending</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># 拒绝分区重平衡前旧任务的迟到回调</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
+        <span class="k">while</span> <span class="bp">self</span><span class="o">.</span><span class="n">pending</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">pending</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="p">:</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">done</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">pending</span><span class="o">.</span><span class="n">popleft</span><span class="p">())</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">pending</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pending</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">next_pos</span>
+
+<span class="n">p</span> <span class="o">=</span> <span class="n">PartitionProgress</span><span class="p">(</span><span class="n">epoch</span><span class="o">=</span><span class="mi">7</span><span class="p">,</span> <span class="n">offsets</span><span class="o">=</span><span class="p">[</span><span class="mi">41</span><span class="p">,</span> <span class="mi">42</span><span class="p">,</span> <span class="mi">45</span><span class="p">],</span> <span class="n">next_pos</span><span class="o">=</span><span class="mi">46</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">&quot;依次完成 45, 41, 42 -&gt; 安全提交点:&quot;</span><span class="p">,</span> <span class="p">[</span><span class="n">p</span><span class="o">.</span><span class="n">mark_done</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">45</span><span class="p">,</span> <span class="mi">41</span><span class="p">,</span> <span class="mi">42</span><span class="p">]])</span>
+<span class="c1"># 输出: [41, 42, 46]</span>
+</code></pre></div>
 <section class="tl-lab" data-lab="mq-prefix" id="lab-mq-prefix" aria-labelledby="lab-mq-prefix-title"><div class="tl-header"><strong id="lab-mq-prefix-title">并行完成时该提交哪里</strong><button class="tl-reset" type="button" hidden aria-label="重置并行完成时该提交哪里">重置</button></div><div class="tl-hint">先点 43 和 42，最后完成 41，观察提交点一次跨过多少条。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
+<h4 id="2-rebalance">2. Rebalance 触发条件与经典线上死循环</h4>
+<p>当以下任一事件发生时，Group Coordinator 会触发消费组重平衡（Rebalance）：
+1. 消费组成员主动加入或退出（发版重启、扩缩容）；
+2. 消费者心跳超时未响应（超过 <strong><code>session.timeout.ms</code></strong>，常见原因是 JVM 发生长时间 Full GC 停顿）；
+3. 两次调用 <code>poll()</code> 的间隔超过 <strong><code>max.poll.interval.ms</code></strong>（默认 5 分钟）——<strong>即使后台心跳线程还在正常发心跳，Coordinator 也会认为该消费者已经卡死，将其强行踢出组</strong>！
+4. 订阅的 Topic 分区数发生变化。</p>
+<blockquote>
+<p><strong>最经典的 Rebalance 死循环故障</strong>：某批拉取了 500 条消息，下游 DB 变慢导致处理这批花了 6 分钟（超过 <code>max.poll.interval.ms</code> 5 分钟）→ Coordinator 把消费者甲踢出组并触发 Rebalance，把分区转给乙 → 甲处理完想提交 offset 报错 <strong><code>CommitFailedException</code></strong> → 乙从旧 offset 重读这 500 条又花 6 分钟再次超时被踢，全组陷入无限重复消费死循环！<br />
+<strong>解法</strong>：调小 <code>max.poll.records</code>（如从 500 降到 50～100），确保单批最大耗时远小于 <code>max.poll.interval.ms</code>；必要时优化下游 SQL 或分离有界工作线程池。</p>
+</blockquote>
+<h4 id="3-eager-vs-incremental-cooperative">3. Eager 全局停顿 vs Incremental Cooperative 增量协作重平衡</h4>
+<p>理解重平衡协议的演进，是区分“背八股”和“懂工程”的分水岭：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    subgraph Eager["旧版 Eager 协议 (Range / RoundRobin / Sticky)：1 轮全局 STW"]
+        direction TB
+        E1["触发 Rebalance"] --&gt; E2["所有成员同时撤销全部已有分区&lt;br/&gt;(全组消费彻底停顿 STW！)"]
+        E2 --&gt; E3["JoinGroup + SyncGroup 重新分配所有分区"]
+        E3 --&gt; E4["所有成员恢复消费"]
+    end
+    subgraph Coop["新版增量协作 (CooperativeStickyAssignor)：2 阶段零全局停顿"]
+        direction TB
+        C1["第 1 轮：全员不停消费，上报各自持有分区"] --&gt; C2["Coordinator 算出差集：&lt;br/&gt;仅通知需要交出的成员撤销【被迁移的那几个分区】&lt;br/&gt;（其余未动分区全程继续消费！）"]
+        C2 --&gt; C3["第 2 轮：将被撤销的空出分区&lt;br/&gt;分配给新加入/目标成员"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
 <ul>
-<li><strong>Rebalance（重平衡）</strong>：当消费者加入/退出、心跳超时（<code>session.timeout.ms</code>）、单次处理超时未调用 <code>poll()</code>（<code>max.poll.interval.ms</code>）或分区数变化时，组协调器（Group Coordinator）会重新分配分区。</li>
-<li><strong>痛点</strong>：旧版 Eager 协议在 Rebalance 期间会触发全局 Stop-The-World（全组暂停消费）；新版协议（CooperativeStickyAssignor 及 Kafka 4.0 新消费者组协议）改为增量协作重平衡，大幅缩小停顿范围。</li>
-<li><strong>常见线上故障</strong>：单批消息处理太慢超过 <code>max.poll.interval.ms</code> → 消费者被踢出组并触发 Rebalance → 旧成员处理完想提交 offset 报错 <code>CommitFailedException</code> → 新成员从旧位点重消费又超时，陷入无限循环。</li>
+<li><strong>Eager 协议的痛点（Stop-The-World）</strong>：假设一个组有 100 个分区、10 台消费者，只是扩容了第 11 台机器（按理只需要从其他机器挪 9 个分区过来）。在旧版 Eager 协议下，<strong>所有 10 台机器必须先交还全部 100 个分区</strong>，等全部成员重新加入、Leader 算完方案、全部同步后才能恢复——哪怕 91 个分区根本没换主人，也要跟着停顿几十秒！</li>
+<li><strong>增量协作重平衡（<code>CooperativeStickyAssignor</code>）的 2 阶段机制</strong>：</li>
+<li><strong>第一阶段（仅撤销迁移分区）</strong>：消费者在发起 JoinGroup 时<strong>不撤销任何分区，继续正常消费</strong>。Leader 对比新旧分配方案，只把“需要让出去的少数分区”通知原持有者执行 <code>onPartitionsRevoked</code> 撤销并提交位点，<strong>其余未变动的 91 个分区全程零停顿</strong>！</li>
+<li><strong>第二阶段（分配空出分区）</strong>：第一阶段撤销完成后，立刻触发一次极快的二次重平衡，把刚刚空出来的 9 个分区分配给第 11 台新机器。</li>
+<li><strong>Kafka 4.0 新消费者组协议（KIP-848，<code>group.protocol=consumer</code>）</strong>：进一步把分区分配计算从客户端 Leader 移到了<strong>服务端 Group Coordinator</strong>，消费者只需通过轻量级心跳即可完成增量分区交接，彻底消灭了客户端 <code>SyncGroup</code> 全局屏障停顿。</li>
 </ul>
+<p><strong>Rebalance 回调的正确姿势（<code>ConsumerRebalanceListener</code>）</strong>：
+- <code>onPartitionsRevoked(partitions)</code>：正常交出分区前的最后机会——立刻停止向这些分区派发新任务，在有限时间预算内等待在途任务收尾并同步提交安全前缀位点；
+- <code>onPartitionsLost(partitions)</code>：异常丢失分区所有权（例如心跳超时已被踢出）——此时<strong>不再有资格提交 offset</strong>，直接清理本地状态、使旧任务代次失效，靠下游幂等与新接手成员恢复（注意默认实现会转调 <code>onPartitionsRevoked</code>，生产务必显式覆写 <code>onPartitionsLost</code> 避免误提交！）；
+- <code>onPartitionsAssigned(partitions)</code>：初始化新分区的本地跟踪队列，并重新检查是否需要应用背压 <code>pause()</code>（<strong>Rebalance 不会继承旧消费者的 <code>pause</code> 状态</strong>）。</p>
 <section class="tl-lab" data-lab="mq-rebalance" id="lab-mq-rebalance" aria-labelledby="lab-mq-rebalance-title"><div class="tl-header"><strong id="lab-mq-rebalance-title">旧成员退出后谁能提交</strong><button class="tl-reset" type="button" hidden aria-label="重置旧成员退出后谁能提交">重置</button></div><div class="tl-hint">改变最后一次轮询间隔，再让旧成员尝试提交，追踪新成员从哪里接手。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
+<h4 id="4-kafka-api-read-process-write">4. Kafka 事务 API：流处理中的 <code>read-process-write</code> 原子闭环</h4>
+<p>如果业务链路完全在 Kafka 内部（从 <code>order-events</code> 消费 → 清洗/过滤 → 写入 <code>point-commands</code> 或 <code>point-errors</code> → 提交上游 offset），可以用 Kafka 事务 API 把“写下游 Topic”和“提交上游消费位点”绑成同一个原子事务（消费端需配置 <code>isolation.level=read_committed</code>）：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 需配置稳定且唯一的 transactional.id，且上游 consumer 关闭 enable.auto.commit</span>
+<span class="n">producer</span><span class="p">.</span><span class="na">initTransactions</span><span class="p">();</span>
+<span class="n">ConsumerRecords</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">batch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">consumer</span><span class="p">.</span><span class="na">poll</span><span class="p">(</span><span class="n">Duration</span><span class="p">.</span><span class="na">ofMillis</span><span class="p">(</span><span class="mi">500</span><span class="p">));</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">batch</span><span class="p">.</span><span class="na">isEmpty</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">producer</span><span class="p">.</span><span class="na">beginTransaction</span><span class="p">();</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">ConsumerRecord</span><span class="o">&lt;</span><span class="n">String</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="o">&gt;</span><span class="w"> </span><span class="n">record</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="n">batch</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">producer</span><span class="p">.</span><span class="na">send</span><span class="p">(</span><span class="n">buildDownstreamRecord</span><span class="p">(</span><span class="n">record</span><span class="p">));</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// 把上游消费位点并入同一个 Kafka 事务，不再单独调 consumer.commitSync()</span>
+<span class="w">        </span><span class="n">producer</span><span class="p">.</span><span class="na">sendOffsetsToTransaction</span><span class="p">(</span><span class="n">batch</span><span class="p">.</span><span class="na">nextOffsets</span><span class="p">(),</span><span class="w"> </span><span class="n">consumer</span><span class="p">.</span><span class="na">groupMetadata</span><span class="p">());</span>
+<span class="w">        </span><span class="n">producer</span><span class="p">.</span><span class="na">commitTransaction</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">ProducerFencedException</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">OutOfOrderSequenceException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 致命异常（同一 transactional.id 已被新实例接管）：必须关闭当前生产者</span>
+<span class="w">        </span><span class="n">producer</span><span class="p">.</span><span class="na">close</span><span class="p">();</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="n">e</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">KafkaException</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 可中止异常：回滚事务，并将 consumer 的本地 position seek 回上次已提交位点</span>
+<span class="w">        </span><span class="n">producer</span><span class="p">.</span><span class="na">abortTransaction</span><span class="p">();</span>
+<span class="w">        </span><span class="n">resetConsumerToCommitted</span><span class="p">(</span><span class="n">consumer</span><span class="p">,</span><span class="w"> </span><span class="n">batch</span><span class="p">.</span><span class="na">partitions</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>再次强调边界：一旦 <code>buildDownstreamRecord</code> 内部顺手写了 MySQL 或发了外部 HTTP 请求，这些外部副作用<strong>不受 <code>abortTransaction()</code> 控制</strong>，仍须靠第 8 章的业务幂等兜底。</p>
 <h3 id="116">11.6 面试怎么答 &amp; 常见坑</h3>
 <ul>
 <li><strong>问：Kafka 为什么吞吐量这么高？</strong><br />
-  答：按五点串起来——磁盘顺序写、OS Page Cache、零拷贝 <code>sendfile</code>、多分区并行、客户端批量发送与压缩。</li>
+  答：按五大机制串讲——① 磁盘顺序追加写；② OS Page Cache 避开 JVM 堆内 GC；③ <code>sendfile</code> + DMA Scatter-Gather 零拷贝（2 次 DMA、0 次 CPU 拷贝、2 次上下文切换，注意 SSL 加密无法走零拷贝）；④ 多分区并行读写；⑤ 客户端攒批（<code>batch.size</code> + <code>linger.ms</code>）与整批压缩。</li>
+<li><strong>问：Kafka 为什么移除 ZooKeeper 改用 KRaft？</strong><br />
+  答：ZK 架构在 1 万+ 分区时，新 Controller 启动要从 ZK 全量拉元数据再推送给所有 Broker，故障切换高达分钟级，且易发 Watch 风暴和元数据不一致；KRaft 把元数据抽象为单分区内部日志 <code>__cluster_metadata</code> 并用 Raft 复制到 Standby Controller 内存热备，切换降到秒级，且去掉了外部 ZK 运维依赖。</li>
+<li><strong>问：说说 Kafka 的 HW、LEO 和 Leader Epoch。</strong><br />
+  答：LEO 是副本下一条待写位点，HW 是 ISR 中所有副本共同达到的最小 LEO（防消费者读脏数据）；由于 Follower 需要两轮 Fetch 才能同步更新本地 HW，旧版重启按滞后 HW 截断会导致已确认数据丢失或主从日志分叉；Leader Epoch 为每任 Leader 记录 <code>(epoch, startOffset)</code>，重启时向 Leader 查询精确截断点，彻底解决丢数与分叉。</li>
 <li><strong>问：线上消费者频繁 Rebalance 怎么排查？</strong><br />
-  答：优先查 <code>max.poll.interval.ms</code> 和 <code>max.poll.records</code>——是不是单次拉取太多或下游变慢导致两次 <code>poll()</code> 间隔超限；其次查 Full GC 导致心跳线程超时（<code>session.timeout.ms</code>）；优化手段是减小单次拉取条数、加快单条处理、升级增量协作重平衡策略。</li>
+  答：第一优先查 <code>max.poll.interval.ms</code> 与 <code>max.poll.records</code>（单批处理过慢超时被踢，引发 <code>CommitFailedException</code> 死循环）；第二查 Full GC 导致心跳超 <code>session.timeout.ms</code>；优化手段是缩小单批条数、提速下游写库、升级 <code>CooperativeStickyAssignor</code>（或 Kafka 4.0 <code>consumer</code> 协议）消除全局 STW。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-10.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-12.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#111-zookeeper-kraft">11.1 架构演进：ZooKeeper → KRaft</a></li><li class="lv3"><a href="#112-kafka">11.2 为什么 Kafka 这么快？（五大核心原因）</a></li><li class="lv3"><a href="#113">11.3 存储结构</a></li><li class="lv3"><a href="#114-hw-leo-lso">11.4 复制水位（HW / LEO / LSO）与事务隔离</a></li><li class="lv3"><a href="#115-rebalance">11.5 消费者组、位点提交与 Rebalance</a></li><li class="lv3"><a href="#116">11.6 面试怎么答 &amp; 常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-10.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-12.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#111-kraft-zookeeper">11.1 架构演进：为什么用 KRaft 彻底移除 ZooKeeper？</a></li><li class="lv3"><a href="#112-log-compaction">11.2 存储结构、稀疏索引与 Log Compaction</a></li><li class="lv3"><a href="#113-kafka-page-cache">11.3 为什么 Kafka 这么快？（顺序写、Page Cache 与零拷贝深度拆解）</a></li><li class="lv3"><a href="#114-leo-hw-lso-leader-epoch">11.4 副本复制水位（LEO / HW / LSO）与 Leader Epoch</a></li><li class="lv3"><a href="#115">11.5 消费者组、位点提交与增量协作重平衡</a></li><li class="lv3"><a href="#116">11.6 面试怎么答 &amp; 常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="message-queue:11",moduleId="message-queue";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

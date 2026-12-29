@@ -1,27 +1,27 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>操作系统基础：内核、系统调用与中断 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/os-cpu.css?v=82567cc7b9"><script defer src="../../assets/transformer-labs/os-cpu.js?v=0895ccd640"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">10 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：操作系统考什么</span></a><a class="shelf-topic-link current" href="chapter-03.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">操作系统基础：内核、系统调用与中断</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">进程与线程</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">进程间通信</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">同步互斥与死锁</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">内存管理</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">IO 模型与多路复用</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">Linux 常用命令与排查</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
 <main class="reader" data-page-type="library/chapter" data-content-id="operating-system:03"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">操作系统：进程线程、内存与 IO 模型</a><span aria-hidden="true">›</span><span aria-current="page">操作系统基础：内核、系统调用与中断</span></nav><div class="module-meta">计算机基础 · 第 3 / 10 章 · <span class="muted">更新于 2026-12-29</span></div><h1>操作系统基础：内核、系统调用与中断</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-os-syscall">缓冲区挡住了几次系统调用</a><a href="#lab-os-trap">中断返回到哪条指令</a></nav><h3 id="31">3.1 用户态与内核态</h3>
-<p>现代 CPU 通过硬件特权级（如 x86 的 Ring 0 与 Ring 3）把运行环境划成两层：</p>
+<p>现代 CPU 通过硬件特权级（以 x86 为例，Ring 0 为最高特权级，Ring 3 为普通应用级）把运行环境分成两层：</p>
 <ul>
 <li><strong>内核态（Kernel Mode）</strong>：操作系统内核运行的状态，可以执行特权指令，直接操作物理内存、页表、磁盘和网卡。</li>
 <li><strong>用户态（User Mode）</strong>：普通应用程序运行的状态，只能访问自己的虚拟地址空间，不能直接碰硬件或其他进程的内存。</li>
 </ul>
-<p><strong>为什么要分两态？</strong> 核心目的就是<strong>隔离与安全</strong>。如果没有权限隔离，一个普通的业务代码写出野指针就可能把内核页表或别人进程的数据覆盖掉，整个系统直接崩溃。</p>
-<p><strong>用户态切到内核态只有三种途径</strong>：
-1. <strong>系统调用（Syscall）</strong>：应用主动请求内核服务（如读文件、建连接、申请内存）。
-2. <strong>异常（Exception）</strong>：CPU 执行当前指令时同步触发的错误或特殊事件（如缺页异常、除零、非法内存访问）。
-3. <strong>外部中断（Interrupt）</strong>：硬件设备异步发来的信号（如网卡收到数据包、磁盘读写完成、时钟定时器到期）。</p>
+<p><strong>为什么要分两态？</strong> 核心目的就是<strong>隔离与安全</strong>。如果没有权限隔离，业务代码里一个野指针就能改写内核页表或覆盖其他进程的数据，整个系统瞬间崩溃。</p>
+<p><strong>用户态切到内核态只有三种合法途径</strong>：
+1. <strong>系统调用（Syscall）</strong>：程序主动向内核请求服务（读文件、建连接、申请内存等）。
+2. <strong>异常（Exception）</strong>：CPU 执行当前指令时同步触发的错误或特殊事件（如缺页异常、除零、越权访存）。
+3. <strong>外部中断（Interrupt）</strong>：硬件设备异步发来的信号（如时钟定时器到期、网卡收到数据包、磁盘读写完成）。</p>
 <blockquote>
-<p><strong>常见误区</strong>：很多人以为“用 root 账号跑的 Java 进程就在内核态”。错！用户身份（UID 0）和 CPU 特权级是两回事——root 进程的普通业务代码依然在用户态跑，只是内核在做权限检查时会放行它。</p>
+<p><strong>常见误区</strong>：很多人以为“用 <code>root</code> 账号启动的 Java 进程就跑在内核态”。这是错的！<strong>用户身份（UID 0）和 CPU 特权级是两回事</strong>——<code>root</code> 进程的普通业务代码照样在用户态跑，只是当它通过系统调用进入内核时，内核做权限校验会放行它。</p>
 </blockquote>
-<h3 id="32">3.2 系统调用与缓冲区的代价</h3>
-<p>应用想读写文件或收发网络数据，必须通过内核提供的统一入口——<strong>系统调用</strong>。内核为每个进程维护一张<strong>文件描述符表（fd 表）</strong>，用非负整数（0 标准输入、1 标准输出、2 标准错误，3 及以上为打开的文件或 socket）指向内核里的打开文件对象。</p>
+<h3 id="32-read">3.2 文件描述符与 <code>read</code> 系统调用</h3>
+<p>应用想读写文件、管道或网络连接，不能直接去操作内核里的缓冲区，必须通过统一入口——<strong>系统调用</strong>。内核为每个进程维护一张<strong>文件描述符表（fd 表）</strong>，用非负整数作为索引指向内核里的打开文件对象：约定 <code>0</code> 是标准输入（stdin）、<code>1</code> 是标准输出（stdout）、<code>2</code> 是标准错误（stderr），<code>3</code> 及以上是后续打开的文件或 socket。同一个 fd 编号只在本进程内有效。</p>
 <p>常见系统调用分类：
-- 文件/IO：<code>open</code>、<code>read</code>、<code>write</code>、<code>close</code>、<code>fsync</code>
-- 进程管理：<code>fork</code>、<code>execve</code>、<code>waitpid</code>、<code>exit</code>
-- 内存管理：<code>brk</code>、<code>mmap</code>、<code>munmap</code>
-- 网络通信：<code>socket</code>、<code>bind</code>、<code>listen</code>、<code>accept</code>、<code>epoll_wait</code></p>
-<p>以 <code>read(fd, buf, count)</code> 为例，读懂返回值是写好底层网络/文件程序的前提：</p>
+- <strong>文件/IO</strong>：<code>open</code>、<code>read</code>、<code>write</code>、<code>close</code>、<code>fsync</code>
+- <strong>进程管理</strong>：<code>fork</code>、<code>execve</code>、<code>waitpid</code>、<code>exit</code>
+- <strong>内存管理</strong>：<code>brk</code>、<code>mmap</code>、<code>munmap</code>
+- <strong>网络通信</strong>：<code>socket</code>、<code>bind</code>、<code>listen</code>、<code>accept</code>、<code>epoll_wait</code></p>
+<p>以最常用的 <code>read(fd, buf, 4096)</code> 为例，<code>4096</code> 只是“本次<strong>最多</strong>想读多少字节”。写底层 IO 代码前，必须吃透它的五种返回情形（以 C/Linux 接口 <a href="https://man7.org/linux/man-pages/man2/read.2.html" target="_blank" rel="noopener noreferrer">read(2)</a> 为准）：</p>
 <table>
 <thead>
 <tr>
@@ -32,117 +32,215 @@
 </thead>
 <tbody>
 <tr>
-<td><code>&gt; 0</code>（如返回 <code>n</code>）</td>
-<td>成功读到 <code>n</code> 字节（可能小于 <code>count</code>，即<strong>短读</strong>）</td>
-<td>解析前 <code>n</code> 字节；短读不是结束，按协议决定是否继续读</td>
+<td><code>n &gt; 0</code>（如返回 <code>4</code>）</td>
+<td>成功读到 <code>n</code> 字节（可能小于请求的 <code>count</code>，即<strong>短读</strong>）</td>
+<td>只处理前 <code>n</code> 字节；<strong>短读不是结束</strong>，按协议决定是否继续读</td>
 </tr>
 <tr>
 <td><code>0</code></td>
-<td>读到流末尾（EOF，例如文件尾或管道/TCP 对端关闭写端）</td>
-<td>结束读取循环，检查是否有未完整的半包</td>
+<td>请求长度 <code>&gt; 0</code> 且已到流末尾（EOF：文件尾，或管道/TCP 对端关闭写端）</td>
+<td>结束读取循环，检查是否有未收完的残缺半包</td>
 </tr>
 <tr>
 <td><code>-1</code> 且 <code>errno == EINTR</code></td>
 <td>阻塞等待时被信号打断，尚未交付数据</td>
-<td>检查退出标记后重试</td>
+<td>检查退出标记和超时截止时间，决定是否重试</td>
 </tr>
 <tr>
 <td><code>-1</code> 且 <code>errno == EAGAIN</code></td>
-<td>非阻塞模式下当前无数据可读</td>
-<td>退回事件循环等待下次就绪</td>
+<td>非阻塞模式下当前无数据可读，但写端还在</td>
+<td>退回事件循环等待下次就绪通知</td>
 </tr>
 <tr>
 <td><code>-1</code> 且 <code>errno == EBADF</code></td>
 <td>fd 无效或未以可读模式打开</td>
-<td>检查 fd 是否被提前关闭或传错</td>
+<td>检查 fd 是否被提前关闭、重用或重定向错乱</td>
 </tr>
 </tbody>
 </table>
-<p><strong>一次业务读写，未必对应一次系统调用</strong>。普通函数调用只需几纳秒，而一次系统调用涉及特权级切换、保存/恢复寄存器、切换到内核栈、参数合法性校验，开销在百纳秒到微秒级。因此标准库（如 C 的 <code>stdio</code>、Java 的 <code>BufferedInputStream</code>、Python 的 <code>io.BufferedReader</code>）都会在<strong>用户态加一层缓冲区</strong>：一次 <code>read</code> 批量预读 4 KiB 或 8 KiB，后续小块读取直接从用户态内存拿，大幅减少陷入内核的次数。</p>
-<p>可以用 <code>strace</code> 在 Linux 上直接观察缓冲区大小对系统调用次数的影响：</p>
-<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="c1"># 每次只 read 2 字节，读 &quot;hello\n&quot; 会触发多次系统调用</span>
-<span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;hello\n&#39;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>strace<span class="w"> </span>-e<span class="w"> </span><span class="nv">trace</span><span class="o">=</span>read,write<span class="w"> </span>python3<span class="w"> </span>-S<span class="w"> </span>-c<span class="w"> </span><span class="s1">&#39;</span>
+<p>注意两个容易踩的坑：<strong>第一，短读是完全合法的成功返回</strong>，如果把返回 <code>4</code> 当成整条消息结束，数据分两批到达时就会悄悄截断；<strong>第二，请求长度为 <code>0</code> 得到 <code>0</code></strong>，不能拿来判断是否到了 EOF。</p>
+<h3 id="33">3.3 用户态缓冲区：一行代码进几次内核？</h3>
+<p>普通函数调用只需几纳秒，而一次系统调用涉及特权级切换、内核栈切换、保存/恢复寄存器和参数指针校验，开销在百纳秒到微秒级。</p>
+<p>假设程序要输出 1000 行日志、每行 20 字节：如果每行都直接调用一次 <code>write</code>，要进出内核 1000 次；如果在用户态先把 100 行攒进一块缓冲区再批量 <code>write</code>，就只需 10 次系统调用。代价是第一行数据会延迟到缓冲区满或显式 <code>flush</code> 时才离开进程。这也是 C 的 <code>stdio</code>、Java 的 <code>BufferedInputStream</code>/<code>BufferedWriter</code>、Python 的 <code>io.BufferedReader</code> 存在的原因。</p>
+<p>在 Linux 上用 <code>strace</code> 可以直接看到缓冲区大小对系统调用次数的影响：</p>
+<div class="codehilite" data-lang="bash"><pre><code class="language-bash"><span class="c1"># 每次只读 2 字节，读 &quot;2 3\n&quot; 会触发 3 次 read、2 次 write</span>
+<span class="nb">printf</span><span class="w"> </span><span class="s1">&#39;2 3\n&#39;</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>strace<span class="w"> </span>-e<span class="w"> </span><span class="nv">trace</span><span class="o">=</span>read,write<span class="w"> </span>-s<span class="w"> </span><span class="m">40</span><span class="w"> </span>python3<span class="w"> </span>-S<span class="w"> </span>-c<span class="w"> </span><span class="s1">&#39;</span>
 <span class="s1">import os</span>
-<span class="s1">while (chunk := os.read(0, 2)):</span>
-<span class="s1">    os.write(1, chunk)</span>
+<span class="s1">while True:</span>
+<span class="s1">    part = os.read(0, 2)</span>
+<span class="s1">    if not part:</span>
+<span class="s1">        break</span>
+<span class="s1">    os.write(1, part)</span>
 <span class="s1">&#39;</span><span class="w"> </span>&gt;/dev/null
 </code></pre></div>
-<p>如果把 <code>os.read(0, 2)</code> 改成 <code>os.read(0, 4096)</code>，同样的数据一次 <code>read</code> 就能拿完。但<strong>用户态缓冲也有坑</strong>：如果同一个 fd 先被带缓冲的流对象预读了，再去用底层 <code>os.read(fd, ...)</code> 读，内核里的数据其实已经被前者抽空并留在用户态缓冲区里了，后者会直接读不到数据甚至看到 EOF。</p>
+<p>关键轨迹如下（最后一次返回 <code>0</code> 虽没传数据，却是不可省略的 EOF 通知）：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">read(0, &quot;2 &quot;, 2)  = 2
+write(1, &quot;2 &quot;, 2) = 2
+read(0, &quot;3\n&quot;, 2) = 2
+write(1, &quot;3\n&quot;, 2) = 2
+read(0, &quot;&quot;, 2)    = 0
+</code></pre></div>
+<p>如果把 <code>os.read(0, 2)</code> 改成 <code>os.read(0, 4096)</code>，4 个字节一次 <code>read</code> 就拿完了。</p>
 <section class="tl-lab" data-lab="os-syscall" id="lab-os-syscall" aria-labelledby="lab-os-syscall-title"><div class="tl-header"><strong id="lab-os-syscall-title">缓冲区挡住了几次系统调用</strong><button class="tl-reset" type="button" hidden aria-label="重置缓冲区挡住了几次系统调用">重置</button></div><div class="tl-hint">改变每次预读量，再逐字节消费，定位下一次陷入内核的边界。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="33">3.3 陷入内核的硬件流程：切换特权级 ≠ 切换线程</h3>
-<p>以 Linux x86-64 为例，现代程序使用专门的 <code>syscall</code> 指令（而不是古老的 <code>int 0x80</code> 软中断）进入内核：</p>
+<h4 id="osread">经典踩坑：混用带缓冲的流和底层 <code>os.read</code></h4>
+<p>既然库函数会自动预读，那如果同一个 fd 先被带缓冲的流读走 1 个字节（比如读消息类型），接着换底层 <code>os.read(fd, ...)</code> 去读剩下的正文，会发生什么？</p>
+<p>把 <code>2 3\n</code> 放进三张“桌子”里看就一目了然：</p>
+<table>
+<thead>
+<tr>
+<th>步骤</th>
+<th>内核管道缓冲区</th>
+<th>读者的用户态库缓冲</th>
+<th>已交给业务解析器</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>写入并关闭写端</td>
+<td><code>2</code>、空格、<code>3</code>、<code>\n</code></td>
+<td>空</td>
+<td>空</td>
+</tr>
+<tr>
+<td>库函数一次预读 4 字节</td>
+<td><strong>空</strong></td>
+<td><code>2</code>、空格、<code>3</code>、<code>\n</code></td>
+<td>空</td>
+</tr>
+<tr>
+<td>库函数返回 1 字节</td>
+<td>空</td>
+<td>空格、<code>3</code>、<code>\n</code></td>
+<td><code>2</code></td>
+</tr>
+<tr>
+<td>业务直接调用 <code>os.read(fd)</code></td>
+<td><strong>空，直接返回 EOF！</strong></td>
+<td>空格、<code>3</code>、<code>\n</code> 仍在库里</td>
+<td><code>2</code></td>
+</tr>
+</tbody>
+</table>
+<p>用一段极简 Python 就能复现（在 Linux 上运行）：</p>
+<div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="kn">import</span> <span class="nn">io</span>
+<span class="kn">import</span> <span class="nn">os</span>
+
+<span class="n">r</span><span class="p">,</span> <span class="n">w</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">pipe</span><span class="p">()</span>
+<span class="n">os</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="sa">b</span><span class="s2">&quot;2 3</span><span class="se">\n</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="n">os</span><span class="o">.</span><span class="n">close</span><span class="p">(</span><span class="n">w</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">io</span><span class="o">.</span><span class="n">BufferedReader</span><span class="p">(</span><span class="n">io</span><span class="o">.</span><span class="n">FileIO</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="s2">&quot;rb&quot;</span><span class="p">),</span> <span class="n">buffer_size</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span> <span class="k">as</span> <span class="n">stream</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;header:&quot;</span><span class="p">,</span> <span class="n">stream</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>   <span class="c1"># b&#39;2&#39;</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;raw fd:&quot;</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span>    <span class="c1"># b&#39;&#39;  —— 内核管道已被预读抽空！</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;body:  &quot;</span><span class="p">,</span> <span class="n">stream</span><span class="o">.</span><span class="n">read</span><span class="p">())</span>    <span class="c1"># b&#39; 3\n&#39; —— 剩下的数据其实在库缓冲里</span>
+</code></pre></div>
+<p><strong>结论</strong>：同一条输入流只能指定<strong>一个</strong>读取者负责到底；如果必须交接读取权，要把用户态缓冲区里已经预读出来的“尾巴”一并交接出去。同理，线上排查时不要把“系统调用次数”等同于“业务消息条数”——一次 8 KiB 的预读可能装走上百条短消息，也可能把多条日志留在用户态还没消费。</p>
+<h3 id="34">3.4 陷入内核的硬件流程：模式切换 ≠ 上下文切换</h3>
+<p>早期 32 位 x86 用 <code>int 0x80</code> 软中断进内核，现代 Linux x86-64 使用专门的 <code>syscall</code> 指令（对应内核入口 <code>entry_SYSCALL_64</code>）。看一段精简的汇编调用流程：</p>
+<div class="codehilite" data-lang="text"><pre><code class="language-text">             mov eax, 0       ; 系统调用号：0 代表 read
+             mov edi, 0       ; 第 1 个参数：fd = 0 (stdin)
+             mov edx, 4       ; 第 3 个参数：count = 4（buf 地址已在 rsi）
+0x401020     syscall          ; 陷入 Ring 0，硬件把下一条指令地址 0x401022 存入 rcx，标志位存入 r11
+0x401022     test rax, rax    ; 检查返回值（成功为字节数，失败为负错误码）
+</code></pre></div>
+<blockquote>
+<p>为什么 x86-64 系统调用的第 4 个参数放在 <code>r10</code> 而不是普通 C 函数的 <code>rcx</code>？因为 <code>syscall</code> 指令本身占用了 <code>rcx</code> 来保存用户态返回地址 <code>0x401022</code>！glibc 的 <code>read()</code> 包装函数负责适配这套寄存器约定，并把内核返回的负错误码转成 <code>-1</code> 顺带设置 <code>errno</code>。</p>
+</blockquote>
+<p>进入内核后，执行路径会分叉为<strong>快路径</strong>和<strong>慢路径</strong>：</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["用户态准备系统调用号(rax)与参数寄存器"] --&gt; B["执行 syscall 指令，CPU 切到 Ring 0"]
-    B --&gt; C["保存返回地址(rcx)与标志(r11)，切到内核栈"]
-    C --&gt; D["内核按系统调用表分派执行"]
-    D --&gt; E{"资源/数据已就绪？"}
-    E --&gt;|是| F["拷出结果，sysret 返回用户态"]
-    E --&gt;|否| G["当前线程挂入等待队列，调度器切去跑别的线程"]
-    G --&gt; H["事件到达后唤醒，重新获 CPU 并返回用户态"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这里有一个面试高频辨析：<strong>系统调用一定会引发线程上下文切换吗？</strong>
+    A["线程 A 在用户态准备参数"] --&gt; B["执行 syscall，切入 Ring 0 并换到内核栈"]
+    B --&gt; C{"数据/资源已就绪？"}
+    C --&gt;|"是（快路径）"| D["拷贝结果到用户缓冲，sysret 返回 0x401022"]
+    C --&gt;|"否（慢路径）"| E["线程 A 挂入等待队列，状态置为阻塞"]
+    E --&gt; F["调度器切到线程 B 执行（上下文切换）"]
+    F --&gt; G["数据到达，唤醒线程 A 进入就绪队列"]
+    G --&gt; H["线程 A 重新获得 CPU，继续未完的内核调用链"]
+    H --&gt; C
+    D --&gt; I["线程 A 在用户态继续执行"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>这里是面试最高频的辨析之一：<strong>系统调用一定会引发线程上下文切换吗？</strong>
 <strong>不会！</strong>
-- <strong>快路径（如管道里已有数据、或读 Page Cache 命中）</strong>：只有当前线程发生了“用户态 → 内核态 → 用户态”的<strong>模式切换（Mode Switch）</strong>，执行者始终是同一个线程，不涉及调度器换人。
-- <strong>慢路径（如读空管道、等网络包或等锁）</strong>：内核把当前线程置为阻塞态并挂入等待队列，再触发<strong>上下文切换（Context Switch）</strong>让 CPU 去跑其他就绪线程。</p>
-<h3 id="34">3.4 中断、异常与返回地址</h3>
-<p>如果一个程序写了 <code>while(true)</code> 死循环且从不调用系统调用，内核怎么把 CPU 抢回来？靠<strong>硬件时钟中断</strong>。定时器每隔几毫秒向 CPU 发一次外部中断，强迫 CPU 暂停当前指令、进入内核，由调度器决定是否抢占。</p>
+- <strong>快路径（例如管道已有数据，或读文件命中 Page Cache）</strong>：只有线程 A 自己经历了“用户态 → 内核态 → 用户态”的<strong>模式切换（Mode Switch）</strong>，执行者始终是 A，根本不经过调度器换人。
+- <strong>慢路径（例如读空管道、等网络包、等锁）</strong>：内核把线程 A 挂入等待队列，保存 A 的<strong>内核态上下文</strong>，切去执行线程 B——这才是<strong>上下文切换（Context Switch）</strong>。</p>
+<p>注意慢路径里的“两张栈”：线程 A 不仅有用户栈（保存 <code>main -&gt; solve -&gt; read</code> 的调用链），还有自己的内核栈（保存内核里查管道、挂起等待的现场）。等 A 被唤醒重新拿到 CPU 时，它<strong>先恢复内核栈</strong>，接着检查管道数据并拷贝到 <code>rsi</code> 指向的用户缓冲、填好 <code>rax</code>，最后才通过 <code>sysret</code>（或 <code>iret</code>）回到用户态的 <code>0x401022</code>。</p>
+<p>还有一个底层竞态问题：如果 A 判断管道为空后还没来得及睡下，B 恰好写入并调用唤醒，A 随后再睡下就会错过通知永远卡死。内核阻塞机制必须把“登记等待、复查条件、置为睡眠”协调成原子步骤——我们在第 6 章应用层写条件变量时会再次遇到一模一样的问题。</p>
+<h3 id="35">3.5 中断、异常与返回地址</h3>
+<p>如果一个程序写了 <code>while(true)</code> 死循环且从不发起系统调用，内核怎么把 CPU 抢回来？靠<strong>硬件时钟中断</strong>。定时器每隔几毫秒向 CPU 发一次异步外部中断，强迫 CPU 暂停当前指令、进入内核，由调度器决定是否抢占。</p>
+<p>把内核获得控制权的四种机制放在一张表里对比，重点看<strong>处理完后回到哪条指令</strong>：</p>
 <table>
 <thead>
 <tr>
 <th>类型</th>
 <th>同步/异步</th>
-<th>触发源</th>
+<th>触发原因</th>
 <th>典型例子</th>
 <th>处理完回到哪条指令</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>外部中断（Interrupt）</td>
+<td><strong>外部中断（Interrupt）</strong></td>
 <td>异步</td>
-<td>外部硬件</td>
+<td>外部硬件设备</td>
 <td>时钟到期、网卡收包、磁盘完成</td>
-<td><strong>下一条指令</strong>（当前指令已执行完）</td>
+<td><strong>下一条指令</strong>（如 <code>0x402008</code>，当前指令已做完）</td>
 </tr>
 <tr>
-<td>陷阱（Trap）</td>
+<td><strong>陷阱（Trap）</strong></td>
 <td>同步</td>
 <td>主动执行指令</td>
 <td>系统调用 <code>syscall</code>、调试断点</td>
-<td><strong>下一条指令</strong>（系统调用已完成）</td>
+<td><strong>下一条指令</strong>（如 <code>0x401022</code>，调用已完成）</td>
 </tr>
 <tr>
-<td>故障（Fault）</td>
+<td><strong>故障（Fault）</strong></td>
 <td>同步</td>
-<td>执行指令出错（可修复）</td>
+<td>指令执行出错但可修复</td>
 <td>缺页异常（Page Fault）</td>
-<td><strong>重新执行当前指令</strong>（修复页表后再试）</td>
+<td><strong>重试当前指令</strong>（如 <code>0x400100</code>，补好页表再执行）</td>
 </tr>
 <tr>
-<td>终止（Abort）</td>
+<td><strong>终止（Abort）</strong></td>
 <td>同步</td>
-<td>严重硬件/不可恢复错误</td>
-<td>内存校验错、非法访存触发 <code>SIGSEGV</code></td>
+<td>不可恢复的严重错误</td>
+<td>硬件内存校验错、非法访存触发 <code>SIGSEGV</code></td>
 <td>不返回，直接终止进程</td>
 </tr>
 </tbody>
 </table>
-<p><strong>中断上下半部机制</strong>：硬件中断处理必须极快（因为期间可能屏蔽同类中断）。Linux 把中断拆成两半：
-- <strong>上半部（Top Half）</strong>：硬中断处理程序，关中断快速响应，只做登记和清标志，<strong>绝对不能睡眠</strong>。
-- <strong>下半部（Bottom Half）</strong>：开中断后异步执行耗时工作，如网络协议栈解包，常见实现有软中断（<code>softirq</code>）、<code>tasklet</code> 和工作队列（<code>workqueue</code>，运行在内核线程中，允许睡眠）。</p>
-<blockquote>
-<p><strong>注意区分“中断”与“信号”</strong>：硬件中断是外设发给 CPU 的；<strong>信号（Signal）</strong>是内核发给进程的软件通知（如 <code>SIGTERM</code> 优雅退出、<code>SIGKILL</code> 强杀、<code>SIGSEGV</code> 段错误）；而 Java 里的 <code>Thread.interrupt()</code> 只是 JVM 层面的协作式中断标志位，和硬件中断没有任何直接关系。</p>
-</blockquote>
+<p>想一下如果返回地址填错会怎样：缺页故障如果跳到下一条指令，那次内存写入就凭空丢了；<code>syscall</code> 如果重试当前指令，管道就被重复读了一次；时钟中断如果重试刚才的加法指令，结果就多加了一次。</p>
+<p><strong>中断的上下半部机制</strong>：硬件中断处理必须极快（期间可能屏蔽同类中断），因此 Linux 把中断拆成两半：
+- <strong>上半部（Top Half / 硬中断）</strong>：关中断快速响应，只做硬件确认、登记状态、清中断标志，<strong>绝对不能睡眠</strong>。
+- <strong>下半部（Bottom Half）</strong>：开中断后异步执行耗时逻辑（如网络协议栈解包、唤醒等待队列），常见实现有软中断（<code>softirq</code>）、<code>tasklet</code> 和工作队列（<code>workqueue</code>，跑在内核线程里，允许睡眠）。</p>
+<p>看一条完整的磁盘读取时间线，就能理解为什么“设备完成 ≠ 业务返回”：</p>
+<figure class="mermaid-diagram" data-diagram-type="sequenceDiagram"><pre class="mermaid" aria-label="时序图">sequenceDiagram
+    participant T as 读文件线程
+    participant C as CPU
+    participant D as 磁盘设备
+    T-&gt;&gt;D: 10 ms 发起读请求
+    T-&gt;&gt;C: 线程挂起睡眠，CPU 切去跑别的任务
+    D--&gt;&gt;C: 13 ms 磁盘完成，发硬中断
+    C-&gt;&gt;C: 14 ms 下半部处理完成，把线程放入就绪队列
+    Note over C: 14~19 ms 线程在就绪队列排队
+    C--&gt;&gt;T: 19 ms 线程再次获得 CPU
+    T-&gt;&gt;T: 20 ms 拷贝数据并返回用户态</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p>在这 <code>10 ms</code> 的 <code>read</code> 耗时里，真正花在磁盘上的只有 <code>3 ms</code>，下半部处理 <code>1 ms</code>，在就绪队列干等了 <code>5 ms</code>，收尾 <code>1 ms</code>。如果不拆开看，盲目把磁盘换成速度翻倍的 NVMe，最多也只能省下 <code>1.5 ms</code>。</p>
+<h4 id="eintr">区分“中断”与“信号”，以及 <code>EINTR</code></h4>
+<ul>
+<li><strong>硬件中断</strong>：外设发给 CPU 的电信号。</li>
+<li><strong>信号（Signal）</strong>：内核发给进程的软件通知（如 <code>SIGTERM</code> 优雅退出、<code>SIGKILL</code> 强制杀死、<code>SIGSEGV</code> 段错误、<code>SIGALRM</code> 定时闹钟）。当信号送达阻塞中的系统调用时，根据是否设置了 <code>SA_RESTART</code>，调用可能自动重启，也可能返回 <code>-1</code> 并置 <code>errno = EINTR</code>。</li>
+<li><strong>Java <code>Thread.interrupt()</code></strong>：纯粹是 JVM 层的协作式中断标志位，和硬件中断、Linux 信号都不是一回事。</li>
+</ul>
+<p>注意一个语言层细节：Python 从 3.5（PEP 475）起，如果 <code>os.read</code> 被信号打断且信号处理函数没有抛异常，解释器会自动帮你重试系统调用；而在 C 语言里，手动处理 <code>EINTR</code> 重试时，如果之前已经短读了 2 字节，重试必须从 <code>buf + 2</code> 继续，千万别把偏移重置回 <code>0</code>。另外，C 的异步信号处理函数里不能随便 <code>malloc</code>、加业务锁或 <code>printf</code>，通常只设置一个原子标志位，把真正逻辑留给主循环处理。</p>
 <section class="tl-lab" data-lab="os-trap" id="lab-os-trap" aria-labelledby="lab-os-trap-title"><div class="tl-header"><strong id="lab-os-trap-title">中断返回到哪条指令</strong><button class="tl-reset" type="button" hidden aria-label="重置中断返回到哪条指令">重置</button></div><div class="tl-hint">切换入口原因和抢占决定，对照保存的位置与最终恢复的线程。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="35">3.5 面试怎么答</h3>
+<h3 id="36">3.6 面试怎么答</h3>
 <ul>
-<li><strong>问：用户态和内核态有什么区别？为什么系统调用比普通函数调用慢？</strong></li>
-<li>答：特权级不同，内核态可执行特权指令并直接操作硬件，用户态受限以保证系统安全隔离。系统调用慢在：需要陷入内核切换特权级、切换内核栈、保存/恢复寄存器现场、校验用户态指针合法性，且可能引起 CPU 缓存抖动，开销是百纳秒~微秒级（普通函数仅纳秒级）。</li>
-<li><strong>问：系统调用、异常、外部中断有什么区别？</strong></li>
-<li>答：系统调用是程序主动触发的同步陷阱；异常是 CPU 执行指令时同步产生的（如缺页、除零），可修复的故障会重试原指令；外部中断是硬件异步发来的（时钟、网卡），处理完继续下一条指令。</li>
+<li><strong>问：用户态和内核态有什么区别？系统调用为什么比普通函数调用慢？</strong></li>
+<li><strong>答</strong>：两者对应 CPU 不同硬件特权级（x86 Ring 3 / Ring 0），目的是做安全与故障隔离。系统调用慢在：需要执行 <code>syscall</code> 切换特权级、切换到内核栈、保存/恢复寄存器现场、校验用户态指针合法性，还可能引起 CPU 缓存抖动，开销在百纳秒~微秒级（普通函数仅纳秒级）。因此标准库常用用户态缓冲合并小读写。</li>
+<li><strong>问：一次系统调用一定会导致线程上下文切换吗？</strong></li>
+<li><strong>答</strong>：不一定。如果数据已就绪（比如读管道已有数据或读文件命中 Page Cache），只会发生当前线程的“用户态 ↔ 内核态”模式切换，不换线程；只有遇到阻塞等待时，内核才会挂起当前线程并调度其他线程，这时才发生上下文切换。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#31">3.1 用户态与内核态</a></li><li class="lv3"><a href="#32">3.2 系统调用与缓冲区的代价</a></li><li class="lv3"><a href="#33">3.3 陷入内核的硬件流程：切换特权级 ≠ 切换线程</a></li><li class="lv3"><a href="#34">3.4 中断、异常与返回地址</a></li><li class="lv3"><a href="#35">3.5 面试怎么答</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#31">3.1 用户态与内核态</a></li><li class="lv3"><a href="#32-read">3.2 文件描述符与 read 系统调用</a></li><li class="lv3"><a href="#33">3.3 用户态缓冲区：一行代码进几次内核？</a></li><li class="lv3"><a href="#34">3.4 陷入内核的硬件流程：模式切换 ≠ 上下文切换</a></li><li class="lv3"><a href="#35">3.5 中断、异常与返回地址</a></li><li class="lv3"><a href="#36">3.6 面试怎么答</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="operating-system:03",moduleId="operating-system";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

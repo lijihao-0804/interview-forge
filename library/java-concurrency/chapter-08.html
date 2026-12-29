@@ -1,130 +1,292 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>AQS 源码精读 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/jc-locks.css?v=53a8fcc0be"><script defer src="../../assets/transformer-labs/jc-locks.js?v=02a2679e2e"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">18 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：并发必考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">线程基础：创建、状态与中断</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">并发三要素与 Java 内存模型</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">volatile 深入</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">synchronized 原理与锁升级</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">CAS 与原子类</span></a><a class="shelf-topic-link current" href="chapter-08.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">AQS 源码精读</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">ReentrantLock 与锁家族</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">并发集合</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">线程池 ThreadPoolExecutor 精读</span></a><a class="shelf-topic-link" href="chapter-12.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">12</span><span class="shelf-topic-label">ThreadLocal 与内存泄漏</span></a><a class="shelf-topic-link" href="chapter-13.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">13</span><span class="shelf-topic-label">并发工具类</span></a><a class="shelf-topic-link" href="chapter-14.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">14</span><span class="shelf-topic-label">CompletableFuture 与异步编程</span></a><a class="shelf-topic-link" href="chapter-15.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">15</span><span class="shelf-topic-label">死锁、活锁与饥饿</span></a><a class="shelf-topic-link" href="chapter-16.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">16</span><span class="shelf-topic-label">虚拟线程与结构化并发</span></a><a class="shelf-topic-link" href="chapter-17.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">17</span><span class="shelf-topic-label">高并发实战与排查</span></a><a class="shelf-topic-link" href="chapter-18.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">18</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="java-concurrency:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Java 并发编程：线程、锁与高并发</a><span aria-hidden="true">›</span><span aria-current="page">AQS 源码精读</span></nav><div class="module-meta">Java 语言 · 第 8 / 18 章 · <span class="muted">更新于 2026-12-29</span></div><h1>AQS 源码精读</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-jc-aqs">独占锁从释放到重新竞争</a><a href="#lab-jc-condition">条件队列怎样接回同步队列</a></nav><p><code>AbstractQueuedSynchronizer</code>（AQS）是 JUC 锁与同步器的公共底座：<code>ReentrantLock</code>、<code>Semaphore</code>、<code>CountDownLatch</code>、<code>ReentrantReadWriteLock</code> 以及线程池的 <code>Worker</code> 内部都继承了它。搞懂 AQS，大半个 JUC 就能融会贯通。</p>
-<h3 id="81-aqs">8.1 AQS 的三大核心设计</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">volatile int state        同步状态（由子类赋予含义，配合 CAS 修改）
-CLH 变体双向 FIFO 队列    抢锁失败的线程包装成 Node 节点排队 + LockSupport.park() 挂起
-模板方法模式              AQS 负责入队/阻塞/唤醒骨架，子类只实现 tryAcquire / tryRelease
-</code></pre></div>
-<p>不同同步器对 <code>state</code> 的复用方式：</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="java-concurrency:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">Java 并发编程：线程、锁与高并发</a><span aria-hidden="true">›</span><span aria-current="page">AQS 源码精读</span></nav><div class="module-meta">Java 语言 · 第 8 / 18 章 · <span class="muted">更新于 2026-12-29</span></div><h1>AQS 源码精读</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-jc-aqs">独占锁从释放到重新竞争</a><a href="#lab-jc-condition">条件队列怎样接回同步队列</a></nav><p><strong>AQS（<code>AbstractQueuedSynchronizer</code>）</strong>是整个 <code>java.util.concurrent</code> 同步器家族的发动机：<code>ReentrantLock</code>、<code>ReentrantReadWriteLock</code>、<code>Semaphore</code>、<code>CountDownLatch</code>、<code>ThreadPoolExecutor.Worker</code> 全部建立在它之上。</p>
+<blockquote>
+<p><strong>源码版本说明</strong>：面试中 90% 的 AQS 源码追问基于 <strong>JDK 8 / 11 经典实现</strong>（<code>addWaiter</code>、<code>acquireQueued</code>、<code>shouldParkAfterFailedAcquire</code>、<code>waitStatus = 1/-1/-2/-3</code>）。本章按经典 JDK 8/11 源码逐行精读，并在末尾补充 <strong>JDK 17+/21/25 的内部重构差异</strong>，确保无论面试官问哪个版本都能对答如流。</p>
+</blockquote>
+<h3 id="81-aqs-state-clh">8.1 AQS 核心设计：一个 state + 一条 CLH 双向队列 + 模板方法</h3>
+<p>AQS 用<strong>模板方法模式</strong>把并发控制拆成两层：
+- <strong>AQS 基类负责通用脏活</strong>：线程抢锁失败后的入队排队、阻塞挂起（<code>LockSupport.park</code>）、超时、响应中断、释放后的唤醒传播；
+- <strong>子类只负责定义“资源怎么算拿到”</strong>：重写 5 个受保护的钩子方法，操作同一个 <code>private volatile int state</code>：
+  - 独占模式：<code>tryAcquire(int)</code>、<code>tryRelease(int)</code>、<code>isHeldExclusively()</code>
+  - 共享模式：<code>tryAcquireShared(int)</code>（返回 <code>&lt;0</code> 失败、<code>0</code> 成功但无余量、<code>&gt;0</code> 成功且后继可能也能拿）、<code>tryReleaseShared(int)</code></p>
+<p><strong>核心数据结构</strong>：
+1. <strong><code>private volatile int state</code></strong>：同步状态。在 <code>ReentrantLock</code> 里表示重入次数；在 <code>Semaphore</code> 里表示剩余许可数；在 <code>CountDownLatch</code> 里表示倒计数值；在 <code>ReentrantReadWriteLock</code> 里高 16 位存读锁计数、低 16 位存写锁重入计数。
+2. <strong>CLH 变体双向同步队列</strong>：由 <code>head</code> 和 <code>tail</code> 指向的 <code>Node</code> 双向链表。<strong><code>head</code> 永远是一个哨兵节点（哑节点 / 当前已拿到锁的节点）</strong>，真正排队等待的线程从 <code>head.next</code> 开始。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    H["head (哨兵 / 当前持锁者)\nwaitStatus = -1 (SIGNAL)"] &lt;--&gt;|"prev / next"| N1["Node 1 (线程 B)\nwaitStatus = -1 (SIGNAL)"]
+    N1 &lt;--&gt;|"prev / next"| N2["Node 2 (线程 C)\nwaitStatus = 0"]
+    T["tail"] --&gt; N2</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<ol start="3">
+<li><strong><code>Node.waitStatus</code> 五种状态值（必背）</strong>：</li>
+</ol>
 <table>
 <thead>
 <tr>
-<th>同步器</th>
-<th><code>state</code> 含义</th>
-<th>模式</th>
+<th>值</th>
+<th>常量名</th>
+<th>含义</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>ReentrantLock</code></td>
-<td>重入持有次数（0 表示空闲，≥1 表示被持有）</td>
-<td>独占</td>
+<td><code>0</code></td>
+<td>初始值</td>
+<td>新节点入队时的默认状态</td>
 </tr>
 <tr>
-<td><code>Semaphore</code></td>
-<td>剩余可用许可数</td>
-<td>共享</td>
+<td><code>1</code></td>
+<td><code>CANCELLED</code></td>
+<td>节点因超时或中断被取消，<strong>终态</strong>，不会再参与竞争，等待被踢出队列</td>
 </tr>
 <tr>
-<td><code>CountDownLatch</code></td>
-<td>剩余倒计数（归零放行）</td>
-<td>共享</td>
+<td><code>-1</code></td>
+<td><code>SIGNAL</code></td>
+<td><strong>表示“我的后继节点需要被唤醒”</strong>——当前节点释放锁或取消时，必须 <code>unpark</code> 后继节点</td>
 </tr>
 <tr>
-<td><code>ReentrantReadWriteLock</code></td>
-<td>高 16 位存读锁计数，低 16 位存写锁重入计数</td>
-<td>独占 + 共享</td>
+<td><code>-2</code></td>
+<td><code>CONDITION</code></td>
+<td>节点当前在 <code>ConditionObject</code> 的单向条件队列中等待，直到被 <code>signal()</code> 转移到同步队列</td>
+</tr>
+<tr>
+<td><code>-3</code></td>
+<td><code>PROPAGATE</code></td>
+<td>共享模式下，指示下一次 <code>acquireShared</code> 需要无条件向后传播唤醒状态（防止共享唤醒丢失）</td>
 </tr>
 </tbody>
 </table>
-<h3 id="82-acquire-release">8.2 独占模式：acquire 与 release 骨架</h3>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 独占获取骨架（简化版）</span>
-<span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">acquire</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">tryAcquire</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w">                        </span><span class="c1">// 1. 子类尝试直接获取</span>
-<span class="w">        </span><span class="n">acquireQueued</span><span class="p">(</span><span class="n">addWaiter</span><span class="p">(</span><span class="n">Node</span><span class="p">.</span><span class="na">EXCLUSIVE</span><span class="p">),</span><span class="w"> </span><span class="n">arg</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// 2. 失败则入队并自旋/park</span>
-<span class="w">        </span><span class="n">selfInterrupt</span><span class="p">();</span><span class="w">                           </span><span class="c1">// 3. 若等待期间被中断，补回中断标志</span>
+<blockquote>
+<p>记忆窍门：<strong>大于 0 是取消（<code>1</code>），小于 0 都是有效等待态（<code>-1</code> 通知后继、<code>-2</code> 条件队列、<code>-3</code> 共享传播）</strong>。</p>
+</blockquote>
+<h3 id="82-acquire-addwaiter-acquirequeued">8.2 独占模式获取：<code>acquire</code> → <code>addWaiter</code> → <code>acquireQueued</code></h3>
+<p>来看独占加锁的总入口 <code>acquire(int arg)</code>：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">acquire</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">tryAcquire</span><span class="p">(</span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">        </span><span class="n">acquireQueued</span><span class="p">(</span><span class="n">addWaiter</span><span class="p">(</span><span class="n">Node</span><span class="p">.</span><span class="na">EXCLUSIVE</span><span class="p">),</span><span class="w"> </span><span class="n">arg</span><span class="p">))</span>
+<span class="w">        </span><span class="n">selfInterrupt</span><span class="p">();</span><span class="w"> </span><span class="c1">// 排队期间如果被中断过，拿到锁后再把中断标志补上</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>简短三行，环环相扣：
+1. 先调子类实现的 <code>tryAcquire(arg)</code> 快速尝试抢锁，成功直接返回；
+2. 失败则调 <code>addWaiter(Node.EXCLUSIVE)</code> 把当前线程包装成独占 <code>Node</code> 插入队列尾部；
+3. 进入 <code>acquireQueued(node, arg)</code> 自旋/挂起，直到成为 <code>head.next</code> 且成功 <code>tryAcquire</code>；
+4. 如果等待期间收到中断，<code>acquireQueued</code> 会先记下标志继续等锁，等拿到锁后由 <code>selfInterrupt()</code> 补发一次 <code>Thread.currentThread().interrupt()</code>。</p>
+<h4 id="addwaiter-enq">第一步：<code>addWaiter</code> 与 <code>enq</code>（为什么尾插是非原子的？）</h4>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">private</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="nf">addWaiter</span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="n">mode</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="n">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Node</span><span class="p">(</span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">(),</span><span class="w"> </span><span class="n">mode</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="n">pred</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tail</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pred</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                     </span><span class="c1">// 快速路径：队列已初始化</span>
+<span class="w">        </span><span class="n">node</span><span class="p">.</span><span class="na">prev</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pred</span><span class="p">;</span><span class="w">                   </span><span class="c1">// ① 先连新节点的 prev</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">compareAndSetTail</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span><span class="w"> </span><span class="n">node</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="c1">// ② CAS 把 tail 指向新节点（线性化点）</span>
+<span class="w">            </span><span class="n">pred</span><span class="p">.</span><span class="na">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">;</span><span class="w">               </span><span class="c1">// ③ 最后才回填旧尾节点的 next！</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">node</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
 <span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">enq</span><span class="p">(</span><span class="n">node</span><span class="p">);</span><span class="w"> </span><span class="c1">// 队列为空，或上面 CAS 竞争失败，走自旋兜底</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">node</span><span class="p">;</span>
 <span class="p">}</span>
 
-<span class="c1">// 独占释放骨架（简化版）</span>
-<span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tryRelease</span><span class="p">(</span><span class="n">arg</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w">                         </span><span class="c1">// 1. 子类尝试释放（如 state 减到 0）</span>
-<span class="w">        </span><span class="n">Node</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">head</span><span class="p">;</span>
-<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">waitStatus</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">            </span><span class="n">unparkSuccessor</span><span class="p">(</span><span class="n">h</span><span class="p">);</span><span class="w">                    </span><span class="c1">// 2. 唤醒队首有效后继线程</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="nf">enq</span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="n">node</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(;;)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Node</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tail</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// 懒初始化：先 CAS 创建一个空的哨兵节点同时作为 head 和 tail</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">compareAndSetHead</span><span class="p">(</span><span class="k">new</span><span class="w"> </span><span class="n">Node</span><span class="p">()))</span>
+<span class="w">                </span><span class="n">tail</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">head</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">node</span><span class="p">.</span><span class="na">prev</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">compareAndSetTail</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">node</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">t</span><span class="p">.</span><span class="na">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">;</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
 <span class="w">        </span><span class="p">}</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>盯紧 ① ② ③ 三行——这是 AQS 面试最经典的灵魂追问！</strong>
+在步骤 ② <code>compareAndSetTail(pred, node)</code> 成功之后、步骤 ③ <code>pred.next = node</code> 执行之前，存在一个极短但真实的时间窗：
+- <strong>从 <code>tail</code> 往 <code>prev</code> 走</strong>：指针已经完全连好（<code>node.prev == pred</code>），<strong>100% 稳定可靠</strong>；
+- <strong>从 <code>head</code> 往 <code>next</code> 走</strong>：<code>pred.next</code> 此刻<strong>还是 <code>null</code></strong>！</p>
+<p>这直接决定了后面 <code>unparkSuccessor</code> <strong>必须从 <code>tail</code> 往前扫描</strong>，而不是从 <code>head</code> 往后找！</p>
+<h4 id="acquirequeued-shouldparkafterfailedacquire">第二步：<code>acquireQueued</code> 与 <code>shouldParkAfterFailedAcquire</code></h4>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">final</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">acquireQueued</span><span class="p">(</span><span class="kd">final</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">boolean</span><span class="w"> </span><span class="n">failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">boolean</span><span class="w"> </span><span class="n">interrupted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(;;)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">final</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="na">predecessor</span><span class="p">();</span>
+<span class="w">            </span><span class="c1">// 只有前驱是 head（说明自己排在有效队列第一位）才有资格去 tryAcquire！</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">head</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">tryAcquire</span><span class="p">(</span><span class="n">arg</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="n">setHead</span><span class="p">(</span><span class="n">node</span><span class="p">);</span><span class="w">       </span><span class="c1">// 拿到锁：自己晋升为新的哨兵 head（清空 thread 和 prev）</span>
+<span class="w">                </span><span class="n">p</span><span class="p">.</span><span class="na">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w">       </span><span class="c1">// 断开旧 head 的引用，帮助 GC</span>
+<span class="w">                </span><span class="n">failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">                </span><span class="k">return</span><span class="w"> </span><span class="n">interrupted</span><span class="p">;</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="c1">// 没抢到（或前面还有人）：检查是否应该安全挂起</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">shouldParkAfterFailedAcquire</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">node</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">                </span><span class="n">parkAndCheckInterrupt</span><span class="p">())</span><span class="w"> </span><span class="c1">// 底层 LockSupport.park(this)，醒来返回并清除中断标志</span>
+<span class="w">                </span><span class="n">interrupted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">)</span>
+<span class="w">            </span><span class="n">cancelAcquire</span><span class="p">(</span><span class="n">node</span><span class="p">);</span><span class="w"> </span><span class="c1">// 异常退出（如 tryAcquire 抛错）时将节点标记为 CANCELLED 并清理</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>为什么要由 <code>shouldParkAfterFailedAcquire</code> 把前驱改成 <code>SIGNAL(-1)</code> 后再睡？看源码：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">private</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">shouldParkAfterFailedAcquire</span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="n">pred</span><span class="p">,</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="n">node</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">ws</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pred</span><span class="p">.</span><span class="na">waitStatus</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ws</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Node</span><span class="p">.</span><span class="na">SIGNAL</span><span class="p">)</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// 前驱已承诺“释放时会叫醒我”，可以安心去 park 了</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ws</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 前驱是 CANCELLED(1)：一直往前跳过所有已取消节点，把自己挂到有效前驱后面</span>
+<span class="w">        </span><span class="k">do</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">node</span><span class="p">.</span><span class="na">prev</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pred</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pred</span><span class="p">.</span><span class="na">prev</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">pred</span><span class="p">.</span><span class="na">waitStatus</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+<span class="w">        </span><span class="n">pred</span><span class="p">.</span><span class="na">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 前驱是 0 或 PROPAGATE(-3)：CAS 把前驱设为 SIGNAL(-1)</span>
+<span class="w">        </span><span class="c1">// 注意这里返回 false！让外层循环再试一次 tryAcquire，</span>
+<span class="w">        </span><span class="c1">// 防止刚设完 SIGNAL 前驱恰好释放锁导致错过唤醒</span>
+<span class="w">        </span><span class="n">compareAndSetWaitStatus</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span><span class="w"> </span><span class="n">ws</span><span class="p">,</span><span class="w"> </span><span class="n">Node</span><span class="p">.</span><span class="na">SIGNAL</span><span class="p">);</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
 <span class="p">}</span>
 </code></pre></div>
-<p>完整流程（以 <code>ReentrantLock</code> 为例）：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    subgraph Acquire["获取锁 acquire(1)"]
-        direction TB
-        L["lock()"] --&gt; Q{"tryAcquire(1) 成功？"}
-        Q --&gt;|"是"| H["直接持有锁，state 更新"]
-        Q --&gt;|"否"| N["封装 Node 并 CAS 追加到队尾"]
-        N --&gt; S{"前驱是 head 且再次 tryAcquire 成功？"}
-        S --&gt;|"是"| H2["设为新 head，拿锁返回"]
-        S --&gt;|"否"| P["标记前驱状态后 LockSupport.park 挂起"]
-        P --&gt;|"被前驱 unpark 唤醒"| S
-    end
-    subgraph Release["释放锁 release(1)"]
-        direction TB
-        U["unlock()"] --&gt; T{"tryRelease(1) 归零？"}
-        T --&gt;|"否（重入未清零）"| R1["仅递减 state，仍持锁"]
-        T --&gt;|"是"| W["unparkSuccessor 唤醒队首后继"]
-    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>这里有两个精妙细节：
-1. <strong>入队后不会立刻睡死</strong>：线程挂起前会检查自己是不是队首第一个等待者（前驱为 <code>head</code>），如果是就再试一次 <code>tryAcquire</code>，减少无谓的线程上下文切换。
-2. <strong>非公平插队发生在这里</strong>：释放锁唤醒队首后继时，如果刚好有新线程闯入直接调用 <code>tryAcquire</code>（非公平锁不检查队列），新线程可能先抢走锁，被唤醒的队首抢锁失败后继续 <code>park</code>。</p>
-<p>下方演示可以单步执行重入、逐次释放与新线程竞争，观察队首线程与新来线程谁能先拿到独占锁。</p>
+<p>这个设计非常精妙：节点入队后<strong>至少会给前驱打上 <code>SIGNAL</code> 标记，然后再回到外层循环重新检查一次 <code>tryAcquire</code></strong>，彻底封死了“我刚决定去睡，持锁者恰好释放完锁没看到我”的丢唤醒窗口。</p>
 <section class="tl-lab" data-lab="jc-aqs" id="lab-jc-aqs" aria-labelledby="lab-jc-aqs-title"><div class="tl-header"><strong id="lab-jc-aqs-title">独占锁从释放到重新竞争</strong><button class="tl-reset" type="button" hidden aria-label="重置独占锁从释放到重新竞争">重置</button></div><div class="tl-hint">先重入一次，再逐次释放，比较队首与新来的丁谁能先拿锁。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="83">8.3 独占与共享模式对比</h3>
-<table>
-<thead>
-<tr>
-<th>模式</th>
-<th>核心方法</th>
-<th>唤醒行为</th>
-<th>典型同步器</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>独占（Exclusive）</strong></td>
-<td><code>acquire</code> / <code>release</code></td>
-<td>释放时只唤醒一个有效后继</td>
-<td><code>ReentrantLock</code>、写锁</td>
-</tr>
-<tr>
-<td><strong>共享（Shared）</strong></td>
-<td><code>acquireShared</code> / <code>releaseShared</code></td>
-<td>获取成功且仍有剩余资源时，继续<strong>传播唤醒（doReleaseShared）</strong>后续共享节点</td>
-<td><code>Semaphore</code>、<code>CountDownLatch</code>、读锁</td>
-</tr>
-</tbody>
-</table>
-<p>共享模式的 <code>tryAcquireShared(arg)</code> 返回值有三层含义：负数表示获取失败需入队；<code>0</code> 表示本次获取成功但不再有剩余资源；正数表示获取成功且后续等待的共享节点也可能成功，需要继续向后传播唤醒（例如 <code>CountDownLatch</code> 归零时一次性放行所有等待线程）。</p>
-<h3 id="84-condition">8.4 Condition：多条件等待队列</h3>
-<p><code>synchronized</code> 每个锁对象只有一个 <code>WaitSet</code>，<code>notifyAll()</code> 会把生产者和消费者一起叫醒；AQS 提供的 <code>ConditionObject</code> 允许一把锁创建<strong>多个独立的条件队列</strong>（如 <code>notFull</code> 和 <code>notEmpty</code>），实现精准唤醒。</p>
-<ul>
-<li><strong><code>await()</code></strong>：把当前线程封装成节点挂到该 <code>Condition</code> 的单向等待队列尾部 → 彻底释放 AQS 锁（保存重入次数）→ <code>LockSupport.park()</code> 挂起。</li>
-<li><strong><code>signal()</code></strong>：把 <code>Condition</code> 队列的队头节点<strong>转移回 AQS 同步队列尾部</strong>（注意：<code>signal</code> 不会让线程立刻继续运行，它仍需等当前线程 <code>unlock()</code> 后在 AQS 主队列重新竞争拿到锁，才会从 <code>await()</code> 返回）。</li>
-</ul>
-<p>下方演示可以单步触发 <code>signal</code> 与 <code>signalAll</code>，直观看到节点如何从条件队列接回 AQS 同步队列并交接锁。</p>
+<h3 id="83-release-unparksuccessor-tail">8.3 独占模式释放：<code>release</code> 与 <code>unparkSuccessor</code>（为什么从 tail 往前扫？）</h3>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tryRelease</span><span class="p">(</span><span class="n">arg</span><span class="p">))</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// 只有完全释放（如重入计数归 0）才返回 true</span>
+<span class="w">        </span><span class="n">Node</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">head</span><span class="p">;</span>
+<span class="w">        </span><span class="c1">// h.waitStatus != 0 说明后继节点已经把 h 设成了 SIGNAL(-1)，需要去唤醒后继</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">waitStatus</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">            </span><span class="n">unparkSuccessor</span><span class="p">(</span><span class="n">h</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">unparkSuccessor</span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="n">node</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">ws</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="na">waitStatus</span><span class="p">;</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ws</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">        </span><span class="n">compareAndSetWaitStatus</span><span class="p">(</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="n">ws</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="c1">// 清除当前节点的 SIGNAL 状态</span>
+
+<span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="na">next</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// 如果后继为 null（可能刚尾插完还没来得及设 next！）或后继已被取消（waitStatus &gt; 0）</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">waitStatus</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="c1">// 关键：从 tail 沿着 prev 指针一路反向扫描，找到离 node 最近的一个有效节点！</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tail</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">node</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="na">prev</span><span class="p">)</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="p">.</span><span class="na">waitStatus</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">                </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span><span class="w"> </span><span class="c1">// 不 break！一直扫到 node 之前，最终留下的就是最靠前的有效节点</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">        </span><span class="n">LockSupport</span><span class="p">.</span><span class="na">unpark</span><span class="p">(</span><span class="n">s</span><span class="p">.</span><span class="na">thread</span><span class="p">);</span><span class="w"> </span><span class="c1">// 唤醒该后继线程</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>这里把两个面试高频坑一次说透：
+1. <strong>为什么 <code>s == null || s.waitStatus &gt; 0</code> 时必须从 <code>tail</code> 往前扫？</strong><br />
+   正如 <code>enq()</code> 中看到的，新节点入队是先 <code>node.prev = t</code> → 再 <code>CAS(tail, t, node)</code> → 最后 <code>t.next = node</code>。因此任意时刻 <code>prev</code> 链都是完整不断裂的，而 <code>next</code> 指针可能短暂为 <code>null</code>（此外 <code>cancelAcquire</code> 时也可能断开 <code>next</code>）。从 <code>tail</code> 沿 <code>prev</code> 倒扫绝不会漏掉刚入队的新节点。
+2. <strong>倒扫循环里为什么不 <code>break</code>？</strong><br />
+   队列顺序是 <code>head -&gt; B(已取消) -&gt; C(有效) -&gt; D(有效) &lt;- tail</code>。从 <code>tail</code> 往前扫，先遇到 <code>D</code> 暂存 <code>s = D</code>，继续往前遇到 <code>C</code> 覆盖为 <code>s = C</code>，跳过 <code>B</code>，走到 <code>head</code> 结束——最终唤醒的是<strong>离 <code>head</code> 最近的 <code>C</code></strong>，而不是队尾的 <code>D</code>！</p>
+<h3 id="84-doacquireshared-doreleaseshared">8.4 共享模式：<code>doAcquireShared</code> 与 <code>doReleaseShared</code></h3>
+<p><code>Semaphore</code>、<code>CountDownLatch</code> 和读写锁的读锁走共享模式。共享模式与独占模式最大的区别在于<strong>唤醒传播（Propagation）</strong>：一旦一个共享节点拿到资源且还有余量（<code>tryAcquireShared &gt;= 0</code>），它必须在晋升为新 <code>head</code> 后继续把后面的共享节点一并叫醒（多米诺骨牌效应）。</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">doAcquireShared</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">final</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="n">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">addWaiter</span><span class="p">(</span><span class="n">Node</span><span class="p">.</span><span class="na">SHARED</span><span class="p">);</span><span class="w"> </span><span class="c1">// 以 SHARED 模式入队</span>
+<span class="w">    </span><span class="kt">boolean</span><span class="w"> </span><span class="n">failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="k">try</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="kt">boolean</span><span class="w"> </span><span class="n">interrupted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(;;)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="kd">final</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="na">predecessor</span><span class="p">();</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">head</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tryAcquireShared</span><span class="p">(</span><span class="n">arg</span><span class="p">);</span><span class="w"> </span><span class="c1">// &lt;0 失败；0 成功无余量；&gt;0 成功且有余量</span>
+<span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">r</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">                    </span><span class="n">setHeadAndPropagate</span><span class="p">(</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">);</span><span class="w"> </span><span class="c1">// 设为新 head，并在必要时继续向后唤醒！</span>
+<span class="w">                    </span><span class="n">p</span><span class="p">.</span><span class="na">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">interrupted</span><span class="p">)</span><span class="w"> </span><span class="n">selfInterrupt</span><span class="p">();</span>
+<span class="w">                    </span><span class="n">failed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">;</span>
+<span class="w">                    </span><span class="k">return</span><span class="p">;</span>
+<span class="w">                </span><span class="p">}</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">shouldParkAfterFailedAcquire</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">node</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">parkAndCheckInterrupt</span><span class="p">())</span>
+<span class="w">                </span><span class="n">interrupted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">finally</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">failed</span><span class="p">)</span><span class="w"> </span><span class="n">cancelAcquire</span><span class="p">(</span><span class="n">node</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kd">private</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">setHeadAndPropagate</span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">propagate</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">head</span><span class="p">;</span>
+<span class="w">    </span><span class="n">setHead</span><span class="p">(</span><span class="n">node</span><span class="p">);</span>
+<span class="w">    </span><span class="c1">// 如果还有剩余资源(propagate &gt; 0)，或旧/新 head 的 waitStatus &lt; 0（包含 PROPAGATE(-3)）</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">propagate</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">waitStatus</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span>
+<span class="w">        </span><span class="p">(</span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">head</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">waitStatus</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Node</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">node</span><span class="p">.</span><span class="na">next</span><span class="p">;</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">isShared</span><span class="p">())</span><span class="w"> </span><span class="c1">// 只要后继是共享节点，就触发传播唤醒</span>
+<span class="w">            </span><span class="n">doReleaseShared</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>为什么要专门设计 <code>PROPAGATE = -3</code>？</strong><br />
+假设 <code>Semaphore(2)</code> 被耗尽，T1、T2 依次在队列中挂起；此时 T3、T4 同时调用 <code>release()</code>。T3 把 <code>head.waitStatus</code> 从 <code>SIGNAL(-1)</code> 改成 <code>0</code> 并唤醒了 T1；在 T1 还没来得及 <code>setHead</code> 之前，T4 紧接着释放，看到 <code>head.waitStatus == 0</code> 认为没人可叫！如果此时不把 <code>head.waitStatus</code> 改成 <code>PROPAGATE(-3)</code> 留下记号，T1 醒来后即使拿到 <code>r == 0</code>（T3 刚给的 1 个许可被自己拿光了），也不知道 T4 刚刚又放了 1 个许可，T2 就会永久睡死。<code>doReleaseShared()</code> 在看到 <code>ws == 0</code> 时会 CAS 把它置为 <code>PROPAGATE(-3)</code>，让 <code>setHeadAndPropagate</code> 通过 <code>h.waitStatus &lt; 0</code> 识别到这个记号，继续唤醒 T2。</p>
+<h3 id="85-conditionobjectawait-signal">8.5 ConditionObject：<code>await</code> 与 <code>signal</code> 队列流转</h3>
+<p>每个 <code>ReentrantLock.newCondition()</code> 都会创建一个 <strong><code>AQS.ConditionObject</code></strong>，内部维护一条独立的<strong>单向条件队列</strong>（<code>firstWaiter</code> → <code>nextWaiter</code> → <code>lastWaiter</code>），所有节点初始 <code>waitStatus = CONDITION(-2)</code>。</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    subgraph 条件队列["ConditionObject 单向条件队列 (waitStatus = -2)"]
+        C1["firstWaiter (线程 A)"] --&gt;|"nextWaiter"| C2["lastWaiter (线程 B)"]
+    end
+    subgraph 同步队列["AQS 双向同步队列"]
+        H["head"] &lt;--&gt; S1["..."] &lt;--&gt; ST["tail"]
+    end
+    C1 --&gt;|"signal() -&gt; transferForSignal()\nCAS(-2 -&gt; 0) + enq() 入队尾"| ST</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<p><strong><code>await()</code> 的核心五步</strong>：
+1. <code>addConditionWaiter()</code>：把当前线程包装成 <code>Node(CONDITION)</code> 挂到条件队列尾部；
+2. <code>fullyRelease(node)</code>：一次性释放当前线程持有的<strong>全部重入层数</strong>（并记录 <code>savedState</code>，因为重获锁后要原样恢复重入深度）；
+3. <code>while (!isOnSyncQueue(node)) { LockSupport.park(this); ... }</code>：只要还没被 <code>signal()</code> 转移到同步队列，就挂起等待；
+4. <code>acquireQueued(node, savedState)</code>：被转移到同步队列后，重新参与同步队列抢锁，拿回完整的 <code>savedState</code>；
+5. <code>checkInterruptWhileWaiting</code>：处理等待期间发生的中断（中断发生在 <code>signal</code> 之前则抛出 <code>InterruptedException</code>；发生在 <code>signal</code> 之后则仅恢复中断标志 <code>selfInterrupt()</code>）。</p>
+<p><strong><code>signal()</code> 的核心步骤</strong>：
+1. 校验 <code>isHeldExclusively()</code>（未持锁直接抛 <code>IllegalMonitorStateException</code>）；
+2. 从条件队列头部摘下 <code>firstWaiter</code>，调用 <code>transferForSignal(first)</code>：
+   - 先 CAS 把节点状态从 <code>CONDITION(-2)</code> 改为 <code>0</code>（若失败说明该节点已超时或被中断取消，跳过找下一个）；
+   - 调用 <code>enq(node)</code> 把节点追加到 <strong>AQS 同步队列尾部</strong>；
+   - 把同步队列中它的前驱 <code>p</code> 的 <code>waitStatus</code> 设为 <code>SIGNAL(-1)</code>（若前驱已取消或 CAS 失败，则直接 <code>unpark</code> 让它自己去同步队列整理）。</p>
+<p>注意：<code>signal()</code> <strong>只负责把节点从条件队列搬到同步队列，并不会立刻释放锁</strong>，被唤醒线程必须等调用 <code>signal()</code> 的线程 <code>unlock()</code> 后，才能在同步队列里重新抢到锁并从 <code>await()</code> 返回。</p>
 <section class="tl-lab" data-lab="jc-condition" id="lab-jc-condition" aria-labelledby="lab-jc-condition-title"><div class="tl-header"><strong id="lab-jc-condition-title">条件队列怎样接回同步队列</strong><button class="tl-reset" type="button" hidden aria-label="重置条件队列怎样接回同步队列">重置</button></div><div class="tl-hint">先通知一人，再通知剩余线程，逐个交接锁并检查原有排队顺序。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="85">8.5 面试追问</h3>
+<h3 id="86-fairsync-nonfairsync-hasqueuedpredecessors">8.6 FairSync 与 NonfairSync 的唯一差别：<code>hasQueuedPredecessors()</code></h3>
+<p>以 <code>ReentrantLock</code> 为例，公平锁和非公平锁在 <code>lock()</code> 和 <code>tryAcquire()</code> 上只有两处细微差别：
+1. <strong>入口</strong>：<code>NonfairSync.lock()</code> 一上来就先 <code>compareAndSetState(0, 1)</code> 尝试直接插队抢锁；<code>FairSync.lock()</code> 老老实实直接调 <code>acquire(1)</code>。
+2. <strong><code>tryAcquire(int acquires)</code></strong>：当 <code>state == 0</code> 时，<code>FairSync</code> 多了一个 <strong><code>!hasQueuedPredecessors()</code></strong> 判断——只要同步队列里有别的线程排在前面，就绝不插队！</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 判断同步队列中是否已有比当前线程等得更久的前驱节点</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">hasQueuedPredecessors</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tail</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">head</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+<span class="w">    </span><span class="c1">// 返回 true（有人排队，不能插队）的条件：</span>
+<span class="w">    </span><span class="c1">// 1. h != t（队列已初始化且至少有一个真实等待节点）</span>
+<span class="w">    </span><span class="c1">// 2. 且 (head.next == null [有线程正在 enq 尾插途中] 或 head.next 不是当前线程自己)</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&amp;&amp;</span>
+<span class="w">        </span><span class="p">((</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="p">.</span><span class="na">next</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="na">thread</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">Thread</span><span class="p">.</span><span class="na">currentThread</span><span class="p">());</span>
+<span class="p">}</span>
+</code></pre></div>
+<h3 id="87-jdk-172125-aqs">8.7 补充：JDK 17+/21/25 的 AQS 源码演进</h3>
+<p>如果你在本地打开 JDK 21 或 JDK 25 的 <code>AbstractQueuedSynchronizer.java</code>，会发现代码比 JDK 8/11 精简了许多（这是 Doug Lea 在 JDK 14/15 进行的重写）：
+- 节点不再把等待标记写在<strong>前驱</strong>的 <code>waitStatus = SIGNAL(-1)</code> 上，而是直接写在<strong>自己</strong>的 <code>status = WAITING(1)</code> 上；
+- <code>CANCELLED</code> 改为负数（<code>int</code> 符号位 <code>0x80000000</code>），<code>COND = 2</code> 可与 <code>WAITING</code> 按位组合；
+- <code>addWaiter</code> + <code>acquireQueued</code> + <code>doAcquireShared</code> 合并为一个统一的 <code>acquire(Node, int, boolean, boolean, boolean, long)</code> 大循环，唤醒方法也简化为 <code>signalNext(head)</code>。
+- <strong>对外语义与 CLH 双向队列、反向清理取消节点的核心思想完全一致</strong>。面试时按 JDK 8/11 经典源码讲完后，顺嘴补一句 JDK 17+ 把 <code>SIGNAL</code> 改成了节点自身的 <code>WAITING</code> 标志，会非常加分。</p>
+<h3 id="88">8.8 面试追问</h3>
 <ul>
-<li><strong>问：为什么 AQS 的同步队列是双向链表，而 <code>Condition</code> 队列是单向链表？</strong></li>
-<li><strong>答</strong>：AQS 同步队列中的节点在抢锁前需要频繁检查自己的前驱是不是 <code>head</code>、或者跳过已取消（<code>CANCELLED</code>）的前驱节点，双向指针（<code>prev</code> / <code>next</code>）让前驱查找和断链清理都是 <span class="plain-math" aria-label="O(1)">O(1)</span>；而 <code>Condition</code> 队列操作都在持有锁的互斥环境下进行，只需按 FIFO 尾插头取，单向链表（<code>nextWaiter</code>）更省内存。</li>
-<li><strong>问：<code>ReentrantLock</code> 的可重入是怎么靠 AQS 实现的？</strong></li>
-<li><strong>答</strong>：在 <code>tryAcquire</code> 里，如果发现 <code>state != 0</code> 但当前持有线程（<code>getExclusiveOwnerThread()</code>）正是自己，就把 <code>state + acquires</code> 直接返回 <code>true</code>；<code>tryRelease</code> 每次把 <code>state - releases</code>，只有减到 <code>0</code> 时才把持有线程置 <code>null</code> 并返回 <code>true</code> 触发唤醒。因此 <code>lock()</code> 几次就必须 <code>unlock()</code> 几次。</li>
-</ul></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81-aqs">8.1 AQS 的三大核心设计</a></li><li class="lv3"><a href="#82-acquire-release">8.2 独占模式：acquire 与 release 骨架</a></li><li class="lv3"><a href="#83">8.3 独占与共享模式对比</a></li><li class="lv3"><a href="#84-condition">8.4 Condition：多条件等待队列</a></li><li class="lv3"><a href="#85">8.5 面试追问</a></li></ul></div></aside></div>'
+<li><strong>问：AQS 为什么用双向链表而不是单向链表？</strong></li>
+<li><strong>答</strong>：三个核心原因：① 节点因超时或中断取消时，需要通过 <code>prev</code> 快速找到有效前驱并把自身摘除；② 节点入队判断自己能否尝试抢锁时，需要检查 <code>node.predecessor() == head</code>；③ 尾插 <code>CAS(tail)</code> 与回填 <code>pred.next</code> 之间存在非原子窗口，释放唤醒时必须从 <code>tail</code> 沿 <code>prev</code> 反向遍历才能保证不漏节点。</li>
+<li><strong>问：AQS 的 <code>unparkSuccessor</code> 为什么不从 <code>head</code> 往后找，而要从 <code>tail</code> 往前找？</strong></li>
+<li><strong>答</strong>：因为 <code>addWaiter</code>/<code>enq</code> 入队分三步：先 <code>node.prev = t</code>，再 <code>CAS(tail, t, node)</code>，最后才 <code>t.next = node</code>。在第二步完成、第三步未执行时，<code>t.next</code> 仍是 <code>null</code>，从前往后会断链漏人；而从 <code>tail</code> 沿 <code>prev</code> 指针往前走始终完整，且不 <code>break</code> 一直扫到 <code>head</code> 之前就能精准定位离 <code>head</code> 最近的有效节点。</li>
+</ul>
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81-aqs-state-clh">8.1 AQS 核心设计：一个 state + 一条 CLH 双向队列 + 模板方法</a></li><li class="lv3"><a href="#82-acquire-addwaiter-acquirequeued">8.2 独占模式获取：acquire → addWaiter → acquireQueued</a></li><li class="lv3"><a href="#83-release-unparksuccessor-tail">8.3 独占模式释放：release 与 unparkSuccessor（为什么从 tail 往前扫？）</a></li><li class="lv3"><a href="#84-doacquireshared-doreleaseshared">8.4 共享模式：doAcquireShared 与 doReleaseShared</a></li><li class="lv3"><a href="#85-conditionobjectawait-signal">8.5 ConditionObject：await 与 signal 队列流转</a></li><li class="lv3"><a href="#86-fairsync-nonfairsync-hasqueuedpredecessors">8.6 FairSync 与 NonfairSync 的唯一差别：hasQueuedPredecessors()</a></li><li class="lv3"><a href="#87-jdk-172125-aqs">8.7 补充：JDK 17+/21/25 的 AQS 源码演进</a></li><li class="lv3"><a href="#88">8.8 面试追问</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="java-concurrency:08",moduleId="java-concurrency";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

@@ -1,11 +1,12 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>接口幂等 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/dist-replay.css?v=ffc74ed0b2"><script defer src="../../assets/transformer-labs/dist-replay.js?v=5608c7afe1"></script><link rel="stylesheet" href="../../assets/transformer-labs/case-study.css?v=2a77e98a46"><script defer src="../../assets/transformer-labs/case-study.js?v=529b47f96f"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">11 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：分布式基础考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">从单机到分布式</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CAP 与 BASE</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">分布式事务：2PC 与 3PC</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">TCC、SAGA 与 Seata</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式 ID</span></a><a class="shelf-topic-link current" href="chapter-08.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">接口幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">一致性哈希</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">分布式锁对比</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
 <main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:08"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">接口幂等</span></nav><div class="module-meta">分布式与工程 · 第 8 / 11 章 · <span class="muted">更新于 2026-12-29</span></div><h1>接口幂等</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-dist-contract">结算键究竟绑定了什么</a><a href="#lab-dist-race">两次查询都返回空</a><a href="#lab-dist-inbox">消费记录与副作用一起提交吗</a><a href="#lab-dist-expiry">去重窗口能覆盖哪次重放</a><a href="#lab-dist-case">重试请求的身份检查</a></nav><h3 id="81">8.1 什么是幂等 &amp; 幂等契约设计</h3>
-<p><strong>幂等（Idempotency）</strong>：同一个请求执行一次和执行多次，对系统状态产生的影响完全一致，不会产生额外副作用。</p>
-<p>在网络不可靠的分布式环境里，<strong>用户手抖连点、网关超时重试、MQ 重复投递、第三方支付多次回调</strong>都必然发生。因此下单、扣款、扣库存、发券等写接口必须具备幂等性。</p>
-<p>设计幂等接口的第一步不是急着写代码，而是定好<strong>幂等契约（Idempotency Contract）</strong>：
-- <strong>幂等键（Idempotency-Key）必须由调用方在首次请求前生成并持有</strong>（或由服务端在进入表单页时预先下发）。如果等下单成功再由服务端返回订单号，一旦响应丢包，调用方根本不知道订单号是什么，无法重放。
-- <strong>同一幂等键必须绑定不可变的业务意图</strong>（用户 ID + 操作类型 + 商品/数量/金额等核心参数）。如果客户端拿着旧的幂等键却改了金额或商品，服务端必须返回<strong>冲突报错</strong>，既不能覆盖原单，也不能静默返回旧结果。</p>
+<p><strong>幂等（Idempotency）</strong>：同一个请求执行一次和执行多次，对系统数据状态产生的影响完全一致，不会产生额外副作用。</p>
+<p>在分布式环境里，<strong>重复请求是常态而不是异常</strong>：用户网络慢连点两下提交、Nginx/网关超时自动重试、MQ 消费者宕机引发 Broker 重投、支付宝/微信支付为了确保送达连续回调七八次。如果下单、扣款、扣库存、发券这些写接口没做幂等，线上一定会发生重复建单和资损。</p>
+<p>设计幂等接口的第一步，不是急着往代码里塞 Redis，而是先定死<strong>幂等契约（Idempotency Contract）</strong>：
+1. <strong>幂等键（<code>Idempotency-Key</code>）必须由调用方在首次请求发出前就生成并持有</strong>（或由服务端在用户进入确认页时提前下发）。如果等下单成功后再由服务端返回订单号作为幂等键，一旦第一次响应在半路丢包，调用方根本不知道订单号是什么，重试时无从携带。
+2. <strong>幂等键必须绑定不可变的业务意图</strong>（主体 <code>user_id</code> + 操作类型 + 商品/数量/金额/报价版本等核心参数摘要 <code>payload_hash</code>）。如果客户端拿着同一个幂等键重发，但把金额或商品悄悄改了，服务端<strong>必须直接返回冲突错误（409 Conflict）</strong>，既不能覆盖原单，也不能静默返回旧单。
+3. <strong>不要把“重试去重”和“业务限购”混为一谈</strong>：只拿 <code>(user_id, sku_id)</code> 做唯一键去重会误伤“用户合法地想再买第二单”的场景；传输层重试用幂等键解决，业务限购用独立的限购规则解决。</p>
 <section class="tl-lab" data-lab="dist-contract" id="lab-dist-contract" aria-labelledby="lab-dist-contract-title"><div class="tl-header"><strong id="lab-dist-contract-title">结算键究竟绑定了什么</strong><button class="tl-reset" type="button" hidden aria-label="重置结算键究竟绑定了什么">重置</button></div><div class="tl-hint">改变重试的账号、座位和键，检查能否复用原结果。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <h3 id="82">8.2 五种主流实现方案与代码三件套</h3>
@@ -15,133 +16,166 @@
 <th>方案</th>
 <th>核心做法</th>
 <th>适用场景</th>
-<th>注意事项</th>
+<th>工程注意事项</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>唯一键去重</strong></td>
-<td>业务唯一键或独立去重表加 <code>UNIQUE</code> 索引，重复插入触发唯一约束冲突</td>
+<td>业务唯一键或独立去重表加 <code>UNIQUE</code> 索引，重复写入直接触发唯一约束冲突</td>
 <td>建单、流水落库、MQ 消费</td>
-<td>兜底能力最强，注意与业务操作同库同事务</td>
+<td>兜底能力最强；必须与业务表更新<strong>同库同事务</strong></td>
 </tr>
 <tr>
 <td><strong>Token 机制</strong></td>
-<td>进入页面前先申请一次性 Token 存 Redis，提交时原子校验并删除</td>
-<td>前端表单防重复提交</td>
-<td>删除必须原子（<code>DEL</code> 返回值或 Lua），防止并发穿透</td>
+<td>打开表单页前先向服务端申请一次性 Token 存 Redis，提交时原子校验并删除</td>
+<td>前端表单防连点重复提交</td>
+<td>校验与删除必须原子（<code>DEL</code> 返回值或 Lua），防止并发穿透</td>
 </tr>
 <tr>
 <td><strong>状态机</strong></td>
-<td>SQL 带前置状态条件更新：<code>WHERE id=? AND status='INIT'</code></td>
-<td>订单支付、退款、发货</td>
-<td>严格定义合法状态迁移，天然防乱序回调</td>
+<td>SQL 带前置状态条件更新：<code>WHERE order_no=? AND status='UNPAID'</code></td>
+<td>订单支付、退款、发货、关单</td>
+<td>严格定义合法状态迁移边，天然防乱序回调</td>
 </tr>
 <tr>
 <td><strong>乐观锁</strong></td>
 <td>表加 <code>version</code> 字段：<code>SET x=x-1, version=version+1 WHERE id=? AND version=?</code></td>
-<td>余额/库存并发更新</td>
-<td>影响行数为 0 说明并发冲突或已处理</td>
+<td>余额、库存并发更新</td>
+<td>影响行数为 0 说明并发冲突或已处理，按需重试或幂等返回</td>
 </tr>
 <tr>
 <td><strong>分布式锁</strong></td>
-<td>请求入口按业务键加锁，挡住同一时刻的并发重复请求</td>
-<td>高并发防并发进入</td>
-<td>只防<strong>同时并发</strong>，锁释放后的重放仍需唯一键/状态机兜底</td>
+<td>请求入口按业务键加锁，挡住同一时刻的并发重复进入</td>
+<td>高并发防并发重入</td>
+<td><strong>只能防同时并发</strong>；锁释放后的延迟重试仍需唯一键/状态机兜底</td>
 </tr>
 </tbody>
 </table>
 <p><strong>工程常用代码三件套</strong>：</p>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 1. Token 机制：挡前端重复点击（Redis DEL 返回删除条数，天然原子）</span>
-<span class="n">String</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;idem:token:&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">userId</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;:&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">token</span><span class="p">;</span>
-<span class="n">Boolean</span><span class="w"> </span><span class="n">first</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">redisTemplate</span><span class="p">.</span><span class="na">delete</span><span class="p">(</span><span class="n">key</span><span class="p">);</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">Boolean</span><span class="p">.</span><span class="na">TRUE</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">first</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">RepeatSubmitException</span><span class="p">(</span><span class="s">&quot;请勿重复提交&quot;</span><span class="p">);</span>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 1. Token 机制：挡前端表单重复点击（Redis DEL 返回实际删除的 key 数量，天然原子）</span>
+<span class="n">String</span><span class="w"> </span><span class="n">tokenKey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">&quot;idem:token:&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">userId</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">&quot;:&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">submitToken</span><span class="p">;</span>
+<span class="n">Boolean</span><span class="w"> </span><span class="n">isFirst</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">redisTemplate</span><span class="p">.</span><span class="na">delete</span><span class="p">(</span><span class="n">tokenKey</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">Boolean</span><span class="p">.</span><span class="na">TRUE</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">isFirst</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">RepeatSubmitException</span><span class="p">(</span><span class="s">&quot;请求已受理，请勿重复提交&quot;</span><span class="p">);</span>
 <span class="p">}</span>
 </code></pre></div>
-<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 2. 状态机 + 乐观锁：挡并发更新与乱序回调</span>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 2. 状态机 + 乐观锁：挡并发更新与乱序回调（如支付回调和超时关单同时到达）</span>
 <span class="k">UPDATE</span><span class="w"> </span><span class="n">orders</span>
-<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;PAID&#39;</span><span class="p">,</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;PAID&#39;</span><span class="p">,</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">paid_at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">NOW</span><span class="p">()</span>
 <span class="k">WHERE</span><span class="w"> </span><span class="n">order_no</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;O41&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;UNPAID&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-<span class="c1">-- 影响行数 == 0：说明已支付或已取消，直接按当前状态幂等返回</span>
+<span class="c1">-- 影响行数 == 0：说明订单已被支付或已取消，查当前状态按幂等规则返回，绝不重复推进</span>
 </code></pre></div>
-<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 3. 唯一键去重表：与业务更新放在同一个本地事务里提交</span>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 3. 唯一键去重表：与业务建单放进同一个本地事务里提交</span>
+<span class="k">BEGIN</span><span class="p">;</span>
 <span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">idem_record</span><span class="w"> </span><span class="p">(</span><span class="n">biz_key</span><span class="p">,</span><span class="w"> </span><span class="n">user_id</span><span class="p">,</span><span class="w"> </span><span class="n">payload_hash</span><span class="p">,</span><span class="w"> </span><span class="n">result_json</span><span class="p">)</span>
-<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;create_order:R417&#39;</span><span class="p">,</span><span class="w"> </span><span class="mi">417</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;sha256...&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;{&quot;orderNo&quot;:&quot;941701&quot;}&#39;</span><span class="p">);</span>
-<span class="c1">-- 捕获 DuplicateKeyException 后，回滚当前尝试并回查已有结果</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;create_order:R417&#39;</span><span class="p">,</span><span class="w"> </span><span class="mi">417</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;sha256_abc...&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;{&quot;orderNo&quot;:&quot;941701&quot;}&#39;</span><span class="p">);</span>
+<span class="c1">-- 若抛出 DuplicateKeyException：回滚事务，再查出已有 idem_record 比对 payload_hash 后返回原结果</span>
+
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="p">(</span><span class="n">order_no</span><span class="p">,</span><span class="w"> </span><span class="n">user_id</span><span class="p">,</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;941701&#39;</span><span class="p">,</span><span class="w"> </span><span class="mi">417</span><span class="p">,</span><span class="w"> </span><span class="mi">12900</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;UNPAID&#39;</span><span class="p">);</span>
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
-<h3 id="83">8.3 并发竞态：为什么“先查再插”会漏放</h3>
-<p>新手最常踩的坑是写“先 <code>SELECT</code> 查是否存在，不存在再 <code>INSERT</code>”。在高并发或超时重试下，请求 A 和请求 B 可能同时执行 <code>SELECT</code> 都得到空结果，随后双双执行 <code>INSERT</code>，直接产生两笔重复订单。</p>
-<p>正确的做法是<strong>把判重交给数据库的唯一索引（<code>UNIQUE KEY</code>）</strong>，由存储引擎在行锁/间隙锁层面保证互斥：只有胜出的事务能写入成功，失败方捕获唯一键冲突后，再查出已提交的结果返回。</p>
+<h3 id="83">8.3 并发竞态：为什么“先查再插”一定会漏放</h3>
+<p>新手写幂等最容易写出下面这种有并发漏洞的代码：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 错误示范：先 SELECT 查重，不存在再 INSERT（高并发或超时重试必踩坑！）</span>
+<span class="n">Order</span><span class="w"> </span><span class="n">exist</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orderDao</span><span class="p">.</span><span class="na">selectByRequestId</span><span class="p">(</span><span class="n">reqId</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exist</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">exist</span><span class="p">;</span>
+<span class="p">}</span>
+<span class="k">return</span><span class="w"> </span><span class="n">orderDao</span><span class="p">.</span><span class="na">insert</span><span class="p">(</span><span class="n">newOrder</span><span class="p">);</span><span class="w"> </span><span class="c1">// 两个并发请求同时通过上面的 if，双双插入成功！</span>
+</code></pre></div>
+<p>当请求 A 和请求 B 在同一毫秒到达时，两者同时执行 <code>SELECT</code> 都读到空结果，紧接着双双执行 <code>INSERT</code>，直接生成两笔一模一样的订单。</p>
+<p><strong>正确做法</strong>：把并发判重彻底交给数据库的 <strong><code>UNIQUE KEY</code> 唯一索引</strong>（或 <code>INSERT IGNORE</code> / <code>ON DUPLICATE KEY</code>）。存储引擎在写入唯一索引时会自动加行锁/间隙锁保证互斥：两个并发事务里只有一个能插入成功，另一个要么阻塞等待前者提交后直接报唯一键冲突（随后回滚并回查已提交的结果返回），要么在前者回滚后接手继续执行。</p>
 <section class="tl-lab" data-lab="dist-race" id="lab-dist-race" aria-labelledby="lab-dist-race-title"><div class="tl-header"><strong id="lab-dist-race-title">两次查询都返回空</strong><button class="tl-reset" type="button" hidden aria-label="重置两次查询都返回空">重置</button></div><div class="tl-hint">把乙的查询移到甲提交前后，再给意图加唯一约束。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="84">8.4 消费端幂等与去重记录有效期</h3>
+<h3 id="84-mq">8.4 MQ 消费端幂等与去重记录有效期</h3>
 <ol>
-<li><strong>MQ 消费端幂等</strong>：消费者扣减库存后还没来得及发 <code>ACK</code> 就宕机，Broker 会把同一条消息重新投递给另一台机器。解法是把<strong>“插入去重表（以 <code>message_id</code> 或业务事件号为唯一键）”与“业务表更新”放进同一个本地事务</strong>——提交成功后再 ACK；如果断电重投，唯一键冲突会直接拦截重复扣减。</li>
+<li><strong>MQ 消费端防重复扣减（收件表模式 / Transactional Inbox）</strong>：
+   假设消费者收到“订单 O41 已支付”的消息，执行完扣库存并提交了库，正准备给 Kafka/RocketMQ 回复 <code>ACK</code> 时进程突然宕机。Broker 没收到 ACK，很快把同一条消息重新投递给另一台消费者实例。
+   - 解法：在消费端本地数据库建一张收件去重表 <code>mq_inbox(event_id VARCHAR(64) PRIMARY KEY, consumed_at DATETIME)</code>。把<strong>插入 <code>mq_inbox</code></strong> 和<strong>扣减库存/发券的业务 SQL</strong> 放进<strong>同一个本地数据库事务</strong>里提交，<strong>提交成功后再向 Broker 发送 ACK</strong>！</li>
 </ol>
-<section class="tl-lab" data-lab="dist-inbox" id="lab-dist-inbox" aria-labelledby="lab-dist-inbox-title"><div class="tl-header"><strong id="lab-dist-inbox-title">消费记录与副作用一起提交吗</strong><button class="tl-reset" type="button" hidden aria-label="重置消费记录与副作用一起提交吗">重置</button></div><div class="tl-hint">在扣减和确认之间断电，追踪重投后的库存。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
-
-<ol start="2">
-<li><strong>去重记录什么时候能删（TTL 陷阱）</strong>：
-   - 如果只把幂等键放进 Redis 并设 5 分钟过期，用户 10 分钟后重试、或者运维 3 天后重放死信队列消息时，去重键早就过期了，系统会把它当成一笔全新业务再次执行！
-   - 原则：临时去重窗口必须覆盖对应的重试/重投周期；对于核心账务与订单，<strong>永久性业务唯一约束</strong>（如 <code>(user_id, biz_order_no)</code> 或 <code>(channel, out_trade_no)</code>）必须落库长期保留，不能只靠短 TTL 缓存。</li>
-</ol>
-<section class="tl-lab" data-lab="dist-expiry" id="lab-dist-expiry" aria-labelledby="lab-dist-expiry-title"><div class="tl-header"><strong id="lab-dist-expiry-title">去重窗口能覆盖哪次重放</strong><button class="tl-reset" type="button" hidden aria-label="重置去重窗口能覆盖哪次重放">重置</button></div><div class="tl-hint">延长人工回放时间，比较临时去重和持久业务约束。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
-
-<h3 id="case-417">工单 417 · 重试遇到新价格，还算同一个请求吗</h3>
-<p>用户 417 用请求号 <code>R417</code> 下单买一把键盘。网关超时后，商品价格从 12900 分涨到了 13900 分。客户端保留了原请求号 <code>R417</code> 重发请求，落到了另一台服务器。此时服务端应该返回第一次的订单，还是按新价格重新下单？</p>
-<p>先定清业务规则：一次购买意图绑定<strong>用户、操作种类、商品、数量、币种和报价版本</strong>。顾客必须明确确认新报价才能形成另一次购买，金额以整数分计，报价内容由服务端校验。</p>
-<h4 id="_1">身份、意图与执行结果要拆开</h4>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="nd">@Transactional</span><span class="p">(</span><span class="n">rollbackFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Exception</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">onOrderPaidMessage</span><span class="p">(</span><span class="n">OrderPaidEvent</span><span class="w"> </span><span class="n">event</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 1. 先尝试插入收件去重表（event_id 为主键）；重复投递直接返回 0，跳过业务执行</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">inserted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">inboxDao</span><span class="p">.</span><span class="na">insertIgnore</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">getEventId</span><span class="p">(),</span><span class="w"> </span><span class="n">event</span><span class="p">.</span><span class="na">getOrderNo</span><span class="p">());</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">inserted</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">log</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="s">&quot;重复消息已幂等跳过: eventId={}&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">event</span><span class="p">.</span><span class="na">getEventId</span><span class="p">());</span>
+<span class="w">        </span><span class="k">return</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// 2. 与收件表在同一个本地事务中执行发券/出票/扣库存</span>
+<span class="w">    </span><span class="n">ticketDao</span><span class="p">.</span><span class="na">issueTicket</span><span class="p">(</span><span class="n">event</span><span class="p">.</span><span class="na">getOrderNo</span><span class="p">(),</span><span class="w"> </span><span class="n">event</span><span class="p">.</span><span class="na">getSkuId</span><span class="p">());</span>
+<span class="p">}</span>
+<span class="c1">// 只有上述事务 COMMIT 成功后，外层消费框架才向 Kafka/RocketMQ 提交 Offset / ACK！</span>
+</code></pre></div>
+<p>这样即使断电重投，第二台消费者插入 <code>mq_inbox</code> 时立刻撞上主键冲突，业务 SQL 根本不会执行，直接安全 ACK 跳过即可。</p>
+<h4 id="_1">乱序回调处理：状态机不能只靠“比较状态枚举大小”</h4>
+<p>第三方支付回调与系统超时关单经常并发乱序到达。不要简单用 <code>if (newStatus &gt; oldStatus)</code> 判断，必须明确画出<strong>合法状态迁移矩阵</strong>：</p>
 <table>
 <thead>
 <tr>
-<th>字段</th>
-<th>示例</th>
-<th>为什么要分开</th>
+<th>当前状态</th>
+<th>收到事件</th>
+<th>合法动作</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>所属范围与请求号</td>
-<td><code>(417, create_order, R417)</code></td>
-<td>决定匹配哪条历史记录，用户身份取自鉴权上下文</td>
+<td><code>UNPAID</code></td>
+<td>支付成功回调</td>
+<td>条件更新为 <code>PAID</code>，写入 Outbox 触发履约</td>
 </tr>
 <tr>
-<td>不可变业务参数</td>
-<td><code>(10, 1, CNY, Q8)</code></td>
-<td>校验重放是否偷偷改变了购买内容（防同号异义）</td>
+<td><code>UNPAID</code></td>
+<td>超时关单任务</td>
+<td>条件更新为 <code>CLOSED</code>，释放预留库存</td>
 </tr>
 <tr>
-<td>执行尝试号</td>
-<td><code>attempt=3</code></td>
-<td>仅用于排查超时重试与迟到响应，不作为新订单依据</td>
+<td><code>PAID</code></td>
+<td>重复支付成功回调</td>
+<td>影响行数为 0，直接返回渠道 <code>SUCCESS</code>（幂等）</td>
 </tr>
 <tr>
-<td>已承诺结果</td>
-<td><code>(941701, 12900)</code></td>
-<td>让合法重试拿到原始订单号与成交价</td>
+<td><code>PAID</code></td>
+<td>迟到的超时关单任务</td>
+<td>条件 <code>WHERE status='UNPAID'</code> 拦截，<strong>禁止覆盖已支付订单</strong></td>
 </tr>
 <tr>
-<td>当前订单状态</td>
-<td><code>NEW / PAID / CANCELLED</code></td>
-<td>随业务推进变化，不属于不可变请求参数</td>
+<td><code>CLOSED</code></td>
+<td>迟到的支付成功回调</td>
+<td><strong>绝不能静默丢弃！</strong> 记录资金已入账事实，按业务规则触发自动退款待办并告警</td>
 </tr>
 </tbody>
 </table>
-<p>不要把客户端时间戳、TraceId、JSON 字段顺序纳入等价判断，否则合法重试会误报冲突；反过来，也不能只按商品和数量去重，否则用户上下午各买一把键盘会被误拦。</p>
-<p>下面用一段精简逻辑模拟四次到达：第一次用报价 <code>Q8</code> 成功建单但回执丢失；第二次仍用 <code>Q8</code> 重试；第三次同号 <code>R417</code> 却带了新报价 <code>Q9</code>；第四次换成了用户 <code>418</code>：</p>
+<section class="tl-lab" data-lab="dist-inbox" id="lab-dist-inbox" aria-labelledby="lab-dist-inbox-title"><div class="tl-header"><strong id="lab-dist-inbox-title">消费记录与副作用一起提交吗</strong><button class="tl-reset" type="button" hidden aria-label="重置消费记录与副作用一起提交吗">重置</button></div><div class="tl-hint">在扣减和确认之间断电，追踪重投后的库存。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<ol start="2">
+<li><strong>去重记录什么时候能删？（TTL 过期陷阱）</strong>：
+   很多团队图省事，只把幂等键往 Redis 里一扔并设 <code>EX 300</code>（5 分钟过期）。这在正常测试时全绿，上线后却会出大事故：
+   - 客户端弱网离线 10 分钟后自动重发请求；
+   - 运维在故障恢复后，把 3 天前积压在死信队列（DLQ）里的消息重新灌回消费；
+   - 第三方支付渠道在 T+1 补发异常回调。
+   此时 Redis 里 5 分钟的幂等键早就过期消失了，系统会把它当成一笔全新业务再扣一次款！
+   - <strong>工程原则</strong>：临时缓存去重窗口只能作前置挡板，且有效期必须覆盖对应的重试/重投周期；对于核心账务、建单、扣款，<strong>永久性业务唯一约束</strong>（如 <code>(user_id, biz_request_id)</code>、<code>(channel, out_trade_no)</code>）必须落数据库长期保留。</li>
+</ol>
+<section class="tl-lab" data-lab="dist-expiry" id="lab-dist-expiry" aria-labelledby="lab-dist-expiry-title"><div class="tl-header"><strong id="lab-dist-expiry-title">去重窗口能覆盖哪次重放</strong><button class="tl-reset" type="button" hidden aria-label="重置去重窗口能覆盖哪次重放">重置</button></div><div class="tl-hint">延长人工回放时间，比较临时去重和持久业务约束。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h3 id="case-417">工单 417 · 重试遇到新价格，还算同一个请求吗</h3>
+<p>用户 417 带着请求号 <code>R417</code> 下单买一把机械键盘，当时的报价版本是 <code>Q8</code>（12900 分）。网关超时后，后台把商品调价为 <code>Q9</code>（13900 分）。客户端保留了原请求号 <code>R417</code> 重发请求，落到了另一台应用服务器。服务端此时应该返回第一次创建的订单，还是按新价格重新下单？</p>
+<p>先定清业务规则：一次购买意图绑定的是<strong>用户身份、请求号、商品、数量、币种与报价版本</strong>。可以用一小段模型验证四种典型请求：</p>
 <div class="codehilite" data-lang="python"><pre><code class="language-python"><span class="n">quotes</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;Q8&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="s2">&quot;CNY&quot;</span><span class="p">,</span> <span class="mi">12900</span><span class="p">),</span> <span class="s2">&quot;Q9&quot;</span><span class="p">:</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="s2">&quot;CNY&quot;</span><span class="p">,</span> <span class="mi">13900</span><span class="p">)}</span>
 <span class="n">receipts</span> <span class="o">=</span> <span class="p">{}</span>
 
-<span class="k">def</span> <span class="nf">accept</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">sku</span><span class="p">,</span> <span class="n">qty</span><span class="p">,</span> <span class="n">currency</span><span class="p">,</span> <span class="n">quote</span><span class="p">):</span>
-    <span class="n">identity</span> <span class="o">=</span> <span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="s2">&quot;create_order&quot;</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span>
-    <span class="n">intent</span> <span class="o">=</span> <span class="p">(</span><span class="n">sku</span><span class="p">,</span> <span class="n">qty</span><span class="p">,</span> <span class="n">currency</span><span class="p">,</span> <span class="n">quote</span><span class="p">)</span>
+<span class="k">def</span> <span class="nf">accept</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">req_id</span><span class="p">,</span> <span class="n">sku</span><span class="p">,</span> <span class="n">qty</span><span class="p">,</span> <span class="n">currency</span><span class="p">,</span> <span class="n">quote_ver</span><span class="p">):</span>
+    <span class="n">identity</span> <span class="o">=</span> <span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="n">req_id</span><span class="p">)</span>
+    <span class="n">intent</span> <span class="o">=</span> <span class="p">(</span><span class="n">sku</span><span class="p">,</span> <span class="n">qty</span><span class="p">,</span> <span class="n">currency</span><span class="p">,</span> <span class="n">quote_ver</span><span class="p">)</span>
+    <span class="c1"># 关键顺序：先查已有幂等记录，再校验报价有效性，避免报价过期后找不回已成交订单</span>
     <span class="k">if</span> <span class="n">identity</span> <span class="ow">in</span> <span class="n">receipts</span><span class="p">:</span>
-        <span class="n">previous</span><span class="p">,</span> <span class="n">result</span> <span class="o">=</span> <span class="n">receipts</span><span class="p">[</span><span class="n">identity</span><span class="p">]</span>
-        <span class="k">if</span> <span class="n">intent</span> <span class="o">!=</span> <span class="n">previous</span><span class="p">:</span>
-            <span class="k">return</span> <span class="s2">&quot;冲突&quot;</span><span class="p">,</span> <span class="kc">None</span>
-        <span class="k">return</span> <span class="s2">&quot;重放&quot;</span><span class="p">,</span> <span class="n">result</span>
-    <span class="n">product</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">price</span> <span class="o">=</span> <span class="n">quotes</span><span class="p">[</span><span class="n">quote</span><span class="p">]</span>
+        <span class="n">saved_intent</span><span class="p">,</span> <span class="n">saved_result</span> <span class="o">=</span> <span class="n">receipts</span><span class="p">[</span><span class="n">identity</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">saved_intent</span> <span class="o">!=</span> <span class="n">intent</span><span class="p">:</span>
+            <span class="k">return</span> <span class="s2">&quot;冲突&quot;</span><span class="p">,</span> <span class="s2">&quot;同一请求号对应了不同的报价或参数，请刷新页面重新下单&quot;</span>
+        <span class="k">return</span> <span class="s2">&quot;重放&quot;</span><span class="p">,</span> <span class="n">saved_result</span>
+    <span class="n">product</span><span class="p">,</span> <span class="n">unit</span><span class="p">,</span> <span class="n">price</span> <span class="o">=</span> <span class="n">quotes</span><span class="p">[</span><span class="n">quote_ver</span><span class="p">]</span>
     <span class="k">if</span> <span class="p">(</span><span class="n">product</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">!=</span> <span class="p">(</span><span class="n">sku</span><span class="p">,</span> <span class="n">currency</span><span class="p">)</span> <span class="ow">or</span> <span class="n">qty</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&quot;报价与请求不匹配&quot;</span><span class="p">)</span>
     <span class="n">result</span> <span class="o">=</span> <span class="p">(</span><span class="mi">941701</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">receipts</span><span class="p">),</span> <span class="n">qty</span> <span class="o">*</span> <span class="n">price</span><span class="p">)</span>
@@ -151,7 +185,11 @@
 <span class="k">for</span> <span class="n">user</span><span class="p">,</span> <span class="n">version</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">417</span><span class="p">,</span> <span class="s2">&quot;Q8&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">417</span><span class="p">,</span> <span class="s2">&quot;Q8&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">417</span><span class="p">,</span> <span class="s2">&quot;Q9&quot;</span><span class="p">),</span> <span class="p">(</span><span class="mi">418</span><span class="p">,</span> <span class="s2">&quot;Q9&quot;</span><span class="p">)]:</span>
     <span class="nb">print</span><span class="p">(</span><span class="n">accept</span><span class="p">(</span><span class="n">user</span><span class="p">,</span> <span class="s2">&quot;R417&quot;</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;CNY&quot;</span><span class="p">,</span> <span class="n">version</span><span class="p">))</span>
 </code></pre></div>
-<p>四次输出依次是：新建 <code>(941701, 12900)</code> → 重放 <code>(941701, 12900)</code> → 冲突（要求客户端展示新价并重新生成请求号） → 用户 418 新建 <code>(941702, 13900)</code>。注意把查旧记录放在校验报价有效期之前，避免报价过期后连已成交订单都找不回来。</p>
+<p>四次输出依次是：
+1. <code>(417, Q8)</code> → <strong>新建</strong> <code>(941701, 12900)</code>；
+2. <code>(417, Q8)</code> → <strong>重放</strong> <code>(941701, 12900)</code>（即使此时 Q8 已经下架，也必须能找回原单）；
+3. <code>(417, Q9)</code> → <strong>冲突</strong>（同一请求号却换了新报价，服务端拒绝覆盖，提示客户端展示新价并生成新请求号）；
+4. <code>(418, Q9)</code> → <strong>新建</strong> <code>(941702, 13900)</code>（幂等键必须带 <code>user_id</code> 隔离，不同用户的 <code>R417</code> 互不干扰）。</p>
 <section class="tl-lab" data-lab="dist-case" id="lab-dist-case" aria-labelledby="lab-dist-case-title"><div class="tl-header"><strong id="lab-dist-case-title">重试请求的身份检查</strong><button class="tl-reset" type="button" hidden aria-label="重置重试请求的身份检查">重置</button></div><div class="tl-hint">更换顾客、请求号或报价，判断应该重放、拒绝还是新建。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <h4 id="_2">为什么不能只靠“缓存里写处理中”</h4>
@@ -161,20 +199,20 @@
     participant A as 第一次尝试
     participant B as 超时重试
     participant D as 订单数据库
-    A-&gt;&gt;D: 占用请求键
+    A-&gt;&gt;D: 占用请求键 (INSERT UNIQUE)
     B-&gt;&gt;D: 尝试占用相同键
-    Note over B,D: 等待第一次事务裁决
+    Note over B,D: 数据库行锁阻塞等待第一次事务裁决
     alt A 提交
-        A-&gt;&gt;D: 订单与结果生效
-        D--&gt;&gt;B: 唯一键冲突
-        B-&gt;&gt;D: 回滚后重查结果
+        A-&gt;&gt;D: 订单与幂等结果原子生效
+        D--&gt;&gt;B: 唯一键冲突 (DuplicateKey)
+        B-&gt;&gt;D: 回滚后重查已提交结果
     else A 回滚
         A-&gt;&gt;D: 撤销本次写入
-        D--&gt;&gt;B: B 可继续申请
+        D--&gt;&gt;B: 锁释放，B 可正常接管建单
     end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>如果等待超时，B 只能返回“处理中/结果未知”，不能推断 A 已提交或已回滚；同时也不要在持有数据库事务锁时同步等待外部支付接口。</p>
+<p>如果等待超时，B 只能返回“处理中/结果未知”，不能推断 A 已提交或已回滚；同时也绝不要在持有数据库事务锁期间同步等待外部支付接口。</p>
 <h4 id="_3">跨出数据库后的外部支付与记录保留</h4>
-<p>调用外部支付渠道时，先在本地落库支付意图和固定的商户支付号，再发起扣款。超时后按同一个商户支付号向渠道查单：查到成功就条件更新推进本地状态；若渠道既不支持幂等号也不提供可靠查单，则不可能在超时后同时保证“绝不重扣”和“一定自动完成”，必须引入异步对账与人工核验。</p>
+<p>调用外部支付渠道时，先在本地落库支付意图和固定的商户支付号，再发起扣款。超时后按同一个商户支付号向渠道查单：查到成功就通过状态机条件更新推进本地状态；若渠道既不支持幂等号也不提供可靠查单，则不可能在超时后同时保证“绝不重扣”和“一定自动完成”，必须引入异步对账与人工核验。</p>
 <p>最后，客户端离线重试（24 小时）、MQ 死信重投（7 天）、人工补单（跨月）的重放周期各不相同，需要区分入口下单、事件投递、仓库出库三个身份空间，分别设定保留期与永久唯一约束。可延伸阅读 <a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/" target="_blank" rel="noopener noreferrer">AWS Builders’ Library：让重试对幂等 API 安全</a>。</p>
 <blockquote>
 <p><strong>跨书实训 5 / 8</strong>　<a href="../mysql/chapter-12.html#case-417" target="_blank" rel="noopener noreferrer">上一篇 · 没有收到提交回执，如何找回那笔订单</a>　·　<a href="../message-queue/chapter-08.html#case-417" target="_blank" rel="noopener noreferrer">下一篇 · 仓库收了两条消息，怎样只出一张拣货单</a></p>
@@ -182,11 +220,11 @@
 <h3 id="85">8.5 面试追问与常见坑</h3>
 <ul>
 <li><strong>问：幂等和防重有什么区别？</strong></li>
-<li>答：防重侧重“拦截重复请求”（如前端按钮置灰、Token 防连点，重复请求直接报错）；幂等强调“同一请求执行多次返回一致结果且无副作用”（如重试查到已建好的订单直接返回原单号）。工程上常组合使用。</li>
-<li><strong>问：分布式锁能代替幂等吗？</strong></li>
-<li>答：不能。分布式锁只能防止<strong>同一时刻并发进入</strong>；如果第一次请求处理完释放了锁，5 秒后超时重试或 MQ 重投再来一次，分布式锁挡不住，必须靠唯一键或状态机兜底。</li>
+<li>答：防重侧重“拦截重复请求”（比如前端按钮置灰、Token 防连点，重复请求直接报错拒绝）；幂等强调“同一请求执行多次返回一致结果且无额外副作用”（比如超时重试查到已建好的订单，直接把原订单号返回给调用方）。工程上常组合使用。</li>
+<li><strong>问：分布式锁能代替接口幂等吗？</strong></li>
+<li>答：不能。分布式锁只能防止<strong>同一时刻并发进入</strong>；如果第一次请求处理完释放了锁，5 秒后网关重试或 MQ 重投再来一次，分布式锁完全挡不住，必须靠数据库唯一索引或状态机兜底。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81">8.1 什么是幂等 &amp; 幂等契约设计</a></li><li class="lv3"><a href="#82">8.2 五种主流实现方案与代码三件套</a></li><li class="lv3"><a href="#83">8.3 并发竞态：为什么“先查再插”会漏放</a></li><li class="lv3"><a href="#84">8.4 消费端幂等与去重记录有效期</a></li><li class="lv3"><a href="#case-417">工单 417 · 重试遇到新价格，还算同一个请求吗</a></li><li class="lv3"><a href="#85">8.5 面试追问与常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-07.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-09.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#81">8.1 什么是幂等 &amp; 幂等契约设计</a></li><li class="lv3"><a href="#82">8.2 五种主流实现方案与代码三件套</a></li><li class="lv3"><a href="#83">8.3 并发竞态：为什么“先查再插”一定会漏放</a></li><li class="lv3"><a href="#84-mq">8.4 MQ 消费端幂等与去重记录有效期</a></li><li class="lv3"><a href="#case-417">工单 417 · 重试遇到新价格，还算同一个请求吗</a></li><li class="lv3"><a href="#85">8.5 面试追问与常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="distributed-basics:08",moduleId="distributed-basics";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

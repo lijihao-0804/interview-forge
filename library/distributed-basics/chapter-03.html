@@ -1,88 +1,204 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>从单机到分布式 · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/dist-path.css?v=3bc8d9b6fe"><script defer src="../../assets/transformer-labs/dist-path.js?v=377259eb05"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">11 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：分布式基础考什么</span></a><a class="shelf-topic-link current" href="chapter-03.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">从单机到分布式</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CAP 与 BASE</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">分布式事务：2PC 与 3PC</span></a><a class="shelf-topic-link" href="chapter-06.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">TCC、SAGA 与 Seata</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式 ID</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">接口幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">一致性哈希</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">分布式锁对比</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
-<main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:03"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">从单机到分布式</span></nav><div class="module-meta">分布式与工程 · 第 3 / 11 章 · <span class="muted">更新于 2026-12-29</span></div><h1>从单机到分布式</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-dist-capacity">增加应用机器能多卖多少票</a><a href="#lab-dist-clock">收包时间为何早于发包</a><a href="#lab-dist-retry">一次结算会打到下游几次</a></nav><h3 id="31">3.1 为什么要分布式 &amp; 扩容的瓶颈</h3>
-<p>系统从单机走向分布式，通常出于四个现实驱动：
-- <strong>性能</strong>：单机 CPU、内存、网卡或磁盘到达上限，需要水平扩展分摊流量；
-- <strong>可用性</strong>：单点故障会导致整个服务不可用，需要多副本和故障转移；
-- <strong>容量</strong>：单库数据量超过存储与索引维护上限，需要分库分表或分片存储；
-- <strong>组织协作</strong>：团队变大后，按业务域拆分独立开发、测试和发布。</p>
-<p>但<strong>加机器不等于线性提速</strong>。如果多个应用实例都去竞争同一行热点数据（例如秒杀场景里的同一条库存行），瓶颈会迅速集中在数据库行锁上——继续增加无状态应用节点，吞吐量不仅不再上升，还会因为锁等待加剧导致延迟飙升。拆之前先看清串行热点在哪里。</p>
+<main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:03"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">从单机到分布式</span></nav><div class="module-meta">分布式与工程 · 第 3 / 11 章 · <span class="muted">更新于 2026-12-29</span></div><h1>从单机到分布式</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-dist-capacity">增加应用机器能多卖多少票</a><a href="#lab-dist-clock">收包时间为何早于发包</a><a href="#lab-dist-retry">一次结算会打到下游几次</a></nav><h3 id="31">3.1 为什么要分布式 &amp; 扩容的串行瓶颈</h3>
+<p>系统从单机演进到分布式，通常由四个工程需求驱动：
+- <strong>计算与吞吐瓶颈</strong>：单机 CPU、内存、网卡带宽到达上限，需要水平扩展多台实例分摊流量；
+- <strong>高可用与容灾</strong>：单机宕机或机房断电会导致服务整体不可用，需要多副本冗余与故障转移；
+- <strong>存储容量上限</strong>：单库表数据量达到千万甚至亿级，索引维护与备份恢复变慢，需要读写分离与分库分表；
+- <strong>组织与发布隔离</strong>：业务模块增多后，单体代码库编译发布慢、互相牵连，需要按业务域拆分成独立服务。</p>
+<p>但必须警惕一个常见误区：<strong>加机器不等于吞吐量线性翻倍</strong>。</p>
+<p>来看一个具体的数据库行锁算术：假设秒杀抢购中，所有请求都要争抢同一行库存记录（<code>UPDATE stock SET left_count = left_count - 1 WHERE sku_id = 1001 AND left_count &gt; 0</code>）。如果单次事务从拿到这行锁到提交耗时 8 ms，那么无论前端挂了多少台应用服务器，这一行库存每秒的理论吞吐上限就是：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="1000 ms8 ms = 125 TPS"><mrow><mfrac><mrow><mn>1000</mn><mtext> ms</mtext></mrow><mrow><mn>8</mn><mtext> ms</mtext></mrow></mfrac><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mn>125</mn><mtext> TPS</mtext></mrow></math></span></p>
+<p>如果研发同学不小心把一次平均耗时 80 ms 的外部 RPC 调用塞进了这个数据库事务里，行锁持有时间暴涨到 88 ms，单行吞吐瞬间跌到约 11.4 TPS。此时哪怕把应用集群从 2 台扩到 20 台、每台开 50 个数据库连接，也只是把排队的线程从网关搬到了数据库的锁等待队列里，反而因为上下文切换和锁竞争让 P99 延迟雪崩。</p>
+<p><strong>拆之前先找准真正的瓶颈</strong>：静态资源交给 CDN，可容忍滞后的历史查询交给读副本或缓存，热点行争抢则要靠分桶扣减、Redis 预扣或队列削峰来化解，而不是盲目加无状态机器。</p>
+<h4 id="write-skew">单机事务里的隐蔽坑：写偏斜（Write Skew）与跨行约束</h4>
+<p>即使还没拆库、所有数据都在同一台数据库里，也不能盲目相信“加了事务就绝对不超卖”。假设某场活动规定 A1、A2 两个座位<strong>总共只能卖出一张</strong>（另一个留作备用）。甲买 A1、乙买 A2，两人各自先 <code>SELECT COUNT(*)</code> 查已售数为 0，再分别执行 <code>UPDATE seat SET state='SOLD' WHERE seat_no='A1'</code> 和 <code>WHERE seat_no='A2'</code>：
+- 甲和乙修改的是<strong>两张不同的行</strong>，行锁互不冲突；
+- 在读已提交（RC）乃至快照隔离（RR/Snapshot Isolation）下，两个事务都能正常提交，最终 A1、A2 全被卖出——这就是经典的<strong>写偏斜（Write Skew）</strong>。</p>
+<p>单机解法有两种：一是引入一行<strong>共享配额行</strong>把“检查+扣减”收口到同一行行锁上，二是升级到 <code>SERIALIZABLE</code> 隔离级别并在序列化冲突时从头重试整个事务：</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 引入共享配额行 quota，把并发争抢收口到单行原子扣减</span>
+<span class="k">BEGIN</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">quota</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">left_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">left_count</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">show_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">zone</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;A&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">left_count</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="c1">-- 必须检查受影响行数 == 1；为 0 说明配额已尽，立刻回滚！</span>
+
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">seat</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">owner_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;O41&#39;</span><span class="p">,</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;SOLD&#39;</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">show_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">seat_no</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;A1&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;FREE&#39;</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+</code></pre></div>
+<p>明白这一点对理解分布式拆库至关重要：<strong>如果在单机里就存在跨行全局约束，拆成多个分库后这个约束不会自动消失</strong>，反而升级成了更棘手的跨库分布式事务或分布式锁问题。</p>
+<h4 id="tail-latency">拆服务带来的尾延迟放大（Tail Latency）</h4>
+<p>拆分微服务后，一次详情页请求往往需要并行调用多个下游服务（比如查订单基本面、查库存视图、查营销优惠、查用户权益）。设每个并行下游的 P99 都很优秀——有 99% 的请求能在预算内返回，只有 1% 会慢。在各依赖相互独立的理想假设下：
+- 并行调用 2 个必需依赖，全部按时返回的概率是 <span class="math-inline-wrap"><math class="math-inline" aria-label="0.99^2 = 98.01%"><mrow><msup><mn>0.99</mn><mn>2</mn></msup><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mn>98.01</mn><mi mathvariant="normal">%</mi></mrow></math></span>，页面变慢概率为 <span class="math-inline-wrap"><math class="math-inline" aria-label="1.99%"><mrow><mn>1.99</mn><mi mathvariant="normal">%</mi></mrow></math></span>；
+- 如果页面膨胀到并行依赖 20 个必需微服务，全部按时返回的概率会跌到 <span class="math-inline-wrap"><math class="math-inline" aria-label="0.99^20 ≈ 81.79%"><mrow><msup><mn>0.99</mn><mrow><mn>20</mn></mrow></msup><mspace width=".18em"/><mo>≈</mo><mspace width=".18em"/><mn>81.79</mn><mi mathvariant="normal">%</mi></mrow></math></span>，也就是 <strong>18.21% 的用户请求都会撞上至少一个慢依赖</strong>！</p>
+<p>这就是 Google 论文 <em>The Tail at Scale</em> 揭示的木桶效应：并行扇出越多，整体响应时间由最慢的那一条分支决定。工程上必须对非核心依赖做<strong>超时降级</strong>（例如拿不到提醒设置时先展示占位符，不阻塞主流程），把它们从关键路径上摘掉。</p>
 <section class="tl-lab" data-lab="dist-capacity" id="lab-dist-capacity" aria-labelledby="lab-dist-capacity-title"><div class="tl-header"><strong id="lab-dist-capacity-title">增加应用机器能多卖多少票</strong><button class="tl-reset" type="button" hidden aria-label="重置增加应用机器能多卖多少票">重置</button></div><div class="tl-hint">调整应用实例和热点比例，找到吞吐量停止增长的位置。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="32">3.2 分布式带来的五大难题</h3>
+<h3 id="32">3.2 分布式带来的五大难题与故障模型</h3>
 <table>
 <thead>
 <tr>
-<th>问题</th>
+<th>难题</th>
 <th>典型表现</th>
-<th>常见应对</th>
+<th>常见工程应对</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>网络不可靠</td>
-<td>丢包、延迟抖动、超时、重复投递、乱序</td>
-<td>超时控制 + 退避重试 + 幂等设计</td>
+<td>丢包、延迟抖动、单向不通、乱序、重复投递</td>
+<td>合理超时 + 退避重试 + 全链路幂等</td>
 </tr>
 <tr>
 <td>时钟不一致</td>
-<td>跨机器物理时间有偏移，NTP 还会跳变/回拨</td>
-<td>逻辑时钟、业务版本号、单调递增序列</td>
+<td>跨机器物理时钟偏移、NTP 校时导致跳变或回拨</td>
+<td>逻辑时钟、向量时钟、业务版本号、单调递增序列</td>
 </tr>
 <tr>
 <td>数据一致性难</td>
-<td>多副本同步延迟、跨库部分成功部分失败</td>
-<td>共识协议、分布式事务、最终一致 + 对账</td>
+<td>副本同步滞后、跨库写入部分成功部分失败</td>
+<td>共识协议、分布式事务、最终一致 + 离线对账</td>
 </tr>
 <tr>
 <td>部分故障与脑裂</td>
-<td>进程卡顿、网络分区、同时出现两个主节点</td>
-<td>多数派选主、租约 + Fencing Token</td>
+<td>进程 Full GC 长暂停、网络分区导致双主并存</td>
+<td>多数派选主、租约续期 + 资源端 Fencing Token</td>
 </tr>
 <tr>
-<td>排查与观测困难</td>
-<td>一次请求横跨十几个服务，日志分散</td>
-<td>全链路追踪（TraceId）、集中日志与指标</td>
+<td>排障与观测困难</td>
+<td>一次请求跨越十几个服务，日志分散在几十台机器</td>
+<td>全链路 TraceId、集中式日志与指标监控</td>
 </tr>
 </tbody>
 </table>
-<h3 id="33">3.3 时钟与事件顺序</h3>
-<p>在单机上，日志时间戳基本能反映先后顺序；在分布式系统里，<strong>物理时钟不能用来判断跨机器的因果先后</strong>。</p>
-<ul>
-<li><strong>物理时钟（Wall Clock）</strong>：受晶振漂移和 NTP 校时影响，两台机器相差几十毫秒很常见，甚至可能出现“收包时间早于发包时间”的倒序日志，还会因为 NTP 校时发生时钟回拨。</li>
-<li><strong>单调时钟（Monotonic Clock）</strong>：如 Java 的 <code>System.nanoTime()</code>，只保证本机单调递增，适合测量耗时与超时，但不同机器之间不能比较。</li>
-<li><strong>Lamport 逻辑时钟</strong>：每个节点维护一个整数计数器，本地事件加 1；发消息时带上当前计数 <code>t</code>，接收方把本地计数更新为 <code>max(local, t) + 1</code>。它能保证因果偏序（若 A 导致 B，则 <span class="plain-math" aria-label="L(A) &lt; L(B)">L(A) &lt; L(B)</span>），但无法反推并发事件谁先发生。</li>
-<li><strong>向量时钟（Vector Clock）</strong>：每个节点维护一个数组记录已知的各节点进度，能够明确区分两个事件是“存在因果关系”还是“并发冲突”。</li>
-</ul>
+<p>讨论分布式协议前，还需要明确工程上常见的<strong>故障模型（Fail-Stop / Crash-Recovery）</strong>：默认节点遵守协议（非恶意篡改，不涉及拜占庭容错），但随时可能宕机重启、内存数据全部丢失（只有刷盘的 WAL/数据库记录可恢复），或者发生几十秒的 GC 停顿；网络可以丢包、重复、乱序甚至单向中断。</p>
+<p>其中最难区分的是<strong>“节点宕机”和“节点卡顿/网络延迟”</strong>：心跳超时只能说明“我在规定时间内没收到对方消息”，不能证明对方真的死了。如果因为怀疑主节点宕机就草率选出新主，却没有机制阻止旧主继续写入，就会立刻发生脑裂。</p>
+<h3 id="33-lamport">3.3 时钟与事件顺序：物理时钟、Lamport 逻辑时钟与向量时钟</h3>
+<p>在单机程序里，打两条日志看时间戳就能判断谁先谁后；在分布式系统里，<strong>物理时钟（Wall Clock）不能作为跨机器因果顺序的依据</strong>。</p>
+<ol>
+<li><strong>物理时钟的不可靠性</strong>：每台服务器的石英晶振频率存在微小误差，即使开启了 NTP 自动校时，两台机器相差几十毫秒非常普遍，甚至可能出现“机器 A 12:00:03 发出的请求，机器 B 在 12:00:01 收到”的日志倒序；NTP 同步还可能直接把系统时间往回调（<strong>时钟回拨</strong>）。</li>
+<li><strong>单调时钟（Monotonic Clock）</strong>：如 Java 的 <code>System.nanoTime()</code>，只保证在同一台机器上严格递增，不受 NTP 跳变影响。它非常适合<strong>测量本机耗时和计算超时剩余时间</strong>，但它的起点没有跨机器含义，不能把机器 A 的 <code>nanoTime</code> 拿去和机器 B 比较。</li>
+<li>
+<p><strong>Lamport 逻辑时钟</strong>：
+   - 每个节点维护一个本地整数计数器 <code>L</code>，初始为 0；
+   - 节点发生本地事件或发送消息前，执行 <code>L = L + 1</code>，发送消息时把当前 <code>L</code> 带在报文里；
+   - 节点收到携带时间戳 <code>t</code> 的消息时，更新本地计数器为 <code>L = max(L, t) + 1</code>。
+   - <strong>性质与局限</strong>：如果事件 A 因果导致了事件 B（记作 <span class="math-inline-wrap"><math class="math-inline" aria-label="A → B"><mrow><mi>A</mi><mspace width=".18em"/><mo>→</mo><mspace width=".18em"/><mi>B</mi></mrow></math></span>），那么一定满足 <span class="plain-math" aria-label="L(A) &lt; L(B)">L(A) &lt; L(B)</span>。但<strong>反过来不成立</strong>：仅仅看到 <span class="plain-math" aria-label="L(A) = 5 &lt; L(C) = 6">L(A) = 5 &lt; L(C) = 6</span>，无法判断 A 导致了 C，还是 A 和 C 根本毫无关系的并发事件。</p>
+</li>
+<li>
+<p><strong>向量时钟（Vector Clock）与数值冲突推演</strong>：
+   为了精确区分“因果先后”和“并发冲突”，向量时钟把单个整数扩展为一个长度为 <span class="plain-math" aria-label="N">N</span>（节点数）的数组 <span class="plain-math" aria-label="V">V</span>，其中 <span class="plain-math" aria-label="V[i]">V[i]</span> 表示当前节点已知的节点 <span class="plain-math" aria-label="i">i</span> 的最新事件数。
+   - <strong>更新规则</strong>：</p>
+<ol>
+<li>节点 <span class="plain-math" aria-label="i">i</span> 发生本地事件或发送消息前，先将自己对应的分量加 1：<span class="plain-math" aria-label="V_i[i] = V_i[i] + 1">V<sub>i</sub>[i] = V<sub>i</sub>[i] + 1</span>；发送消息时附带整个向量 <span class="plain-math" aria-label="V_i">V<sub>i</sub></span>。</li>
+<li>节点 <span class="plain-math" aria-label="j">j</span> 收到附带向量 <span class="plain-math" aria-label="M">M</span> 的消息时，按位取最大值并给自己分量加 1：对所有 <span class="plain-math" aria-label="k">k</span>，执行 <span class="math-inline-wrap"><math class="math-inline" aria-label="V_j[k] = max(V_j[k], M[k])"><mrow><msub><mi>V</mi><mi>j</mi></msub><mo>[</mo><mi>k</mi><mo>]</mo><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mi mathvariant="normal">max</mi><mo>(</mo><msub><mi>V</mi><mi>j</mi></msub><mo>[</mo><mi>k</mi><mo>]</mo><mo>,</mo><mspace width=".18em"/><mi>M</mi><mo>[</mo><mi>k</mi><mo>]</mo><mo>)</mo></mrow></math></span>，然后 <span class="plain-math" aria-label="V_j[j] = V_j[j] + 1">V<sub>j</sub>[j] = V<sub>j</sub>[j] + 1</span>。
+   - <strong>比较规则</strong>：给定两个向量 <span class="plain-math" aria-label="V_a">V<sub>a</sub></span> 和 <span class="plain-math" aria-label="V_b">V<sub>b</sub></span>：
+ - 若对所有位置 <span class="plain-math" aria-label="k">k</span> 都有 <span class="plain-math" aria-label="V_a[k] \le V_b[k]">V<sub>a</sub>[k] ≤ V<sub>b</sub>[k]</span>，且至少有一个位置严格小于，则 <span class="plain-math" aria-label="V_a &lt; V_b">V<sub>a</sub> &lt; V<sub>b</sub></span>，说明 <strong><span class="plain-math" aria-label="a">a</span> 因果先于 <span class="plain-math" aria-label="b">b</span></strong>（<span class="plain-math" aria-label="b">b</span> 已经包含了 <span class="plain-math" aria-label="a">a</span> 的历史，可以直接覆盖 <span class="plain-math" aria-label="a">a</span>）；
+ - 若既不满足 <span class="plain-math" aria-label="V_a \le V_b">V<sub>a</sub> ≤ V<sub>b</sub></span>，也不满足 <span class="plain-math" aria-label="V_b \le V_a">V<sub>b</sub> ≤ V<sub>a</sub></span>（即存在位置 <span class="plain-math" aria-label="i">i</span> 使 <span class="plain-math" aria-label="V_a[i] &gt; V_b[i]">V<sub>a</sub>[i] &gt; V<sub>b</sub>[i]</span>，同时存在位置 <span class="plain-math" aria-label="j">j</span> 使 <span class="plain-math" aria-label="V_a[j] &lt; V_b[j]">V<sub>a</sub>[j] &lt; V<sub>b</sub>[j]</span>），则说明 <strong><span class="plain-math" aria-label="a">a</span> 和 <span class="plain-math" aria-label="b">b</span> 是并发冲突（Concurrent）</strong>！</li>
+</ol>
+</li>
+</ol>
+<p>来看一个具体的三节点（A、B、C，初始向量均为 <code>[0, 0, 0]</code>）数值推演：</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">步骤</th>
+<th>发生事件</th>
+<th>A 的向量</th>
+<th>B 的向量</th>
+<th>C 的向量</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>A 写入版本 <span class="plain-math" aria-label="v_1">v<sub>1</sub></span>（本地更新）</td>
+<td><code>[1, 0, 0]</code></td>
+<td><code>[0, 0, 0]</code></td>
+<td><code>[0, 0, 0]</code></td>
+<td>A 自己分量 +1</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>A 把 <span class="plain-math" aria-label="v_1">v<sub>1</sub></span> 及 <code>[1, 0, 0]</code> 同步给 B</td>
+<td><code>[1, 0, 0]</code></td>
+<td><code>[1, 1, 0]</code></td>
+<td><code>[0, 0, 0]</code></td>
+<td>B 按位取 max 得 <code>[1,0,0]</code>，自身分量 +1 得 <code>[1,1,0]</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>网络短暂抖动，A 和 B 各自收到新写请求</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>接下来发生并发分支</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>A 独立写入版本 <span class="plain-math" aria-label="v_2">v<sub>2</sub></span>（在旧同步基础上）</td>
+<td><code>[2, 1, 0]</code>（若 A 之前收到过 B 的 ack <code>[1,1,0]</code> 后再写）</td>
+<td><code>[1, 1, 0]</code></td>
+<td><code>[0, 0, 0]</code></td>
+<td>A 记录 <code>[2, 1, 0]</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>与此同时，B 独立写入版本 <span class="plain-math" aria-label="v_3">v<sub>3</sub></span></td>
+<td><code>[2, 1, 0]</code></td>
+<td><code>[1, 2, 0]</code></td>
+<td><code>[0, 0, 0]</code></td>
+<td>B 记录 <code>[1, 2, 0]</code></td>
+</tr>
+</tbody>
+</table>
+<p>现在把 <span class="plain-math" aria-label="v_1">v<sub>1</sub></span>、<span class="plain-math" aria-label="v_2">v<sub>2</sub></span>、<span class="plain-math" aria-label="v_3">v<sub>3</sub></span> 的向量拿出来比对：
+- 比较 <span class="plain-math" aria-label="v_1">v<sub>1</sub></span> <code>[1, 0, 0]</code> 与 <span class="plain-math" aria-label="v_2">v<sub>2</sub></span> <code>[2, 1, 0]</code>：每一位都满足 <span class="math-inline-wrap"><math class="math-inline" aria-label="1 ≤ 2,; 0 ≤ 1,; 0 ≤ 0"><mrow><mn>1</mn><mspace width=".18em"/><mo>≤</mo><mspace width=".18em"/><mn>2</mn><mo>,</mo><mspace width=".28em"/><mn>0</mn><mspace width=".18em"/><mo>≤</mo><mspace width=".18em"/><mn>1</mn><mo>,</mo><mspace width=".28em"/><mn>0</mn><mspace width=".18em"/><mo>≤</mo><mspace width=".18em"/><mn>0</mn></mrow></math></span>，且严格小于，所以 <span class="math-inline-wrap"><math class="math-inline" aria-label="v_1 → v_2"><mrow><msub><mi>v</mi><mn>1</mn></msub><mspace width=".18em"/><mo>→</mo><mspace width=".18em"/><msub><mi>v</mi><mn>2</mn></msub></mrow></math></span>，<span class="plain-math" aria-label="v_2">v<sub>2</sub></span> 因果更新，可以直接安全覆盖 <span class="plain-math" aria-label="v_1">v<sub>1</sub></span>。
+- 比较 <span class="plain-math" aria-label="v_2">v<sub>2</sub></span> <code>[2, 1, 0]</code> 与 <span class="plain-math" aria-label="v_3">v<sub>3</sub></span> <code>[1, 2, 0]</code>：
+  - 第 0 位（A）：<span class="plain-math" aria-label="2 &gt; 1">2 &gt; 1</span>（<span class="plain-math" aria-label="v_2">v<sub>2</sub></span> 比 <span class="plain-math" aria-label="v_3">v<sub>3</sub></span> 新）；
+  - 第 1 位（B）：<span class="plain-math" aria-label="1 &lt; 2">1 &lt; 2</span>（<span class="plain-math" aria-label="v_3">v<sub>3</sub></span> 比 <span class="plain-math" aria-label="v_2">v<sub>2</sub></span> 新）；
+  - 谁也不能支配谁！系统立刻就能识别出 <strong><span class="plain-math" aria-label="v_2">v<sub>2</sub></span> 和 <span class="plain-math" aria-label="v_3">v<sub>3</sub></span> 发生了并发冲突</strong>。</p>
+<p>发现并发冲突后怎么办？不能靠物理时间戳盲目覆盖（LWW 会静默丢数据），Dynamo 等无主存储会把两个冲突版本（Siblings）都保留下来，在下次读取时一起返回给业务层合并（比如购物车把两个版本里的商品取并集），再写回合并后的新向量 <code>[2, 2, 1]</code>。</p>
 <section class="tl-lab" data-lab="dist-clock" id="lab-dist-clock" aria-labelledby="lab-dist-clock-title"><div class="tl-header"><strong id="lab-dist-clock-title">收包时间为何早于发包</strong><button class="tl-reset" type="button" hidden aria-label="重置收包时间为何早于发包">重置</button></div><div class="tl-hint">拖动乙机钟差，让日志倒序，再对照消息携带的逻辑时间。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <h3 id="34">3.4 超时、重试放大与链路截止时间</h3>
-<p>面对网络抖动，重试是常见手段，但<strong>无节制的分层重试会引发雪崩</strong>。</p>
-<p>假设调用链是 <code>网关 → 订单服务 → 支付服务</code>，每一层都配置了“失败重试 3 次”（即最多发 4 次请求）。当支付服务变慢持续超时，一次用户请求在最坏情况下会打到支付服务 <span class="plain-math" aria-label="4 \times 4 = 16">4 × 4 = 16</span> 次；如果链路有 4 层，放大倍数就是 <span class="plain-math" aria-label="4^3 = 64">4<sup>3</sup> = 64</span> 倍，原本还能恢复的抖动直接演变成重试风暴。</p>
-<p>工程上控制重试风暴的三条原则：
-1. <strong>只在一处重试</strong>：通常放在最靠近调用入口或专门的客户端层，避免多层叠加；
-2. <strong>退避 + 抖动 + 重试预算</strong>：采用指数退避加随机抖动（Exponential Backoff + Jitter），并限制重试占总流量的比例（如不超过 10%）；
-3. <strong>传递截止时间（Deadline Propagation）</strong>：入口定好绝对超时时间点，往下游传递剩余时间；如果剩余时间已经不够一次 RPC，直接快速失败，不再往下打无效请求。</p>
+<p>网络偶尔抖动时，重试能显著提升成功率；但<strong>没有节制的分层重试会把一次小抖动放大成雪崩</strong>。</p>
+<p>假设一条微服务调用链是 <code>网关 → 订单服务 → 库存服务 → 支付服务</code>，每一层都在 RPC 客户端里顺手配了“失败重试 2 次”（即每层最多发 3 次请求）。当支付服务响应变慢持续超时时，最坏情况下一次用户点击打到支付服务的请求数会按指数级爆炸：</p>
+<p><span class="math-display-wrap"><math class="math-display" display="block" aria-label="3 × 3 × 3 = 27 次"><mrow><mn>3</mn><mspace width=".18em"/><mo>×</mo><mspace width=".18em"/><mn>3</mn><mspace width=".18em"/><mo>×</mo><mspace width=".18em"/><mn>3</mn><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mn>27</mn><mtext> 次</mtext></mrow></math></span></p>
+<p>如果每层是“重试 3 次”（共 4 次尝试），3 跳链路就是 <span class="plain-math" aria-label="4^3 = 64">4<sup>3</sup> = 64</span> 次。原本支付服务只是 CPU 打到 85% 稍微变慢，几十倍的重试风暴瞬间把它彻底打挂，恢复后积压的重试队列又会把它再次打死。</p>
+<p>更隐蔽的问题是<strong>重试造成的队列雪崩</strong>：假设单线程服务每 30 ms 处理一个请求，上游每 20 ms 来一个新请求，客户端超时设 65 ms 并自动重发一次。一旦积压超过 65 ms，老请求开始重试并重新插队到队列里，即使老请求本来在队列里再等 5 ms 就能处理完，服务端却要花双倍算力把同一个请求做两遍，进一步拉长后面所有新请求的排队时间。</p>
+<p>工程上防重试风暴的四条铁律：
+1. <strong>只在一处重试</strong>：把重试收口到最靠近业务入口且掌握业务终态的一层（或专门的网关/SDK 层），中间各层默认关闭自动重试。
+2. <strong>区分可重试错误</strong>：明确拒绝的业务错误（如余额不足、参数非法、库存为 0）绝不重试；只有网络超时、连接重置、限流（429/503）且<strong>接口已做好幂等</strong>才允许重试。
+3. <strong>指数退避 + 随机抖动（Exponential Backoff + Jitter）+ 重试预算（Retry Budget）</strong>：第 <span class="plain-math" aria-label="i">i</span> 次重试的等待时间从 <span class="math-inline-wrap"><math class="math-inline" aria-label="[0, min(cap, base × 2^i)]"><mrow><mo>[</mo><mn>0</mn><mo>,</mo><mspace width=".18em"/><mi mathvariant="normal">min</mi><mo>(</mo><mtext>cap</mtext><mo>,</mo><mspace width=".18em"/><mtext>base</mtext><mspace width=".18em"/><mo>×</mo><mspace width=".18em"/><msup><mn>2</mn><mi>i</mi></msup><mo>)</mo><mo>]</mo></mrow></math></span> 中随机抽取，避免所有失败客户端在同一毫秒齐刷刷醒来造成二次洪峰；同时限制整个客户端的重试流量占比（例如不超过正常请求量的 10%），一旦下游大面积故障立刻停止火上浇油。
+4. <strong>传递截止时间（Deadline Propagation）</strong>：入口定好绝对截止时刻，通过 RPC Header 把剩余预算往下游传（如 gRPC Deadline）。来看一笔具体的链路预算账：
+   - 假设移动端给整个下单请求的总超时预算为 <strong>300 ms</strong>；
+   - 网关鉴权与排队用掉 35 ms，订单库落盘待办用掉 40 ms，最后组装回包需要预留 45 ms；
+   - 留给下游支付调用的总窗口只剩 <span class="math-inline-wrap"><math class="math-inline" aria-label="300 - 35 - 40 - 45 = 180 ms"><mrow><mn>300</mn><mspace width=".18em"/><mo>-</mo><mspace width=".18em"/><mn>35</mn><mspace width=".18em"/><mo>-</mo><mspace width=".18em"/><mn>40</mn><mspace width=".18em"/><mo>-</mo><mspace width=".18em"/><mn>45</mn><mspace width=".18em"/><mo>=</mo><mspace width=".18em"/><mn>180</mn><mtext> ms</mtext></mrow></math></span>；
+   - 如果第一次调用支付耗时 120 ms 超时，随机退避等了 35 ms，此时只剩 <strong>25 ms</strong>。假设一次有效查单至少需要 40 ms，这时候客户端就<strong>不应该再发第二次远程调用</strong>，而是直接快速失败或返回“处理中”交给后台异步补偿——如果不管总预算、机械地再发一次 120 ms 超时的重试，总耗时就会膨胀到 395 ms，客户端早就断开连接了，下游还在白白消耗数据库连接。</p>
 <section class="tl-lab" data-lab="dist-retry" id="lab-dist-retry" aria-labelledby="lab-dist-retry-title"><div class="tl-header"><strong id="lab-dist-retry-title">一次结算会打到下游几次</strong><button class="tl-reset" type="button" hidden aria-label="重置一次结算会打到下游几次">重置</button></div><div class="tl-hint">逐层增加重试预算，算出持续超时时下游每秒收到多少次调用。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <h3 id="35">3.5 架构演进五步与分库分表</h3>
-<div class="codehilite" data-lang="text"><pre><code class="language-text">1. 单体架构：一个服务连一个库 → 团队小、并发低时开发部署最快
-2. 垂直拆分：按业务拆成订单、用户、商品等独立应用，各自连库
-3. SOA：抽取公共能力中心，通过 RPC/服务总线复用
-4. 微服务：细粒度独立部署 + 注册中心、配置中心、网关、熔断限流、链路追踪
-5. 云原生：容器化 + Kubernetes 编排 + Service Mesh，把治理能力下沉到基础设施
+<div class="codehilite" data-lang="text"><pre><code class="language-text">1. 单体架构：所有业务打在一个包里连同一个库 → 团队小、QPS 低时开发运维成本最低
+2. 垂直拆分：按业务拆成用户、商品、订单等独立应用，各自连库 → 解决团队协作与单库连接瓶颈
+3. SOA：抽取公共能力中心，通过 RPC / 服务总线复用基础服务
+4. 微服务：细粒度独立部署 + 注册中心、配置中心、网关、熔断限流、全链路追踪
+5. 云原生：容器化 + Kubernetes 编排 + Service Mesh，把服务治理下沉到基础设施层
 </code></pre></div>
-<p>数据库维度同步演进：<strong>单库 → 读写分离 → 分库分表</strong>（垂直分库隔离业务，水平分表分散单表容量）。正是库表拆分之后，单机 ACID 事务管不了跨库写入、自增主键无法全局唯一，才引出了后面几章的分布式事务和分布式 ID。</p>
+<p>数据层通常同步演进：<strong>单库 → 读写分离 → 分库分表</strong>（垂直分库隔离不同业务域，水平分表把单表亿级数据散列到多张表）。正是数据拆到多个库之后，单机数据库的 <code>BEGIN ... COMMIT</code> 管不了跨库原子性、自增主键 <code>AUTO_INCREMENT</code> 无法保证全局唯一，才直接引出了第 5~7 章的分布式事务与分布式 ID。</p>
 <h3 id="36">3.6 面试追问与常见坑</h3>
 <ul>
 <li><strong>问：分布式系统和单机系统最大的本质区别是什么？</strong></li>
-<li>答：单机默认“调用必达、要么全成要么全败、有统一时钟”；分布式必须面对<strong>网络不可靠、部分失败和缺乏全局时钟</strong>，所有协议都是在这些约束下做权衡。</li>
+<li>答：单机默认调用必达、要么全成要么全败、有统一时钟；分布式必须面对<strong>网络不可靠（超时三态）、部分失败（节点宕机与 GC 卡顿不可区分）和缺乏全局物理时钟</strong>，所有协议都是在这些约束下做权衡。</li>
 <li><strong>问：接口超时了能不能直接重试？</strong></li>
-<li>答：不能盲目重试。只有<strong>读操作</strong>或<strong>已做好幂等保证的写操作</strong>才允许重试；且要配合超时预算与退避策略，避免引发重试风暴。</li>
-<li><strong>问：你们项目为什么拆微服务？</strong></li>
-<li>答：不要空背概念，要讲具体的工程痛点（例如某核心模块频繁发布阻塞其他业务、热点模块需要单独扩容、故障隔离需求），再说拆分后引入的分布式事务与排查成本。</li>
+<li>答：不能盲目重试。读接口可以直接重试；写接口必须先确保<strong>下游已做幂等</strong>，且只在一个层级配合退避抖动、重试预算和 Deadline 传递来重试，防止重复扣款和重试风暴。</li>
+<li><strong>问：Lamport 逻辑时钟和向量时钟的区别是什么？</strong></li>
+<li>答：Lamport 时钟只维护一个整数，能保证“因果先后一定推导出时间戳更小”，但看两个时间戳大小无法区分因果还是并发；向量时钟为每个节点维护一个分量，通过逐位比较能够精确识别两个更新是因果覆盖还是并发冲突（如 <code>[2,1,0]</code> 与 <code>[1,2,0]</code>）。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#31">3.1 为什么要分布式 &amp; 扩容的瓶颈</a></li><li class="lv3"><a href="#32">3.2 分布式带来的五大难题</a></li><li class="lv3"><a href="#33">3.3 时钟与事件顺序</a></li><li class="lv3"><a href="#34">3.4 超时、重试放大与链路截止时间</a></li><li class="lv3"><a href="#35">3.5 架构演进五步与分库分表</a></li><li class="lv3"><a href="#36">3.6 面试追问与常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-02.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-04.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#31">3.1 为什么要分布式 &amp; 扩容的串行瓶颈</a></li><li class="lv3"><a href="#32">3.2 分布式带来的五大难题与故障模型</a></li><li class="lv3"><a href="#33-lamport">3.3 时钟与事件顺序：物理时钟、Lamport 逻辑时钟与向量时钟</a></li><li class="lv3"><a href="#34">3.4 超时、重试放大与链路截止时间</a></li><li class="lv3"><a href="#35">3.5 架构演进五步与分库分表</a></li><li class="lv3"><a href="#36">3.6 面试追问与常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="distributed-basics:03",moduleId="distributed-basics";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){

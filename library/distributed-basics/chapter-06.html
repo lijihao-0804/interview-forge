@@ -1,51 +1,228 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>TCC、SAGA 与 Seata · InterviewForge</title><link rel="stylesheet" href="../assets/library.css?v=20261229-diagram-viewport-compact-diagrams"><link rel="stylesheet" href="../assets/term-tooltip.css?v=20261112-guest-python"><link rel="stylesheet" href="../../assets/transformer-labs/reader.css?v=583c7970cb"><script defer src="../../assets/transformer-labs/reader.js?v=c59c6d2424"></script><link rel="stylesheet" href="../../assets/transformer-labs/dist-undo.css?v=76de3b44f6"><script defer src="../../assets/transformer-labs/dist-undo.js?v=6bce74d063"></script><script defer src="../../assets/transformer-labs/foundation-diagrams.js?v=5e66bc0c92"></script><script src="../../assets/time-utils.js?v=2"></script><script src="../../assets/guest-auth.js?v=3"></script><script src="../../assets/ui.js?v=20261112-guest-python" defer></script><script src="../../assets/navigation-policy.js?v=2" defer></script><link rel="stylesheet" data-interviewforge-ai href="../assets/ai-launcher.css?v=7"><script src="../assets/ai-page-context.js?v=6" defer data-interviewforge-ai></script><script src="../assets/ai-launcher.js?v=9" defer data-interviewforge-ai></script></head><body class="auth-checking"><div class="shell chapter-shell site-shell-cols"><header class="topbar"><a class="topbar-back" href="../../cockpit.html" target="_blank" rel="noopener noreferrer">← 中控台</a><a class="brand" href="../index.html" aria-current="page" target="_blank" rel="noopener noreferrer">学习书架</a><nav aria-label="主导航"><a href="../../pages/favorites.html" target="_blank" rel="noopener noreferrer">我的收藏</a><a href="../search.html" target="_blank" rel="noopener noreferrer">全文搜索</a><a href="../../index.html" target="_blank" rel="noopener noreferrer">Hot 100</a></nav></header>
 <details class="shelf-topic-rail" open><summary><span>本专题目录</span><span class="shelf-topic-count">11 章</span></summary><nav class="shelf-topic-links" aria-label="本专题章节"><a class="shelf-topic-link" href="chapter-01.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">01</span><span class="shelf-topic-label">怎么用这份笔记</span></a><a class="shelf-topic-link" href="chapter-02.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">02</span><span class="shelf-topic-label">学习地图：分布式基础考什么</span></a><a class="shelf-topic-link" href="chapter-03.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">03</span><span class="shelf-topic-label">从单机到分布式</span></a><a class="shelf-topic-link" href="chapter-04.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">04</span><span class="shelf-topic-label">CAP 与 BASE</span></a><a class="shelf-topic-link" href="chapter-05.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">05</span><span class="shelf-topic-label">分布式事务：2PC 与 3PC</span></a><a class="shelf-topic-link current" href="chapter-06.html" aria-current="page" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">06</span><span class="shelf-topic-label">TCC、SAGA 与 Seata</span></a><a class="shelf-topic-link" href="chapter-07.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">07</span><span class="shelf-topic-label">分布式 ID</span></a><a class="shelf-topic-link" href="chapter-08.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">08</span><span class="shelf-topic-label">接口幂等</span></a><a class="shelf-topic-link" href="chapter-09.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">09</span><span class="shelf-topic-label">一致性哈希</span></a><a class="shelf-topic-link" href="chapter-10.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">10</span><span class="shelf-topic-label">分布式锁对比</span></a><a class="shelf-topic-link" href="chapter-11.html" target="_blank" rel="noopener noreferrer"><span class="shelf-topic-number">11</span><span class="shelf-topic-label">高频自测题与参考资料</span></a></nav></details>
 <main class="reader" data-page-type="library/chapter" data-content-id="distributed-basics:06"><nav class="breadcrumb" aria-label="章节导航"><a href="../../cockpit.html" target="_blank" rel="noopener noreferrer">🎛️ 中控台</a><span aria-hidden="true">›</span><a href="../index.html" target="_blank" rel="noopener noreferrer">学习书架</a><span aria-hidden="true">›</span><a href="index.html" target="_blank" rel="noopener noreferrer">分布式基础：CAP、分布式事务、分布式 ID 与幂等</a><span aria-hidden="true">›</span><span aria-current="page">TCC、SAGA 与 Seata</span></nav><div class="module-meta">分布式与工程 · 第 6 / 11 章 · <span class="muted">更新于 2026-12-29</span></div><h1>TCC、SAGA 与 Seata</h1><div class="chapter-status" aria-label="学习记录"><span id="chapterStatus">正在确认账号状态</span><span id="chapterDue" class="due-line">登录后查看复习安排</span><div id="chapterNotice" class="notice" hidden>暂时无法连接学习服务，恢复连接后才能记录学习进度。</div><div class="guest-mode" id="chapterGuestGate" hidden><div><strong id="chapterGuestTitle">游客模式</strong><p id="chapterGuestCopy">本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。</p></div><div class="guest-mode-actions"><a id="chapterGuestLogin" href="../../pages/login.html" target="_blank" rel="noopener noreferrer">登录</a><a class="primary" id="chapterGuestRegister" href="../../pages/register.html" target="_blank" rel="noopener noreferrer">注册</a></div></div><button id="completeChapter" class="complete-button" type="button" disabled>完成本章一轮</button><span class="auto-read-hint" title="登录后会按阅读时长自动记录一轮">登录后可记录学习轮次，正文阅读不受影响</span><button id="exportChapter" class="complete-button" type="button">导出本章</button><button id="favoriteChapter" class="complete-button fav-chapter" type="button" aria-pressed="false" disabled>⭐ 收藏</button><div id="chapterToast" class="toast" aria-live="polite"></div></div><div class="reader-grid"><div class="reader-body"><nav class="tl-jumps" aria-label="本章交互演示"><strong>动手试试</strong><a href="#lab-dist-reserve">冻结凭证能否死而复生</a><a href="#lab-dist-saga">逆序补偿还有哪一步欠账</a><a href="#lab-dist-outbox">订单和待办之间的断电窗口</a><a href="#lab-dist-image">回滚前先比对余额</a></nav><h3 id="61-tcc">6.1 TCC：业务层面的两阶段预留与补偿</h3>
-<p>2PC 在数据库层长期持锁，高并发下性能扛不住。<strong>TCC（Try-Confirm-Cancel）</strong>把两阶段搬到了<strong>业务代码层</strong>，用“资源预留”代替数据库行锁：</p>
+<p>2PC 在数据库层长期占着行锁，高并发下单场景根本扛不住。<strong>TCC（Try-Confirm-Cancel）</strong>把两阶段逻辑上移到了<strong>业务代码层</strong>，用“显式的业务资源预留”替代数据库行锁，一阶段执行完就立刻提交本地事务释放数据库锁：</p>
 <ul>
-<li><strong>Try</strong>：完成业务校验并<strong>预留资源</strong>（例如库存表 <code>available - 1, frozen + 1</code>，账户余额冻结，不直接扣减）；</li>
-<li><strong>Confirm</strong>：确认执行，真正扣除预留资源（<code>frozen - 1</code>）。通常假定只要 Try 成功，Confirm 最终一定能成功，失败需不断重试；</li>
-<li><strong>Cancel</strong>：释放 Try 阶段预留的资源（<code>available + 1, frozen - 1</code>）。</li>
+<li><strong>Try（资源检查与预留）</strong>：完成业务校验，并把即将扣减的资源从“可用”挪到“冻结/预占”（例如库存表 <code>available = available - 1, frozen = frozen + 1</code>，账户表 <code>balance = balance - 9900, frozen = frozen + 9900</code>）；</li>
+<li><strong>Confirm（确认执行）</strong>：真正消费掉 Try 阶段预留的资源（<code>frozen = frozen - 1</code>）。Confirm 逻辑只操作已冻结资源，通常假定只要 Try 成功，Confirm 最终一定能成功，若因网络失败则不断重试；</li>
+<li><strong>Cancel（取消释放）</strong>：把 Try 阶段预留的资源退回原处（<code>available = available + 1, frozen = frozen - 1</code>）。</li>
 </ul>
-<p><strong>TCC 面试必考三大异常边界</strong>：
-1. <strong>幂等性</strong>：网络超时会导致 Confirm 或 Cancel 被重复调用，必须通过全局事务 ID（XID）+ 分支事务 ID 去重，确保执行多次结果一致。
-2. <strong>空回滚（Empty Rollback）</strong>：Try 请求因为网络丢包根本没到达参与者，但协调者超时后发来了 Cancel。如果 Cancel 盲目执行 <code>available + 1</code> 就会凭空多出库存。解法：在参与者本地建事务控制表记录 XID 状态；Cancel 发现库里没有该 XID 的 Try 记录时，直接插入一条 <code>CANCELLED</code> 记录并返回成功，不做业务回滚。
-3. <strong>防悬挂（Hanging）</strong>：接上面的空回滚——Cancel 已经执行完毕，之前堵在网络里的 Try 请求突然迟到了！如果此时执行 Try，资源会被永久冻结且再也没人来 Cancel。解法：Try 执行前先查事务控制表，若发现该 XID 已经标记为 <code>CANCELLED</code>，直接拒绝执行。</p>
+<h4 id="tcc-tcc_fence">TCC 面试必考三大异常与 <code>tcc_fence</code> 防护落地</h4>
+<p>因为网络存在超时、乱序和重发，手写 TCC 绝不能只写正常路径，必须同时防住三个致命异常：
+1. <strong>幂等性</strong>：网络超时会导致 TC 重复下发 <code>Confirm</code> 或 <code>Cancel</code>，必须按 <code>(xid, branch_id)</code> 去重，保证执行一次和执行十次结果完全一致。
+2. <strong>空回滚（Empty Rollback）</strong>：<code>Try</code> 请求因为网络丢包或拥堵根本没到达参与者，但全局事务超时了，TC 下发了 <code>Cancel</code>。如果 <code>Cancel</code> 傻傻地执行 <code>available + 1, frozen - 1</code>，就会凭空多出一份库存！
+3. <strong>防悬挂（Hanging / Suspension）</strong>：紧接空回滚——<code>Cancel</code> 已经执行完毕并结束了全局事务，之前堵在网络里的那个 <code>Try</code> 请求突然迟到了！如果此时执行 <code>Try</code>，资源会被永久冻结，而且再也没有人会来发 <code>Cancel</code> 释放它。</p>
+<p><strong>工业界标准解法（参考 Seata <code>tcc_fence_log</code> 事务控制表）</strong>：在每个参与者的业务库里建一张本地事务控制表，把<strong>状态检查/插入</strong>和<strong>业务表更新</strong>放进<strong>同一个本地数据库事务</strong>里提交！</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="c1">-- 1. TCC 事务控制表（防幂等、空回滚、悬挂的核心凭证）</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">tcc_fence_log</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">xid</span><span class="w">          </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">128</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">COMMENT</span><span class="w"> </span><span class="s1">&#39;全局事务ID&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">branch_id</span><span class="w">    </span><span class="nb">BIGINT</span><span class="w">       </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">COMMENT</span><span class="w"> </span><span class="s1">&#39;分支事务ID&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">action_name</span><span class="w">  </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">64</span><span class="p">)</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">COMMENT</span><span class="w"> </span><span class="s1">&#39;TCC 方法名&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">status</span><span class="w">       </span><span class="n">TINYINT</span><span class="w">      </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">COMMENT</span><span class="w"> </span><span class="s1">&#39;1:tried, 2:committed, 3:rollbacked, 4:suspended(空回滚墓碑)&#39;</span><span class="p">,</span>
+<span class="w">    </span><span class="n">gmt_create</span><span class="w">   </span><span class="n">DATETIME</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">gmt_modified</span><span class="w"> </span><span class="n">DATETIME</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="n">branch_id</span><span class="p">),</span>
+<span class="w">    </span><span class="k">KEY</span><span class="w"> </span><span class="n">idx_gmt_modified</span><span class="w"> </span><span class="p">(</span><span class="n">gmt_modified</span><span class="p">)</span>
+<span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">CHARSET</span><span class="o">=</span><span class="n">utf8mb4</span><span class="p">;</span>
+</code></pre></div>
+<p>借助这张表的主键唯一约束与状态机，三个阶段的防护伪代码如下（每个方法都在<strong>同一个本地 <code>@Transactional</code></strong> 中执行）：</p>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="c1">// 1. Try 阶段：先插控制表(status=TRIED)，再做业务冻结</span>
+<span class="nd">@Transactional</span><span class="p">(</span><span class="n">rollbackFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Exception</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">tryFreezeStock</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">branchId</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">skuId</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">qty</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 尝试插入 TRIED 记录：</span>
+<span class="w">    </span><span class="c1">// - 如果主键冲突：可能是 Try 重复调用，或者之前已经发生过空回滚插了 SUSPENDED(4)！</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">inserted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fenceDao</span><span class="p">.</span><span class="na">insertIgnore</span><span class="p">(</span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="n">branchId</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;freezeStock&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">STATUS_TRIED</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">inserted</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">TccFenceLog</span><span class="w"> </span><span class="n">log</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fenceDao</span><span class="p">.</span><span class="na">selectForUpdate</span><span class="p">(</span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="n">branchId</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">log</span><span class="p">.</span><span class="na">getStatus</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">STATUS_SUSPENDED</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">log</span><span class="p">.</span><span class="na">getStatus</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">STATUS_ROLLBACKED</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">// 【防悬挂】Cancel 已经先到了！直接拒绝迟到的 Try，防止资源永久冻结</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">&quot;检测到悬挂 Try，已拒绝: xid=&quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">xid</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">// 已执行过 Try，幂等返回成功</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// 执行真实业务预留（扣可用、加冻结）</span>
+<span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">updated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stockDao</span><span class="p">.</span><span class="na">freeze</span><span class="p">(</span><span class="n">skuId</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">updated</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">InsufficientStockException</span><span class="p">(</span><span class="s">&quot;库存不足&quot;</span><span class="p">);</span><span class="w"> </span><span class="c1">// 触发本地回滚，tcc_fence_log 一并回滚</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// 2. Confirm 阶段：幂等推进 TRIED -&gt; COMMITTED</span>
+<span class="nd">@Transactional</span><span class="p">(</span><span class="n">rollbackFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Exception</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">confirmDeductStock</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">branchId</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">skuId</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">qty</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">TccFenceLog</span><span class="w"> </span><span class="n">log</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fenceDao</span><span class="p">.</span><span class="na">selectForUpdate</span><span class="p">(</span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="n">branchId</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">log</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">&quot;未找到 Try 记录，无法 Confirm&quot;</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">log</span><span class="p">.</span><span class="na">getStatus</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">STATUS_COMMITTED</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// 【幂等】已确认过，直接返回成功</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">log</span><span class="p">.</span><span class="na">getStatus</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">STATUS_TRIED</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalStateException</span><span class="p">(</span><span class="s">&quot;非法状态转换: &quot;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">log</span><span class="p">.</span><span class="na">getStatus</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">fenceDao</span><span class="p">.</span><span class="na">updateStatus</span><span class="p">(</span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="n">branchId</span><span class="p">,</span><span class="w"> </span><span class="n">STATUS_TRIED</span><span class="p">,</span><span class="w"> </span><span class="n">STATUS_COMMITTED</span><span class="p">);</span>
+<span class="w">    </span><span class="n">stockDao</span><span class="p">.</span><span class="na">confirmFreeze</span><span class="p">(</span><span class="n">skuId</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">);</span><span class="w"> </span><span class="c1">// frozen = frozen - qty</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="p">}</span>
+
+<span class="c1">// 3. Cancel 阶段：处理空回滚 + 幂等推进 TRIED -&gt; ROLLBACKED</span>
+<span class="nd">@Transactional</span><span class="p">(</span><span class="n">rollbackFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Exception</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kt">boolean</span><span class="w"> </span><span class="nf">cancelFreezeStock</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">branchId</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">skuId</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">qty</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">TccFenceLog</span><span class="w"> </span><span class="n">log</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fenceDao</span><span class="p">.</span><span class="na">selectForUpdate</span><span class="p">(</span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="n">branchId</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">log</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 【空回滚】Try 压根没执行过！插入一条 STATUS_SUSPENDED(4) 墓碑记录挡住未来迟到的 Try，</span>
+<span class="w">        </span><span class="c1">// 不做任何库存加回操作，直接返回 true 让 TC 正常结束回滚！</span>
+<span class="w">        </span><span class="n">fenceDao</span><span class="p">.</span><span class="na">insert</span><span class="p">(</span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="n">branchId</span><span class="p">,</span><span class="w"> </span><span class="s">&quot;freezeStock&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">STATUS_SUSPENDED</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">log</span><span class="p">.</span><span class="na">getStatus</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">STATUS_ROLLBACKED</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">log</span><span class="p">.</span><span class="na">getStatus</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">STATUS_SUSPENDED</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span><span class="w"> </span><span class="c1">// 【幂等】已回滚或已空回滚，直接返回成功</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">fenceDao</span><span class="p">.</span><span class="na">updateStatus</span><span class="p">(</span><span class="n">xid</span><span class="p">,</span><span class="w"> </span><span class="n">branchId</span><span class="p">,</span><span class="w"> </span><span class="n">STATUS_TRIED</span><span class="p">,</span><span class="w"> </span><span class="n">STATUS_ROLLBACKED</span><span class="p">);</span>
+<span class="w">    </span><span class="n">stockDao</span><span class="p">.</span><span class="na">unfreeze</span><span class="p">(</span><span class="n">skuId</span><span class="p">,</span><span class="w"> </span><span class="n">qty</span><span class="p">);</span><span class="w"> </span><span class="c1">// available = available + qty, frozen = frozen - qty</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="kc">true</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><strong>细节追问</strong>：<code>tcc_fence_log</code> 表不能无限制膨胀，但清理历史记录时必须注意：<strong>不要把近几天内的 <code>SUSPENDED</code> 墓碑删得太早</strong>，否则极端延迟的重放请求可能绕过防悬挂检查。通常按业务最大超时窗口保留足够天数（例如 7~30 天）后再异步归档清理。</p>
 <section class="tl-lab" data-lab="dist-reserve" id="lab-dist-reserve" aria-labelledby="lab-dist-reserve-title"><div class="tl-header"><strong id="lab-dist-reserve-title">冻结凭证能否死而复生</strong><button class="tl-reset" type="button" hidden aria-label="重置冻结凭证能否死而复生">重置</button></div><div class="tl-hint">先取消再预留，清除取消记录后重投，检查资金守恒和悬挂。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<h3 id="62-saga">6.2 SAGA：长事务与逆序补偿</h3>
-<p>对于跨多个微服务、链路很长（甚至包含第三方外部调用，无法改造 Try 接口）的业务，适合用 <strong>Saga 模式</strong>。Saga 把一个长事务拆成多个依次提交的本地事务 <span class="plain-math" aria-label="T_1, T_2, \dots, T_n">T<sub>1</sub>, T<sub>2</sub>, …, T<sub>n</sub></span>，每个正向事务都对应一个<strong>补偿事务</strong> <span class="plain-math" aria-label="C_1, C_2, \dots, C_n">C<sub>1</sub>, C<sub>2</sub>, …, C<sub>n</sub></span>。</p>
+<h3 id="62-saga-vs">6.2 SAGA：长事务逆序补偿与编排 vs 协同</h3>
+<p>有些跨服务业务链路非常长（比如机票+酒店+保险联订，或涉及外部银行/航司接口），你根本不可能要求第三方银行给你改造出一套 <code>Try / Confirm / Cancel</code> 接口。这时最适合用 <strong>Saga 模式</strong>。</p>
+<p>Saga 将一个长事务拆成一系列依次提交的本地事务 <span class="plain-math" aria-label="T_1, T_2, \dots, T_n">T<sub>1</sub>, T<sub>2</sub>, …, T<sub>n</sub></span>，每个正向事务都必须配对一个<strong>业务补偿事务</strong> <span class="plain-math" aria-label="C_1, C_2, \dots, C_n">C<sub>1</sub>, C<sub>2</sub>, …, C<sub>n</sub></span>：
+- 正常路径：<span class="math-inline-wrap"><math class="math-inline" aria-label="T_1 → T_2 → … → T_n"><mrow><msub><mi>T</mi><mn>1</mn></msub><mspace width=".18em"/><mo>→</mo><mspace width=".18em"/><msub><mi>T</mi><mn>2</mn></msub><mspace width=".18em"/><mo>→</mo><mspace width=".18em"/><mo>…</mo><mspace width=".18em"/><mo>→</mo><mspace width=".18em"/><msub><mi>T</mi><mi>n</mi></msub></mrow></math></span>，每一步直接提交本地数据库事务，完全不占数据库长锁；
+- 异常路径：如果第 <span class="plain-math" aria-label="k">k</span> 步失败，则按相反顺序依次执行补偿 <span class="math-inline-wrap"><math class="math-inline" aria-label="C_k-1 → … → C_2 → C_1"><mrow><msub><mi>C</mi><mrow><mi>k</mi><mo>-</mo><mn>1</mn></mrow></msub><mspace width=".18em"/><mo>→</mo><mspace width=".18em"/><mo>…</mo><mspace width=".18em"/><mo>→</mo><mspace width=".18em"/><msub><mi>C</mi><mn>2</mn></msub><mspace width=".18em"/><mo>→</mo><mspace width=".18em"/><msub><mi>C</mi><mn>1</mn></msub></mrow></math></span>，把前面已提交的业务效果在语义上抵消掉。</p>
 <figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
     T1["T1：创建订单"] --&gt; T2["T2：扣减库存"]
     T2 --&gt;|成功| T3["T3：发起扣款"]
     T2 --&gt;|失败| C1["C1：取消订单"]
     T3 --&gt;|失败| C2["C2：回补库存"]
     C2 --&gt; C1</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<ul>
-<li><strong>优点</strong>：一阶段直接提交本地事务，完全不锁资源，适合长流程和高并发。</li>
-<li><strong>代价与坑</strong>：</li>
-<li><strong>无隔离性（中间态可见）</strong>：<span class="plain-math" aria-label="T_1">T<sub>1</sub></span> 提交后其他请求就能看到这笔订单，如果后续 <span class="plain-math" aria-label="T_3">T<sub>3</sub></span> 失败触发回滚，就会出现脏读/脏写，业务上常通过“预占状态/待确认状态”来隔离。</li>
-<li><strong>补偿必须幂等且可重试</strong>：反向补偿本身也可能失败，需要靠状态机/重试队列保证最终补平；同时要处理“不可逆动作”（例如优惠券已核销、门票已扫码入场）的边界拦截。</li>
-</ul>
+<h4 id="saga-orchestrationvs-choreography">Saga 的两种架构模式：编排式（Orchestration）vs 协同式（Choreography）</h4>
+<p>面试问到 Saga，经常会进一步追问“实际落地怎么驱动每一步流转”，对应两种经典模式：</p>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart LR
+    subgraph 编排式 Orchestration
+        O["中央编排器&lt;br/&gt;(状态机引擎 / Seata Saga)"] --&gt; S1["订单服务"]
+        O --&gt; S2["库存服务"]
+        O --&gt; S3["支付服务"]
+    end
+    subgraph 协同式 Choreography
+        A1["订单服务"] --&gt;|"OrderCreated 事件"| MQ(("消息队列"))
+        MQ --&gt;|"消费"| A2["库存服务"]
+        A2 --&gt;|"StockDeducted 事件"| MQ
+        MQ --&gt;|"消费"| A3["支付服务"]
+    end</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>对比维度</th>
+<th>编排式（Orchestration）</th>
+<th>协同式（Choreography / 事件驱动）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>协调方式</strong></td>
+<td>引入一个<strong>中央编排器（Orchestrator）</strong>，通过状态机（如 JSON 定义的 DAG）统一指挥每个服务的正向调用与失败补偿</td>
+<td><strong>无中心控制器</strong>，各微服务通过消息队列（MQ）发布领域事件、订阅上游事件自主触发下一步或补偿事件</td>
+</tr>
+<tr>
+<td><strong>服务耦合度</strong></td>
+<td>编排器依赖所有参与服务，但各业务服务之间彼此不知道对方存在</td>
+<td>业务服务间通过事件解耦，但隐式依赖事件契约；流程复杂后容易出现<strong>循环依赖</strong></td>
+</tr>
+<tr>
+<td><strong>可读性与排障</strong></td>
+<td><strong>极好</strong>：整个业务流程和当前卡在哪一步，在状态机定义和编排日志里一目了然</td>
+<td><strong>较差</strong>：流程逻辑散落在十几个服务的监听器里，排查“为什么没触发补偿”非常痛苦</td>
+</tr>
+<tr>
+<td><strong>单点与扩展</strong></td>
+<td>编排器本身需要做集群高可用与状态持久化（如 Seata Saga 状态机落库）</td>
+<td>无中心瓶颈，天然高可用，适合 2~4 步的简单异步链路</td>
+</tr>
+<tr>
+<td><strong>典型场景</strong></td>
+<td>步骤多、分支复杂、需要可视化编排与人工重试的长流程（如订单履约、金融放款）</td>
+<td>轻量级、步骤少的事件流转（如下单后发积分、发通知）</td>
+</tr>
+</tbody>
+</table>
+<h4 id="saga-acd-i">Saga 的核心代价：缺乏隔离性（ACD，没有 I）与工程对策</h4>
+<p>因为 <span class="plain-math" aria-label="T_1">T<sub>1</sub></span> 提交后结果立刻对其他事务可见，Saga 天然存在脏读、丢失更新等隔离异常（例如余额 100 元，事务 A 扣 100 还没到 <span class="plain-math" aria-label="T_3">T<sub>3</sub></span> 失败回滚，并发事务 B 进来看到余额 0 误判余额不足；或者门票出票后用户已经扫码入场了，后面触发补偿根本没法把人请出场外）。</p>
+<p>常见业务对策（DDIA / Chris Richardson 总结的 ACD 对策）：
+1. <strong>语义锁（Semantic Lock）</strong>：在 <span class="plain-math" aria-label="T_1">T<sub>1</sub></span> 阶段给记录打上过渡态标记（如 <code>APPROVAL_PENDING</code> / <code>PAYING</code>），其他并发修改看到这个状态就阻塞或提示等待；
+2. <strong>可交换更新（Commutative Updates）</strong>：把更新设计成加减增量而非绝对覆盖（<code>balance = balance + 100</code>），使并发操作无论顺序如何结果都正确；
+3. <strong>重排不可逆步骤</strong>：把最容易失败或不可逆的操作（如发短信、第三方不可撤销出票）尽量往流程末尾放，把前置校验往前移；
+4. <strong>补偿必须幂等且可重试</strong>：补偿动作本身也可能超时失败，必须配合状态机与持久化重试队列确保最终补平。</p>
 <section class="tl-lab" data-lab="dist-saga" id="lab-dist-saga" aria-labelledby="lab-dist-saga-title"><div class="tl-header"><strong id="lab-dist-saga-title">逆序补偿还有哪一步欠账</strong><button class="tl-reset" type="button" hidden aria-label="重置逆序补偿还有哪一步欠账">重置</button></div><div class="tl-hint">选择故障位置和退款结果，核对已提交的动作与未清义务。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
 <h3 id="63-rocketmq">6.3 最终一致方案：本地消息表与 RocketMQ 事务消息</h3>
-<p>互联网业务 80% 以上的跨服务场景不需要强一致，而是采用<strong>基于消息队列的最终一致性</strong>：</p>
-<ol>
-<li><strong>本地消息表（Transactional Outbox）</strong>：
-   - 在业务数据库里建一张 <code>outbox_message</code> 表。
-   - <strong>业务数据写入</strong>与<strong>待发消息插入</strong>放在<strong>同一个本地数据库事务</strong>里提交——要么一起成功，要么一起回滚，彻底消除了“库写成功但发 MQ 失败”的断电窗口。
-   - 后台定时任务（或监听 binlog）扫描 <code>PENDING</code> 状态的消息投递到 MQ，投递成功后更新为 <code>SENT</code>；消费端做好幂等（第 8 章），即使重复投递也只生效一次。</li>
-</ol>
+<p>互联网业务里 80% 以上的跨服务场景，并不需要同步强一致，而是采用吞吐最高、运维最简单的<strong>基于 MQ 的最终一致性</strong>。</p>
+<h4 id="1-transactional-outbox">1. 本地消息表（Transactional Outbox）</h4>
+<p>核心痛点：如果业务代码写完 MySQL 再去发 Kafka/RocketMQ，这两步之间一旦进程崩溃或网络抖动，就会出现“数据库提交了、消息没发出去”（漏发）或“消息发了、数据库回滚了”（多发）。</p>
+<p><strong>解法极其优雅</strong>：在业务库里建一张 <code>outbox_message</code> 表，把<strong>业务表更新</strong>与<strong>写入待发消息</strong>放进<strong>同一个本地数据库事务</strong>里原子提交！</p>
+<div class="codehilite" data-lang="sql"><pre><code class="language-sql"><span class="k">BEGIN</span><span class="p">;</span>
+<span class="c1">-- 1. 执行核心业务更新</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;PAID&#39;</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">order_no</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;O41&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;UNPAID&#39;</span><span class="p">;</span>
+
+<span class="c1">-- 2. 在同一个本地事务里写入待发消息（以业务事件号 event_id 为唯一键防重）</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">outbox_message</span><span class="w"> </span><span class="p">(</span><span class="n">event_id</span><span class="p">,</span><span class="w"> </span><span class="n">topic</span><span class="p">,</span><span class="w"> </span><span class="n">payload</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="p">)</span>
+<span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;E8&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;order_paid_topic&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;{&quot;orderNo&quot;:&quot;O41&quot;,&quot;skuId&quot;:1001}&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;PENDING&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">NOW</span><span class="p">());</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+</code></pre></div>
+<ul>
+<li><strong>后台投递（Relay）</strong>：独立定时任务轮询 <code>status = 'PENDING'</code> 的记录投递到 MQ（更高性能的做法是用 <strong>Debezium / Canal 监听 MySQL binlog</strong> 异步读取 <code>outbox_message</code> 变更发 MQ，彻底消除轮询 DB 压力）；收到 Broker 落盘确认后，再把状态更新为 <code>SENT</code>。</li>
+<li><strong>端到端保证</strong>：投递端宁可重复发、绝不漏发（At-Least-Once）；下游消费端配合唯一键收件表做幂等（第 8 章），合在一起就是可靠的最终一致！</li>
+</ul>
 <section class="tl-lab" data-lab="dist-outbox" id="lab-dist-outbox" aria-labelledby="lab-dist-outbox-title"><div class="tl-header"><strong id="lab-dist-outbox-title">订单和待办之间的断电窗口</strong><button class="tl-reset" type="button" hidden aria-label="重置订单和待办之间的断电窗口">重置</button></div><div class="tl-hint">移动断电点，再让转发器补扫，比较漏发与重复投递。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
 
-<ol start="2">
-<li><strong>RocketMQ 事务消息</strong>：
-   - 把本地消息表下沉到了 Broker：先发一条对消费者不可见的<strong>半消息（Half Message）</strong> → 执行本地数据库事务 → 根据本地事务结果向 Broker 提交 <code>Commit</code> 或 <code>Rollback</code>。
-   - 如果本地事务提交后应用宕机没来得及发 Commit，Broker 会定时<strong>回查（Check）</strong>生产者的本地事务状态，补齐最终投递。</li>
-</ol>
-<h3 id="64-seata-at">6.4 Seata 四种模式与 AT 原理</h3>
-<p>Seata 是阿里开源的分布式事务框架，核心角色包括 <strong>TC（事务协调器）</strong>、<strong>TM（事务管理器，发起全局事务）</strong>、<strong>RM（资源管理器，管理各分支库）</strong>，支持四种模式：</p>
+<h4 id="2-rocketmq">2. RocketMQ 事务消息</h4>
+<p>RocketMQ 把本地消息表的状态管理下沉到了 Broker 侧，省去了业务方自建消息表和轮询任务：
+1. 生产者先向 Broker 发送一条对消费者不可见的<strong>半消息（Half Message）</strong>；
+2. 收到半消息写入成功后，生产者执行<strong>本地数据库事务</strong>；
+3. 本地事务提交成功则向 Broker 发 <code>Commit</code>（半消息变为可见，下游开始消费）；本地事务失败则发 <code>Rollback</code>（Broker 丢弃半消息）；
+4. <strong>事务回查（Transaction Check）</strong>：如果生产者本地事务提交后突然宕机，没来得及发 <code>Commit</code>，Broker 会在超时后主动回调任意一台存活的生产者实例，让它查业务库确认该事务到底提交没提交，从而补发最终决议。</p>
+<h3 id="64-seata-at-tc">6.4 Seata 四种模式与 AT 原理（含 TC 全局锁深度剖析）</h3>
+<p>Apache Seata 是阿里开源的分布式事务框架，核心由三个角色协作：
+- <strong>TM（Transaction Manager，事务管理器）</strong>：定义全局事务边界（开启、提交或回滚全局事务，通常就是加了 <code>@GlobalTransactional</code> 注解的入口服务）；
+- <strong>TC（Transaction Coordinator，事务协调器）</strong>：独立部署的 Seata Server，维护全局事务和分支事务状态，驱动全局提交/回滚，并<strong>集中管理全局锁</strong>；
+- <strong>RM（Resource Manager，资源管理器）</strong>：嵌入在各个微服务的数据源代理里，负责向 TC 注册分支、上报状态、申请全局锁以及执行二阶段提交/回滚。</p>
+<h4 id="seata-at">Seata AT 模式执行全流程</h4>
+<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="nd">@GlobalTransactional</span><span class="p">(</span><span class="n">rollbackFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Exception</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">createOrder</span><span class="p">(</span><span class="n">Order</span><span class="w"> </span><span class="n">order</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">orderService</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">order</span><span class="p">);</span><span class="w">          </span><span class="c1">// 分支 1：订单库（通过 HTTP/RPC Header 透传 XID）</span>
+<span class="w">    </span><span class="n">stockService</span><span class="p">.</span><span class="na">deduct</span><span class="p">(</span><span class="n">order</span><span class="p">.</span><span class="na">getSku</span><span class="p">());</span><span class="w"> </span><span class="c1">// 分支 2：库存库</span>
+<span class="w">    </span><span class="n">accountService</span><span class="p">.</span><span class="na">debit</span><span class="p">(</span><span class="n">order</span><span class="p">);</span><span class="w">         </span><span class="c1">// 分支 3：账户库</span>
+<span class="w">    </span><span class="c1">// 任一分支抛异常，TM 通知 TC，TC 通知所有已提交分支按 undo_log 反向补偿</span>
+<span class="p">}</span>
+</code></pre></div>
+<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
+    A["TM 向 TC 申请开启全局事务，拿到全局唯一 XID"] --&gt; B["一阶段（各分支 RM 代理数据源）：&lt;br/&gt;1. 解析 SQL，查询生成 beforeImage（前镜像）&lt;br/&gt;2. 执行业务 SQL，查询生成 afterImage（后镜像）&lt;br/&gt;3. 将前后镜像写入本库 undo_log 表&lt;br/&gt;4. 向 TC 注册分支并申请该行记录的【全局锁】&lt;br/&gt;5. 提交本地事务，释放数据库本地行锁"]
+    B --&gt; C{"所有分支都成功？"}
+    C --&gt;|是| D["二阶段提交（异步极快）：&lt;br/&gt;TC 立刻释放全局锁，异步通知各 RM 批量删除 undo_log"]
+    C --&gt;|否| E["二阶段回滚：&lt;br/&gt;RM 拿数据库当前行与 undo_log 的 afterImage 比对；&lt;br/&gt;若一致，按 beforeImage 生成反向 SQL 恢复并删日志；&lt;br/&gt;若不一致（发生旁路脏写），停止覆盖并告警转人工！"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
+<h4 id="seata-at-tc">核心深度：Seata AT 的 TC 全局锁如何防止“全局脏写”与“全局脏读”？</h4>
+<p>很多同学只背了“AT 一阶段提交释放了本地行锁”，面试官立刻会追问：<strong>“一阶段就把本地行锁放了，那另一个并发事务进来把这行数据改了怎么办？二阶段回滚不就把别人的修改覆盖掉了吗？”</strong></p>
+<p>这就是 <strong>Seata TC 全局锁（Global Lock）</strong> 存在的全部意义！看完整的并发时序推演：</p>
+<h5 id="1">1. 写隔离（防止全局脏写）</h5>
+<p>假设库存行 <code>id=1</code> 初始库存为 <code>100</code>。两个全局事务 <code>TX1</code>（扣 10）和 <code>TX2</code>（扣 20）同时到来：
+1. <code>TX1</code> 先拿到 MySQL <strong>本地行锁</strong>，把库存改成 <code>90</code>，写好 <code>undo_log</code>（before=100, after=90）；
+2. 在提交本地事务<strong>之前</strong>，<code>TX1</code> 的 RM 向 TC 申请 <code>table:stock, pk:1</code> 的<strong>全局锁</strong>，申请成功；随后 <code>TX1</code> 提交本地事务、<strong>释放 MySQL 本地行锁</strong>（但 <strong>TC 全局锁依然由 <code>TX1</code> 持有</strong>，直到全局事务二阶段结束！）；
+3. 此时 <code>TX2</code> 进来，成功拿到 MySQL 本地行锁，把库存改成 <code>70</code>，写好 <code>undo_log</code>；
+4. 在 <code>TX2</code> 提交本地事务<strong>之前</strong>，<code>TX2</code> 的 RM 向 TC 申请 <code>table:stock, pk:1</code> 的全局锁——<strong>发现已被 <code>TX1</code> 占用，申请失败！</strong>
+5. <code>TX2</code> 会不断重试等待全局锁（超过阈值则回滚自己的本地事务释放本地锁）；
+6. 假设此时 <code>TX1</code> 下游分支失败，需要全局回滚：<code>TX1</code> 来拿 MySQL 本地行锁（如果 <code>TX2</code> 正占着本地锁等全局锁，<code>TX2</code> 超时回滚让出本地锁，不会死锁！），拿到后校验当前行等于 <code>afterImage(90)</code>，安全恢复回 <code>100</code>，最后释放全局锁。</p>
+<p><strong>关键边界</strong>：TC 全局锁只能管住<strong>走 Seata 代理的全局事务</strong>！如果有一段没加 <code>@GlobalTransactional</code> 的普通本地业务 SQL（旁路写）直接改了 <code>id=1</code>，它不会去问 TC 要全局锁。此时只能靠二阶段回滚前的 <strong><code>afterImage</code> 校验</strong>兜底——发现当前值已被旁路修改，Seata 会直接报错拦截，绝不盲目拿旧镜像覆盖新数据。</p>
+<h5 id="2-select-for-update">2. 读隔离（默认读未提交，靠 <code>SELECT ... FOR UPDATE</code> 升级为读已提交）</h5>
+<ul>
+<li>在上述第 2 步之后、<code>TX1</code> 尚未全局提交之前，<code>TX1</code> 已经把 <code>90</code> 提交进了 MySQL。此时如果有一个普通查询 <code>SELECT stock FROM stock WHERE id = 1</code>，它会直接读到 <code>90</code>——如果 <code>TX1</code> 随后回滚，这就是<strong>全局脏读</strong>。因此 <strong>Seata AT 默认的全局隔离级别是读未提交（Read Uncommitted）</strong>。</li>
+<li>如果某个查询绝对不能容忍全局脏读（如资金核对），需要在 SQL 上加 <strong><code>SELECT ... FOR UPDATE</code></strong>（并且运行在 <code>@GlobalTransactional</code> 或 <code>@GlobalLock</code> 注解下）：Seata 代理会拦截 <code>SELECT FOR UPDATE</code>，先去向 TC 检查该行是否存在全局锁——如果 <code>TX1</code> 还没提交完，<code>SELECT FOR UPDATE</code> 会阻塞等待直到 <code>TX1</code> 全局提交或回滚释放全局锁，从而将全局隔离级别提升为<strong>读已提交（Read Committed）</strong>！</li>
+</ul>
+<section class="tl-lab" data-lab="dist-image" id="lab-dist-image" aria-labelledby="lab-dist-image-title"><div class="tl-header"><strong id="lab-dist-image-title">回滚前先比对余额</strong><button class="tl-reset" type="button" hidden aria-label="重置回滚前先比对余额">重置</button></div><div class="tl-hint">调整旁路写入的金额，对照镜像校验与直接覆盖。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
+
+<h4 id="seata">Seata 四种模式横向对比</h4>
 <table>
 <thead>
 <tr>
@@ -59,69 +236,51 @@
 <tbody>
 <tr>
 <td><strong>AT</strong></td>
-<td>代理数据源，自动生成 <code>undo_log</code> 反向 SQL 补偿</td>
-<td>极低（加注解即可）</td>
-<td>读未提交（加全局锁可到读已提交）</td>
-<td>关系型数据库常规跨库业务（首选）</td>
+<td>代理数据源一阶段提交 + <code>undo_log</code> + TC 全局锁</td>
+<td>极低（加注解）</td>
+<td>默认读未提交；<code>FOR UPDATE</code> 达读已提交</td>
+<td>绝大多数关系型数据库跨库业务（首选）</td>
 </tr>
 <tr>
 <td><strong>TCC</strong></td>
-<td>手写 Try / Confirm / Cancel 三套接口</td>
+<td>手写 Try / Confirm / Cancel + <code>tcc_fence</code> 防护</td>
 <td>高</td>
-<td>业务层预留隔离</td>
-<td>高并发核心交易（金融、库存）</td>
+<td>业务层资源预留隔离</td>
+<td>高并发核心交易（金融扣款、秒杀库存）</td>
 </tr>
 <tr>
 <td><strong>SAGA</strong></td>
 <td>状态机编排长事务 + 逆序补偿</td>
 <td>中（需写补偿）</td>
-<td>无隔离（中间态可见）</td>
-<td>跨多服务/外部系统的长链路</td>
+<td>无隔离（需业务语义锁）</td>
+<td>跨多服务/外部第三方系统的长链路</td>
 </tr>
 <tr>
 <td><strong>XA</strong></td>
-<td>数据库原生 2PC</td>
+<td>数据库原生 2PC（由 Seata 托管协调）</td>
 <td>极低</td>
-<td>强一致（串行/可重复读）</td>
-<td>强一致且并发不高的场景</td>
+<td>强一致（数据库原生隔离）</td>
+<td>对强一致要求极高且并发不大的传统业务</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Seata AT 代码示例</strong>：</p>
-<div class="codehilite" data-lang="java"><pre><code class="language-java"><span class="nd">@GlobalTransactional</span><span class="p">(</span><span class="n">rollbackFor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Exception</span><span class="p">.</span><span class="na">class</span><span class="p">)</span>
-<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">createOrder</span><span class="p">(</span><span class="n">Order</span><span class="w"> </span><span class="n">order</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-<span class="w">    </span><span class="n">orderService</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">order</span><span class="p">);</span><span class="w">          </span><span class="c1">// 分支 1：订单库</span>
-<span class="w">    </span><span class="n">stockService</span><span class="p">.</span><span class="na">deduct</span><span class="p">(</span><span class="n">order</span><span class="p">.</span><span class="na">getSku</span><span class="p">());</span><span class="w"> </span><span class="c1">// 分支 2：库存服务（通过 XID 传播全局事务）</span>
-<span class="w">    </span><span class="n">accountService</span><span class="p">.</span><span class="na">debit</span><span class="p">(</span><span class="n">order</span><span class="p">);</span><span class="w">         </span><span class="c1">// 分支 3：账户服务</span>
-<span class="w">    </span><span class="c1">// 任一分支抛异常，TC 通知所有已提交分支按 undo_log 反向回滚</span>
-<span class="p">}</span>
-</code></pre></div>
-<p><strong>Seata AT 原理与镜像校验</strong>：</p>
-<figure class="mermaid-diagram" data-diagram-type="flowchart"><pre class="mermaid" aria-label="流程图">flowchart TD
-    A["TM 向 TC 申请全局事务 XID"] --&gt; B["一阶段：各 RM 解析 SQL，保存 beforeImage 和 afterImage 到 undo_log，申请全局锁并提交本地事务"]
-    B --&gt; C{"所有分支都成功？"}
-    C --&gt;|是| D["二阶段提交：TC 异步通知各 RM 删除 undo_log 并释放全局锁"]
-    C --&gt;|否| E["二阶段回滚：RM 校验当前行是否等于 afterImage，一致则按 beforeImage 反向恢复并删日志"]</pre><figcaption class="mermaid-error">图表未能渲染，请重新打开本页。</figcaption></figure>
-<p>关键细节：一阶段就提交本地事务释放了数据库锁，避免了 2PC 的长时间阻塞；但二阶段回滚前必须拿<strong>数据库当前记录与 <code>undo_log</code> 中的 <code>afterImage</code> 做比对</strong>——如果期间有绕过 Seata 的旁路 SQL 修改了这行数据（脏写），校验就会失败并告警转人工处理，绝不会盲目拿旧镜像覆盖新数据。</p>
-<section class="tl-lab" data-lab="dist-image" id="lab-dist-image" aria-labelledby="lab-dist-image-title"><div class="tl-header"><strong id="lab-dist-image-title">回滚前先比对余额</strong><button class="tl-reset" type="button" hidden aria-label="重置回滚前先比对余额">重置</button></div><div class="tl-hint">调整旁路写入的金额，对照镜像校验与直接覆盖。</div><div class="tl-body"><noscript>启用 JavaScript 后可以运行演示。</noscript></div></section>
-
 <h3 id="65">6.5 分布式事务选型指南</h3>
-<ul>
-<li><strong>能拆成最终一致，优先用本地消息表 / RocketMQ 事务消息</strong>（吞吐最高、系统解耦、运维简单）；</li>
-<li><strong>常规微服务跨库同步调用</strong>，优先 <strong>Seata AT</strong>（无业务侵入、开发成本低）；</li>
-<li><strong>高并发核心资金/库存链路</strong>，选 <strong>TCC</strong>（不占数据库长锁，性能高，但要写齐幂等、空回滚、防悬挂）；</li>
-<li><strong>跨外部系统/长流程审批履约</strong>，选 <strong>Saga</strong>（逆序补偿）。</li>
-</ul>
+<ol>
+<li><strong>能异步最终一致，坚决不上同步分布式事务</strong>：80% 的场景用 <strong>本地消息表</strong> 或 <strong>RocketMQ 事务消息</strong> + 下游幂等，吞吐最高、系统完全解耦；</li>
+<li><strong>常规微服务同步跨库调用</strong>：优先 <strong>Seata AT</strong>，几乎零代码改造；</li>
+<li><strong>高并发核心资金/库存链路</strong>：选 <strong>TCC</strong>，性能高、无数据库长锁，但必须配齐 <code>tcc_fence</code> 幂等/空回滚/防悬挂；</li>
+<li><strong>超长链路或跨外部系统</strong>：选 <strong>Saga</strong>（复杂流程用编排式状态机，简单通知用协同式事件）。</li>
+</ol>
 <h3 id="66">6.6 面试追问与常见坑</h3>
 <ul>
-<li><strong>问：TCC 的空回滚和悬挂是什么，怎么解决？</strong></li>
-<li>答：空回滚是 Try 没到就收到 Cancel；悬挂是空回滚完成后迟到的 Try 又到了。通过维护一张事务状态控制表解决：Cancel 找不到 Try 记录就记一条 <code>CANCELLED</code> 直接返回；Try 执行前先查表，若已是 <code>CANCELLED</code> 则直接拒绝。</li>
-<li><strong>问：Seata AT 和传统 2PC（XA）最大的区别是什么？</strong></li>
-<li>答：XA 一阶段不提交本地事务，一直占着数据库行锁直到二阶段结束；Seata AT 一阶段就把本地事务提交释放了数据库锁，靠 <code>undo_log</code> 前后镜像和 TC 全局锁在二阶段做反向 SQL 补偿，吞吐量高得多。</li>
-<li><strong>问：本地消息表怎么保证消息不丢？</strong></li>
-<li>答：业务更新和写消息表在同一个本地事务里原子提交，保证不漏写；后台定时扫描未发送消息重试，保证至少投递一次；下游消费端做幂等，保证重复投递不出错。</li>
+<li><strong>问：TCC 的空回滚和防悬挂是怎么落地的？</strong></li>
+<li>答：在参与者本地库建一张以 <code>(xid, branch_id)</code> 为主键的 <code>tcc_fence_log</code> 控制表，与业务 SQL 在同一个本地事务里提交。Cancel 找不到 Try 记录时，插入一条 <code>SUSPENDED</code> 墓碑记录直接返回成功（解决空回滚）；迟到的 Try 执行前插入/查询控制表，发现已有 <code>SUSPENDED</code> 记录就直接拒绝（解决悬挂）。</li>
+<li><strong>问：Seata AT 一阶段释放了本地锁，怎么防止别的事务把数据改脏？</strong></li>
+<li>答：靠 <strong>TC 全局锁</strong>。一阶段本地提交前必须向 TC 拿到该行记录的全局锁，并在整个全局事务结束前一直持有；其他全局事务修改同一行在本地提交前必须先拿全局锁，拿不到就等待/回滚；对旁路写则靠二阶段回滚前比对 <code>afterImage</code> 拦截，防脏读则靠 <code>@GlobalLock</code> + <code>SELECT ... FOR UPDATE</code>。</li>
+<li><strong>问：Saga 的编排式和协同式各有什么优缺点？</strong></li>
+<li>答：编排式有中央状态机统一调度，流程清晰、易监控排障，适合复杂长链路，但编排器需高可用；协同式靠 MQ 事件驱动，无中心节点、服务解耦，但链路长了逻辑分散、难追踪、易产生循环依赖。</li>
 </ul>
-<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61-tcc">6.1 TCC：业务层面的两阶段预留与补偿</a></li><li class="lv3"><a href="#62-saga">6.2 SAGA：长事务与逆序补偿</a></li><li class="lv3"><a href="#63-rocketmq">6.3 最终一致方案：本地消息表与 RocketMQ 事务消息</a></li><li class="lv3"><a href="#64-seata-at">6.4 Seata 四种模式与 AT 原理</a></li><li class="lv3"><a href="#65">6.5 分布式事务选型指南</a></li><li class="lv3"><a href="#66">6.6 面试追问与常见坑</a></li></ul></div></aside></div>'
+<hr /></div></div><div class="chapter-complete-bottom"><button type="button" id="completeChapterBottom" class="complete-bottom-btn" disabled>✓ 完成本章一轮</button><span class="complete-bottom-hint">读完点一下即可记录；停留 20 秒并读到文末也会自动记一次</span></div><nav class="chapter-nav" aria-label="章节导航"><a class="nav-toc" href="index.html" target="_blank" rel="noopener noreferrer">目录</a><a class="nav-prev" data-chapter-nav="prev" href="chapter-05.html" target="_blank" rel="noopener noreferrer">← 上一章</a><a class="nav-next" data-chapter-nav="next" href="chapter-07.html" target="_blank" rel="noopener noreferrer">下一章 →</a></nav></main><aside class="sol-rail sol-rail-right shelf-page-rail" aria-label="本页目录"><div class="sol-rail-title">本页目录</div><div class="toc"><ul><li class="lv3"><a href="#61-tcc">6.1 TCC：业务层面的两阶段预留与补偿</a></li><li class="lv3"><a href="#62-saga-vs">6.2 SAGA：长事务逆序补偿与编排 vs 协同</a></li><li class="lv3"><a href="#63-rocketmq">6.3 最终一致方案：本地消息表与 RocketMQ 事务消息</a></li><li class="lv3"><a href="#64-seata-at-tc">6.4 Seata 四种模式与 AT 原理（含 TC 全局锁深度剖析）</a></li><li class="lv3"><a href="#65">6.5 分布式事务选型指南</a></li><li class="lv3"><a href="#66">6.6 面试追问与常见坑</a></li></ul></div></aside></div>'
 <script>function fetchWithTimeout(input,options,timeout=12000){const controller=new AbortController();const request=Object.assign({},options||{},{signal:controller.signal});const timer=setTimeout(()=>controller.abort(),timeout);return fetch(input,request).finally(()=>clearTimeout(timer));}function readableError(error,fallback){return error&&error.name==='AbortError'?'请求超时，请检查网络后重试':(error&&error.message)||fallback;}var guestAuth=window.InterviewForgeGuestAuth;var authStatus='checking';var chapterSessionKey='';function paintChapterAuth(session){authStatus=session&&session.status||'error';document.body.classList.remove('auth-checking','is-authenticated','is-guest','auth-error');document.body.classList.add(authStatus==='authenticated'?'is-authenticated':authStatus==='guest'?'is-guest':'auth-error');var gate=document.getElementById('chapterGuestGate');gate.hidden=authStatus==='authenticated';document.getElementById('chapterGuestTitle').textContent=authStatus==='error'?'登录状态暂未确认':'游客模式';document.getElementById('chapterGuestCopy').textContent=authStatus==='error'?'正文仍可直接阅读。当前网络暂时无法确认账号状态，可稍后重试，或先登录/注册；完成后会回到本章。':'本章正文可直接阅读；登录后可记录轮次、收藏并安排复习。';var page=location.pathname+location.search+location.hash;document.getElementById('chapterGuestLogin').href=guestAuth.authHref('../../pages/login.html',page);document.getElementById('chapterGuestRegister').href=guestAuth.authHref('../../pages/register.html',page);if(authStatus!=='authenticated'){status.textContent=authStatus==='error'?'账号状态未确认 · 正文可阅读':'游客模式 · 正文可阅读';dueLine.textContent='登录后查看复习安排';notice.hidden=true;button.disabled=false;document.getElementById('completeChapterBottom').disabled=false;document.getElementById('favoriteChapter').disabled=false;}}async function requireChapterAuth(feature){try{await guestAuth.requireUser(feature);return true}catch(_){return false}}function handleChapterSession(session){if(!session||session.status==='checking')return;paintChapterAuth(session);if(session.status!=='authenticated'){chapterSessionKey='';return}var key=String(session.user&&(session.user.id||session.user.username)||'authenticated');if(chapterSessionKey===key)return;chapterSessionKey=key;loadStatus();}document.addEventListener('interviewforge:auth-change',function(event){if(event&&event.detail&&event.detail.status!=='checking')handleChapterSession(event.detail);});const topicRail=document.querySelector('.shelf-topic-rail');if(topicRail&&window.matchMedia('(max-width: 1280px)').matches)topicRail.open=false;const contentId="distributed-basics:06",moduleId="distributed-basics";const button=document.getElementById('completeChapter'),status=document.getElementById('chapterStatus'),notice=document.getElementById('chapterNotice'),toast=document.getElementById('chapterToast'),dueLine=document.getElementById('chapterDue');let chapterRounds=0;const notify=(message,kind)=>{if(window.InterviewForgeUI)window.InterviewForgeUI.showToast(toast,message,kind,0);else toast.textContent=message};const shortTime=(value)=>{if(!value)return '';return InterviewForgeTime.formatDateTime(value,{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})};async function loadStatus(){if(authStatus!=='authenticated'){paintChapterAuth(guestAuth.getState());return}try{const [libraryResponse,dailyResponse]=await Promise.all([guestAuth.request('/api/library',{cache:'no-store'}),guestAuth.request(`/api/daily?module=${encodeURIComponent(moduleId)}`,{cache:'no-store'})]);if(!libraryResponse.ok||!dailyResponse.ok)throw new Error();const data=await libraryResponse.json();const daily=await dailyResponse.json();const info=data.contents[contentId]||{rounds:0,last_activity_at:null};chapterRounds=Number(info.rounds||0);status.textContent=`已完成 ${info.rounds||0} 轮${info.last_activity_at?' · 最近 '+shortTime(info.last_activity_at):''}`;button.disabled=false;notice.hidden=true;const dueItem=daily.contents.find(item=>item.content_id===contentId);if(dueItem){const overdue=dueItem.due_date<daily.today;dueLine.textContent=`下次复习：${String(dueItem.due_date).slice(5)}${overdue?'（已逾期）':''}`;dueLine.classList.toggle('due-overdue',overdue)}else{dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}catch(error){if(error&&error.category==='unauthorized'){paintChapterAuth(guestAuth.getState());return}status.textContent='暂时无法读取本章记录';button.disabled=true;notice.hidden=false;notice.textContent='暂时无法连接学习服务，请检查网络后重试。';toast.textContent=readableError(error, '暂时无法连接学习服务');dueLine.textContent='下次复习：—';dueLine.classList.remove('due-overdue')}}button.addEventListener('click',async()=>{if(!await requireChapterAuth('记录本章学习进度'))return;if(!button.dataset.fsrsRating){const picker=document.createElement('div');picker.className='review-rating-picker';picker.setAttribute('role','group');picker.setAttribute('aria-label','本次复习记忆情况');const prompt=document.createElement('span');prompt.textContent='回忆得怎样？';picker.appendChild(prompt);[['1','忘了'],['2','有点困难'],['3','记得'],['4','很轻松']].forEach(([grade,label])=>{const choice=document.createElement('button');choice.type='button';choice.textContent=label;choice.addEventListener('click',()=>{picker.remove();button.hidden=false;button.dataset.fsrsRating=grade;button.click()});picker.appendChild(choice)});button.hidden=true;button.parentNode.insertBefore(picker,button.nextSibling);return}const rating=Number(button.dataset.fsrsRating);delete button.dataset.fsrsRating;const previousStatus=status.textContent,previousDue=dueLine.textContent;chapterRounds+=1;status.textContent=`已完成 ${chapterRounds} 轮 · 正在同步…`;button.disabled=true;button.textContent='记录中…';notify('学习记录正在保存…','');try{const response=await guestAuth.request('/api/content/complete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({module_id:moduleId,content_id:contentId,rating:rating})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||'记录失败，请检查网络后重试');const next=result.next_due?`（下次复习 ${String(result.next_due).slice(5)}）`:'';chapterRounds=Number(result.round_no||chapterRounds);const ratingName={again:'忘了',hard:'有点困难',good:'记得',easy:'很轻松'}[result.rating_name]||'当前评分';notify(result.already_reviewed_today?`今天已记录过本章评分，沿用「${ratingName}」${next}`:`已记录第 ${result.round_no} 轮（${ratingName}）${next}`,'success');button.textContent='完成本章一轮';await loadStatus()}catch(error){chapterRounds=Math.max(0,chapterRounds-1);status.textContent=previousStatus;dueLine.textContent=previousDue;notify(readableError(error,'记录失败，请检查网络后重试'),'error');button.disabled=false;button.textContent='完成本章一轮'}});
 // ---- Ctrl+← / Ctrl+→ 切换上下章（与力扣一致）----
 (function(){
