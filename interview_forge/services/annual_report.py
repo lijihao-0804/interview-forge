@@ -369,4 +369,23 @@ def build_annual_report(
     stats["firsts"] = firsts
     stats["latest_activity"] = latest_activity
     stats["year"] = year
+    stats["scope"] = {
+        "calendar": "calendar_year",
+        "timezone": "Asia/Shanghai",
+        "start": f"{year}-01-01",
+        "end": f"{year}-12-31",
+        "active_day_sources": [
+            "view",
+            "complete",
+            "study_duration",
+            "submission",
+            "review",
+        ],
+        "module_events": "view_and_complete_event_rows",
+        "distinct_targets": {
+            "problems": int(stats["total_problems"]),
+            "contents": int(stats["total_contents"]),
+            "modules": int(stats["module_count"]),
+        },
+    }
     return stats

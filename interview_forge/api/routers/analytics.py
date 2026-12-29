@@ -21,6 +21,26 @@ def _handled(exc: BaseException, *, write: bool = False):
     return service_error(exc, write=write) or error_response("服务暂时不可用", 500)
 
 
+def _current_snapshot(db_path):
+    """Return safe identity fields for the current diagnosis snapshot.
+
+    The snapshot hash never leaves the server; callers only need a boolean
+    match and the human-readable data cutoff.
+    """
+    try:
+        context = compile_learning_context(
+            analytics_cached(db_path),
+            task="learning_diagnosis",
+            budget_tier="small",
+        )
+    except Exception:  # noqa: BLE001 - recent history must remain readable
+        return None, None
+    snapshot_hash = context.get("snapshot_hash") if isinstance(context, dict) else None
+    return (str(snapshot_hash) if snapshot_hash else None), (
+        context.get("data_as_of") if isinstance(context, dict) else None
+    )
+
+
 @router.get("/api/coach/analytics")
 def analytics(request: Request):
     user, denied = require_user(request)
@@ -54,7 +74,16 @@ def recent(request: Request):
     if denied is not None:
         return denied
     try:
-        return json_response(get_recent_ai_tasks(user_db(user), str(user["username"]), str(user["role"]), effective_ai_daily_limit(user)))
+        db_path = user_db(user)
+        current_hash, current_as_of = _current_snapshot(db_path)
+        return json_response(get_recent_ai_tasks(
+            db_path,
+            str(user["username"]),
+            str(user["role"]),
+            effective_ai_daily_limit(user),
+            current_snapshot_hash=current_hash,
+            current_data_as_of=current_as_of,
+        ))
     except BaseException as exc:
         return _handled(exc)
 
@@ -65,9 +94,14 @@ def task(request: Request, task_id: str):
     if denied is not None:
         return denied
     try:
-        value = get_ai_task(user_db(user), task_id, str(user["role"]), effective_ai_daily_limit(user))
+        db_path = user_db(user)
+        value = get_ai_task(db_path, task_id, str(user["role"]), effective_ai_daily_limit(user))
         if value is None:
             return error_response("任务不存在或已过期", 404)
+        current_hash, _ = _current_snapshot(db_path)
+        value["matches_current_snapshot"] = (
+            None if not current_hash else value.get("snapshot_hash") == current_hash
+        )
         return json_response(value)
     except BaseException as exc:
         return _handled(exc)

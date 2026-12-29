@@ -840,6 +840,20 @@ def dashboard_data(db_path: Path = DB_PATH) -> dict[str, object]:
         }
         for offset in range((end - base).days + 1)
     ]
+    activity_window = {
+        "basis": "rolling_days",
+        "timezone": "Asia/Shanghai",
+        "start": base.isoformat(),
+        "end": end.isoformat(),
+        "days": len(activity),
+        "max_days": 365,
+        "nonzero_days": sum(
+            1 for item in activity
+            if item["viewed"] or item["rounds"] or item["submits"]
+        ),
+        "includes_zero_volume_days": True,
+        "counts": ["view", "round", "submit"],
+    }
     # 连续学习天数：从今天（今天无记录则从昨天）往回数连续有活动的天数。
     streak = 0
     cursor = server_runtime.business_now().date()
@@ -935,6 +949,7 @@ def dashboard_data(db_path: Path = DB_PATH) -> dict[str, object]:
         "recent": recent,
         "recent_submissions": recent_submissions,
         "activity": activity,
+        "activity_window": activity_window,
         "marks": server_runtime.problem_marks(db_path),
         "submissions": submissions_payload,
     }

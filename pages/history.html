@@ -15,6 +15,8 @@
 <script src="../assets/guest-auth.js?v=2"></script>
 <script src="../assets/study-lists.js?v=1"></script>
 <style>
+body[data-forge-page="history"] .columns {align-items:start}
+body[data-forge-page="history"] .days-collapse-top {min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--brand);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 body[data-forge-page="history"] .history-state {display:grid;justify-items:center;gap:8px;min-width:0;margin:15px 0 18px;padding:34px 20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);text-align:center}
 body[data-forge-page="history"] .history-state strong {font-size:17px;line-height:1.45;color:var(--text)}
 body[data-forge-page="history"] .history-state p {max-width:56ch;color:var(--muted);overflow-wrap:anywhere}
@@ -51,7 +53,7 @@ body[data-forge-page="history"] .notice .round-button {display:inline-flex;align
   </section>
   <div class="columns" id="historyColumns" hidden>
     <section class="card" aria-label="近一年学习日">
-      <div class="list-head"><h2>学习日历</h2><span class="muted">浏览量包含题目和章节</span></div>
+      <div class="list-head"><h2>学习日历</h2><span class="muted">近 365 天滚动窗口 · 浏览量包含题目和章节</span><button class="days-collapse-top" type="button" id="collapseDaysTop" hidden>收起列表</button></div>
       <ul id="dayList"></ul>
       <button class="more-days" type="button" id="moreDays" aria-controls="dayList" hidden></button>
     </section>
@@ -129,18 +131,22 @@ function renderDays(days){
       <span class="muted">浏览 ${esc(day.viewed || 0)} · 完成 ${esc(day.rounds || 0)} · 提交 ${esc(day.submits || 0)}</span></div></li>`;
   }).join('') || '<li class="empty">还没有学习记录</li>';
   const limit = 7;
+  const collapseTop = document.getElementById('collapseDaysTop');
   function expand(on){
     Array.from(list.children).forEach((el, i) => { el.hidden = !on && i >= limit; });
     moreDays.hidden = days.length <= limit;
     moreDays.setAttribute('aria-expanded', String(on));
     moreDays.textContent = on ? '收起' : '查看近一年全部 ' + days.length + ' 个学习日';
+    if (collapseTop) collapseTop.hidden = !on || days.length <= limit;
   }
   expand(false);
-  moreDays.onclick = () => {
+  const toggleDays = () => {
     const on = moreDays.getAttribute('aria-expanded') !== 'true';
     expand(on);
     if (!on) moreDays.scrollIntoView({block:'nearest'});
   };
+  moreDays.onclick = toggleDays;
+  if (collapseTop) collapseTop.onclick = toggleDays;
   revealDate();
 }
 function revealDate(){

@@ -307,7 +307,12 @@ def _public_task(row: sqlite3.Row, *, include_context: bool = True) -> dict[str,
     return payload
 
 
-def _public_history_task(row: sqlite3.Row, *, is_latest: bool) -> dict[str, Any]:
+def _public_history_task(
+    row: sqlite3.Row,
+    *,
+    is_latest: bool,
+    current_snapshot_hash: str | None = None,
+) -> dict[str, Any]:
     """Small history projection: display data only, without context or tracing metadata."""
     task = _public_task(row, include_context=False)
     context = _parse_json_column(row, "context_preview", {})
@@ -319,6 +324,10 @@ def _public_history_task(row: sqlite3.Row, *, is_latest: bool) -> dict[str, Any]
     } | {
         "data_as_of": context.get("data_as_of") if isinstance(context, Mapping) else None,
         "is_latest": is_latest,
+        "matches_current_snapshot": (
+            None if not current_snapshot_hash
+            else str(row["snapshot_hash"]) == current_snapshot_hash
+        ),
     }
 
 
@@ -594,7 +603,13 @@ def get_ai_task(
 
 
 def get_recent_ai_tasks(
-    db_path: Path, username: str, role: str, daily_limit: int | None = None
+    db_path: Path,
+    username: str,
+    role: str,
+    daily_limit: int | None = None,
+    *,
+    current_snapshot_hash: str | None = None,
+    current_data_as_of: str | None = None,
 ) -> dict[str, Any]:
     recover_ai_tasks(db_path)
     with closing(_open_ai_db(db_path)) as connection:
@@ -603,9 +618,14 @@ def get_recent_ai_tasks(
         ).fetchall()
     return {
         "items": [
-            _public_history_task(row, is_latest=(index == 0))
+            _public_history_task(
+                row,
+                is_latest=(index == 0),
+                current_snapshot_hash=current_snapshot_hash,
+            )
             for index, row in enumerate(rows)
         ],
+        "current_data_as_of": current_data_as_of,
         "capability": ai_capability(username, role, daily_limit),
         "quota": get_ai_quota(db_path, role, daily_limit=daily_limit),
     }

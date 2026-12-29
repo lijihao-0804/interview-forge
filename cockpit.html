@@ -1033,8 +1033,14 @@ html:has(#annual-dialog[open]),body:has(#annual-dialog[open]) {overflow:hidden}
     renderAiList("ai-actions", result.actions, "暂无行动建议");
     renderAiList("ai-gaps", result.data_gaps, "本次没有额外数据缺口");
     var asOf = task && (task.data_as_of || (task.context_preview && task.context_preview.data_as_of));
+    var snapshotNote = "";
+    if (task && task.matches_current_snapshot === false) {
+      snapshotNote = " · 历史快照（早于当前进度，可点「重新分析」更新）";
+    } else if (task && task.matches_current_snapshot === true) {
+      snapshotNote = " · 与当前进度一致";
+    }
     document.getElementById("ai-confidence").textContent =
-      "置信度：" + aiText(result.confidence, "low") + (asOf ? " · 数据截至：" + asOf : "");
+      "置信度：" + aiText(result.confidence, "low") + (asOf ? " · 快照时间：" + asOf : "") + snapshotNote;
   }
 
   function renderAiError(payload) {

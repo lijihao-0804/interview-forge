@@ -93,7 +93,8 @@
       ${recap.streak.length>1 ? metric(recap.streak.length,"天") : metric(recap.months,"个月")}
       <p>${recap.streak.length>1 ? date(recap.streak[0])+' 到 '+date(recap.streak.at(-1))+'，<br>这段时间你每天都在学习。' :
         '第一条学习记录在 '+date(active[0])+'。'}</p>
-      <p class="legend"><i></i>有记录${Object.values(d.daily_seconds||{}).some(n=>n>=3600)?'<i></i>满一小时':''}${recap.streak.length>1?'<i class="run"></i>最长连续':''}</p>`,
+      <p class="legend"><i></i>有记录${Object.values(d.daily_seconds||{}).some(n=>n>=3600)?'<i></i>满一小时':''}${recap.streak.length>1?'<i class="run"></i>最长连续':''}</p>
+      <p class="hint">按 ${year} 自然年有学习记录的天数统计（与学习记录页的近 365 天滚动窗口口径略有差异）</p>`,
       `<div class="months">${cells}</div>
       <div id="zoom" hidden><div class="zoom-head">
         <button class="glass round" aria-label="上个月" data-shift="-1">${icon("back")}</button>
@@ -110,7 +111,7 @@
     const share = d.module_events ? Math.round(100*rows[0][1]/d.module_events) : null;
     return chapter("topics","学习方向",
       `<h2>你最常翻开的书</h2><p class="book-title">${title(rows[0][0])}</p>
-      <p>浏览和完成记录共 <strong>${count(rows[0][1])}</strong> 次${share!=null?'，<br>占所有方向的 <strong>'+share+'%</strong>':''}。</p>
+      <p>浏览和完成记录共 <strong>${count(rows[0][1])}</strong> 次${share!=null?'，<br>占所有方向的 <strong>'+share+'%</strong>':''}（含重复浏览与多轮复习，非独立题数）。</p>
       ${facts([["学习方向",d.module_count?fmt(d.module_count)+" 个":null],["书架内容",d.total_contents?fmt(d.total_contents)+" 项":null],["Hot 100 题目",d.total_problems?fmt(d.total_problems)+" 道":null]])}`,
       `<ol class="ranking">${rows.slice(0,6).map(([id,val],i) =>
         `<li><div><span>${title(id)}</span><b>${fmt(val)} 次</b></div>
@@ -376,16 +377,7 @@
     cancelAnimationFrame(counterFrame);
     const all = Array.from(page.querySelectorAll(".count"));
     if (!all.length) return;
-    const start=performance.now();
-    function update(now) {
-      const p=still?1:Math.max(0,Math.min(1,(now-start-140)/910));
-      all.forEach(el=>{
-        const n=+el.dataset.value;
-        el.textContent=fmt(p===1?n:Math.round((1-Math.pow(1-p,4))*n));
-      });
-      if (p<1) counterFrame=requestAnimationFrame(update);
-    }
-    update(start);
+    all.forEach(el => { el.textContent = fmt(+el.dataset.value); });
   }
   function go(n) {
     if (n===index || !pages[n]) return;

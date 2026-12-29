@@ -858,9 +858,23 @@ class StudyHandler(SimpleHTTPRequestHandler):
         # /api/coach/insights/recent：页面刷新时恢复最近任务，不触发模型调用。
         if parsed.path == "/api/coach/insights/recent":
             try:
+                current_hash = None
+                current_as_of = None
+                try:
+                    current_context = compile_learning_context(
+                        analytics_cached(db),
+                        task="learning_diagnosis",
+                        budget_tier="small",
+                    )
+                    current_hash = str(current_context.get("snapshot_hash") or "") or None
+                    current_as_of = current_context.get("data_as_of")
+                except Exception:  # noqa: BLE001 - history stays readable if analytics is unavailable
+                    pass
                 self.send_json(get_recent_ai_tasks(
                     db, str(user["username"]), str(user["role"]),
                     effective_ai_daily_limit(user),
+                    current_snapshot_hash=current_hash,
+                    current_data_as_of=current_as_of,
                 ))
             except sqlite3.Error:
                 self.send_json({"error": "分析记录暂时不可用"}, HTTPStatus.INTERNAL_SERVER_ERROR)
@@ -874,6 +888,18 @@ class StudyHandler(SimpleHTTPRequestHandler):
             if task is None:
                 self.send_json({"error": "任务不存在或已过期"}, HTTPStatus.NOT_FOUND)
             else:
+                try:
+                    current_context = compile_learning_context(
+                        analytics_cached(db),
+                        task="learning_diagnosis",
+                        budget_tier="small",
+                    )
+                    current_hash = str(current_context.get("snapshot_hash") or "")
+                    task["matches_current_snapshot"] = (
+                        bool(current_hash) and task.get("snapshot_hash") == current_hash
+                    )
+                except Exception:  # noqa: BLE001 - task state stays readable
+                    task["matches_current_snapshot"] = None
                 self.send_json(task)
             return
         # /api/health：健康检查 —— 只回存活状态，不暴露库文件名等内部信息。
