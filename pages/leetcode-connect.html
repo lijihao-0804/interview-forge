@@ -19,11 +19,17 @@ a{color:var(--brand);text-decoration:none}
 .step b{display:block;margin-bottom:5px}
 code{background:var(--brand-soft);color:var(--brand);padding:.12em .4em;border-radius:5px;font-size:.92em}
 input[type=password]{width:100%;margin:6px 0;padding:9px 11px;border:1px solid var(--line);border-radius:9px;color:var(--text);background:var(--soft);font:inherit}
-button{margin:6px 6px 0 0;padding:8px 14px;border:1px solid var(--line);border-radius:9px;color:var(--text);background:var(--panel);cursor:pointer;font:inherit}
+button{margin:6px 6px 0 0;padding:8px 14px;border:1px solid var(--line);border-radius:9px;color:var(--text);background:var(--panel);cursor:pointer;font:inherit;max-width:100%;white-space:normal}
 button:hover{border-color:var(--brand);color:var(--brand)}
 button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
 button.primary:hover{filter:brightness(1.06)}
 button.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 40%,var(--line))}
+.disclosure,.step{overflow-wrap:anywhere}
+.disclosure-list{display:grid;gap:9px;margin:11px 0 0;padding-left:1.2em}
+.disclosure-list li{padding-left:2px}
+.disclosure-list b{color:var(--text)}
+.disclosure-list .muted{margin:3px 0 0}
+.sync-note{margin:8px 0 0;line-height:1.65}
 #status{margin-top:14px;padding:11px 13px;border-radius:10px;display:none}
 #status.ok{display:block;color:var(--success);background:var(--success-soft);border:1px solid color-mix(in srgb,var(--success) 40%,var(--line))}
 #status.err{display:block;color:var(--danger);background:var(--danger-soft);border:1px solid color-mix(in srgb,var(--danger) 40%,var(--line))}
@@ -43,6 +49,14 @@ padding:2px 8px;border-radius:6px;transition:background-color .15s ease}
 .page-nav a:hover{background:var(--brand-soft);text-decoration:none}
 .page-nav span[aria-current]{color:var(--text);font-weight:600}
 .page-nav>span[aria-hidden]{opacity:.45}
+@media(max-width:420px){
+  .shell{width:min(100% - 20px,880px);padding:18px 0 44px}
+  .card{padding:18px 16px}
+  h1{font-size:25px}
+  h2{font-size:18px}
+  .step{padding:12px}
+  .disclosure-list{padding-left:1.05em}
+}
 </style>
 <link rel="stylesheet" href="../assets/workspace-layout.css?v=20261118-study">
 <link rel="stylesheet" href="../assets/forge-view.css?v=2">
@@ -61,15 +75,19 @@ padding:2px 8px;border-radius:6px;transition:background-color .15s ease}
 
     <div class="auth-gate" id="authGate" hidden><p id="authGateCopy">游客可阅读全部说明。保存凭证、清除连接和同步提交需要先登录。</p><div class="auth-gate-actions"><a id="authLogin" href="/pages/login.html">登录</a><a class="primary" id="authRegister" href="/pages/register.html">注册</a></div></div>
 
-    <section class="disclosure">
-      <h2>连接前须知</h2>
-      <p>力扣没有第三方授权（OAuth），连接需要<b>导入你的登录会话</b>。登录会话相当于凭证，请勿分享给他人。请先确认当前站点和 HTTPS 地址。</p>
-      <p class="muted">会话通过 HTTPS 传输，保存在服务器端当前账号的数据库中，仅用于同步提交记录。凭证不会在页面回显，可随时清除。本站不会自动提交代码，请在力扣官网提交。</p>
+    <section class="disclosure" aria-labelledby="disclosureTitle">
+      <h2 id="disclosureTitle">连接前须知</h2>
+      <ul class="disclosure-list">
+        <li><b>导入的是力扣登录会话，不是只读授权。</b>力扣未提供本站可用的 OAuth 授权，因此需要从已登录的浏览器复制 Cookie。<code>LEETCODE_SESSION</code> 是完整登录凭证，没有可按本站需要缩小的权限范围；拿到它的人通常能以你的力扣账号身份访问接口。请勿分享给他人或粘贴到聊天中。</li>
+        <li><b>本站实际只读取题目与提交记录。</b>保存后，本站仅在检查连接和同步记录时，使用该会话读取力扣题目列表与提交历史，不会代你提交代码、修改资料或操作账号。<code>csrftoken</code> 通常可省略；若连接或同步被拒绝，请与 <code>LEETCODE_SESSION</code> 一起更新。每次保存都会同时替换两项已存值，留空的一项会被清空。<span class="muted">两项凭证会随当前站点的请求发送，保存在服务器端当前账号的数据库中，页面不会回显；请只在 HTTPS 地址粘贴。</span></li>
+        <li><b>过期时间由力扣控制。</b>本站不设置固定有效期，也无法提前得知剩余时间。你在力扣退出登录、修改密码，或会话被力扣失效后，下一次状态检查或同步才会发现。页面打开时的连接测试会按需请求力扣，结果最多缓存约 60 秒；本站不会持续监控，因此刚在力扣侧退出后，页面可能短暂仍显示已连接。</li>
+        <li><b>“清除本站凭证”不等于在力扣注销会话。</b>清除会删除本站当前账号保存的 <code>LEETCODE_SESSION</code> 和可选 <code>csrftoken</code>，并重置本标签页的全量同步续读位置；之后的检查或同步需要重新导入。它不会让该登录会话在力扣侧失效，也不会删除已经同步到本站的学习记录；已经开始的一次同步仍可能完成。要撤销会话本身，请在力扣官网退出该登录或修改密码。</li>
+      </ul>
     </section>
 
     <h2>连接与同步</h2>
     <div class="steps">
-    <div class="step"><b>打开力扣并登录</b>（用户名密码只交给力扣）<br><button type="button" onclick="window.open('https://leetcode.cn/','_blank')">打开 leetcode.cn</button></div>
+    <div class="step"><b>打开力扣并登录</b>（用户名密码只交给力扣）<br><button type="button" onclick="window.open('https://leetcode.cn/','_blank','noopener,noreferrer')">打开 leetcode.cn</button></div>
 
     <div class="step"><b>复制登录 Cookie</b><br>
       方式 A（推荐）：安装浏览器扩展 <a href="https://chromewebstore.google.com/detail/cookiemate-%E2%80%94-cookie-edito/jdmdgfbbjjdnflajkclafekpcgkaegdi" target="_blank" rel="noopener noreferrer">CookieMate</a>（或任一 Cookie 查看工具），在 leetcode.cn 上复制 <code>LEETCODE_SESSION</code> 与 <code>csrftoken</code> 的值。<br>
@@ -79,17 +97,17 @@ padding:2px 8px;border-radius:6px;transition:background-color .15s ease}
     <div class="step"><b>粘贴到下面并保存</b>
       <label for="session">LEETCODE_SESSION</label>
       <input type="password" id="session" autocomplete="off" placeholder="粘贴 LEETCODE_SESSION 的值（很长的一串）">
-      <label for="csrf">csrftoken（可选，一般只读同步可省略）</label>
+      <label for="csrf">csrftoken（可选；连接被拒时请与 LEETCODE_SESSION 一起更新）</label>
       <input type="password" id="csrf" autocomplete="off" placeholder="粘贴 csrftoken 的值">
       <br>
       <button type="button" class="primary" id="saveBtn">保存并测试连接</button>
-      <button type="button" id="clearBtn" class="danger">清除凭证</button>
+      <button type="button" id="clearBtn" class="danger">清除本站凭证</button>
     </div>
 
     <div class="step"><b>同步提交记录</b><br>
-      <button type="button" class="primary" id="syncFullBtn">全量同步（首次：拉全部历史提交）</button>
-      <button type="button" id="syncBtn">增量同步（日常：只拉最近 100 条）</button>
-      <span class="muted">提交记录按力扣真实提交时间归档，并按力扣提交 ID 去重。</span>
+      <button type="button" class="primary" id="syncFullBtn">全量同步（分段读取历史提交）</button>
+      <button type="button" id="syncBtn">增量同步（从最新提交开始）</button>
+      <p class="muted sync-note">全量同步每轮最多读取 50 页；若显示部分完成，再次点击“全量同步”会从本标签页保存的续读位置继续。增量同步每次最多检查最新 3 页，不会沿用全量续读位置。提交记录按力扣真实提交时间归档，并按力扣提交 ID 去重。</p>
     </div>
 
     </div>
@@ -198,7 +216,7 @@ async function loadStatus(){
       sessionInput.value='';
       csrfInput.value='';
       if(data.connected){rememberLeetcodeSyncUser(data.user_name);showStatus(true,`已连接：${data.user_name}（已解决 ${data.num_solved} 题）。凭证已保存但不会回显；要更换时重新粘贴即可。`);}
-      else{showStatus(false,'凭证已保存，但连接测试未通过：'+(data.message||'未知原因'));}
+      else{showStatus(false,'凭证已保存，但连接测试未通过：'+(data.message||'未知原因')+'。可重新粘贴两项更新，或清除本站凭证。');}
     }else{clearLeetcodeFullSyncCursor();clearLeetcodeSyncUser();sessionInput.value='';csrfInput.value='';showStatus(false,'尚未保存凭证，按上面四步操作。');}
   }catch(_){if(!closedPage&&account===loadedSessionKey)showStatusRetry('暂时无法读取力扣凭证状态，请检查网络后重试','重试',loadStatus);}
 }
@@ -212,13 +230,15 @@ document.getElementById('saveBtn').addEventListener('click',async()=>{
     clearLeetcodeFullSyncCursor();
     if(data.connected)rememberLeetcodeSyncUser(data.user_name);
     else{clearLeetcodeSyncUser();}
-    if(data.connected){showStatus(true,`连接成功：${data.user_name}（已解决 ${data.num_solved} 题）`);}
-    else{showStatus(false,'保存完成，但测试未通过：'+(data.message||'未知原因'));}
+    sessionInput.value='';csrfInput.value='';
+    if(data.connected){showStatus(true,`连接成功：${data.user_name}（已解决 ${data.num_solved} 题）。凭证已保存但不会回显。`);}
+    else{showStatus(false,'凭证已保存，但测试未通过：'+(data.message||'未知原因')+'。可重新粘贴两项更新，或清除本站凭证。');}
   }catch(error){showStatus(false,'保存失败：'+error.message);}
 });
 document.getElementById('clearBtn').addEventListener('click',async()=>{
   if(!await requireAuthenticated('清除力扣连接'))return;
-  try{await api('/api/leetcode/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});clearLeetcodeFullSyncCursor();clearLeetcodeSyncUser();sessionInput.value='';csrfInput.value='';showStatus(false,'凭证已清除');syncBox.textContent='';}
+  if(!window.confirm('清除本站保存的力扣凭证？这不会在力扣侧退出登录，也不会删除已同步的学习记录。'))return;
+  try{await api('/api/leetcode/clear',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});clearLeetcodeFullSyncCursor();clearLeetcodeSyncUser();sessionInput.value='';csrfInput.value='';showStatus(false,'已清除本站保存的凭证和全量续读位置；力扣侧会话未被本站注销，已同步的学习记录仍保留。');syncBox.textContent='';}
   catch(error){showStatus(false,'清除失败：'+error.message);}
 });
 syncBtn.addEventListener('click',()=>runSync(false));
@@ -246,7 +266,9 @@ async function runSync(full){
         if(st.partial||data.partial){
           saveLeetcodeSyncCursor(full,data);
           syncBox.textContent=(logs?logs+'\n':'')+`同步部分完成，已写入提交记录 ${data.submissions_added||0} 条（本次共读取 ${data.submissions_seen||0} 条）`;
-          showStatus(false,data.has_more?'同步部分完成，再次点击同步可继续读取。':'同步部分完成，请稍后重试。');
+          showStatus(false,full
+            ?(data.has_more?'全量同步已分段完成，再次点击“全量同步”会从续读位置继续。':'全量同步部分完成，请稍后重试。')
+            :'增量同步部分完成，请稍后重新点击“增量同步”。');
           return;
         }
         saveLeetcodeSyncCursor(full,data);
