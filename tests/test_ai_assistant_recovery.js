@@ -113,7 +113,13 @@ async function until(condition, label) {
   assert.fail(label);
 }
 
-async function boot(server, tab = storage(), local = storage(), embedded = false, practicePage = null) {
+function deferred() {
+  let resolve, reject;
+  const promise = new Promise((ok, fail) => { resolve = ok; reject = fail; });
+  return { promise, resolve, reject };
+}
+
+function start(server, tab = storage(), local = storage(), embedded = false, practicePage = null) {
   const nodes = new Map();
   function get(id) {
     if (!nodes.has(id)) nodes.set(id, new Element(id));
@@ -145,7 +151,6 @@ async function boot(server, tab = storage(), local = storage(), embedded = false
   });
   vm.runInNewContext(source, { window, document, location: window.location, URLSearchParams, AbortController,
     sessionStorage: tab, localStorage: local, fetch: server.fetch.bind(server), performance, TextDecoder });
-  await until(() => ["已连接", "等待重试", "等待核对", "原请求仍在处理…"].includes(get("status").textContent), "open chat");
   return {
     get, tab, local, window,
     nextPoll() {
@@ -159,6 +164,12 @@ async function boot(server, tab = storage(), local = storage(), embedded = false
     ready() { return until(() => get("status").textContent === "已连接", "chat ready"); },
     bubbles() { return get("messages").querySelectorAll(".bubble").map((node) => node.innerHTML); },
   };
+}
+
+async function boot(server, tab = storage(), local = storage(), embedded = false, practicePage = null) {
+  const ui = start(server, tab, local, embedded, practicePage);
+  await until(() => ["已连接", "等待重试", "等待核对", "原请求仍在处理…"].includes(ui.get("status").textContent), "open chat");
+  return ui;
 }
 
 async function lostDoneAndNewTurn() {
@@ -702,6 +713,317 @@ async function doubleClickCreatesOneSession() {
   await until(() => ui.get("chatTitle").textContent === "s2", "created session selected");
 }
 
+async function initialLoadingOrdersHistoryAndNew() {
+  const server = backend(), regular = server.fetch.bind(server);
+  const listGate = deferred(), messagesGate = deferred();
+  let creates = 0, messagesStarted = false;
+  server.fetch = function (path, options = {}) {
+    if (path === "/api/chat/sessions" && options.method === "POST") {
+      creates++;
+      return json({ id: "s2", title: "s2" });
+    }
+    if (path === "/api/chat/sessions") {
+      return listGate.promise.then(() => json({ items: [{ id: "s1", title: "s1" }] }));
+    }
+    if (path === "/api/chat/sessions/s1/messages") {
+      messagesStarted = true;
+      return messagesGate.promise.then(() => json({
+        session: { id: "s1", title: "s1" },
+        items: [{ role: "assistant", content: "历史回复", session_id: "s1" }],
+      }));
+    }
+    return regular(path, options);
+  };
+  const ui = start(server);
+  assert.equal(ui.get("newSession").disabled, true);
+  assert.equal(ui.get("quickNew").disabled, true);
+  assert.equal(ui.get("messageInput").disabled, true);
+  assert.equal(ui.get("messages").querySelectorAll(".message").length, 0);
+  let loading = ui.get("messages").querySelectorAll(".chat-loading");
+  assert.equal(loading.length, 1);
+  assert.match(loading[0].children.map((node) => node.textContent).join(" "), /正在加载历史对话/);
+  await ui.click("newSession");
+  await ui.click("newSession");
+  await ui.click("quickNew");
+  assert.equal(creates, 0, "loading history must not create a session");
+
+  listGate.resolve(json({ items: [{ id: "s1", title: "s1" }] }));
+  await until(() => messagesStarted, "history messages requested");
+  assert.equal(ui.get("newSession").disabled, true);
+  loading = ui.get("messages").querySelectorAll(".chat-loading");
+  assert.equal(loading.length, 1);
+  assert.match(loading[0].children.map((node) => node.textContent).join(" "), /正在加载对话/);
+  await ui.click("newSession");
+  await ui.click("newSession");
+  await ui.click("quickNew");
+  assert.equal(creates, 0, "selecting history must not create a session");
+
+  messagesGate.resolve(json({
+    session: { id: "s1", title: "s1" },
+    items: [{ role: "assistant", content: "历史回复", session_id: "s1" }],
+  }));
+  await ui.ready();
+  assert.equal(ui.get("chatTitle").textContent, "s1");
+  assert.deepEqual(ui.bubbles(), ["<p>历史回复</p>"]);
+  assert.equal(ui.get("messages").querySelectorAll(".chat-loading").length, 0);
+  assert.equal(ui.get("newSession").disabled, false);
+  assert.equal(ui.get("quickNew").disabled, false);
+
+  await ui.click("newSession");
+  await until(() => ui.get("chatTitle").textContent === "s2" && !ui.get("newSession").disabled, "baseline new session");
+  assert.equal(creates, 1);
+  assert.ok(ui.get("sessionList").innerHTML.includes('data-session="s2"'));
+}
+
+async function newSessionSingleFlightAndRecovery() {
+  const server = backend(), regular = server.fetch.bind(server);
+  const creates = [];
+  server.fetch = function (path, options = {}) {
+    if (path === "/api/chat/sessions" && options.method === "POST") {
+      const gate = deferred();
+      creates.push(gate);
+      return gate.promise;
+    }
+    return regular(path, options);
+  };
+  const ui = await boot(server);
+  await ui.click("newSession");
+  await until(() => creates.length === 1, "create request started");
+  assert.equal(ui.get("newSession").disabled, true);
+  assert.equal(ui.get("quickNew").disabled, true);
+  await ui.click("newSession");
+  await ui.click("newSession");
+  await ui.click("quickNew");
+  assert.equal(creates.length, 1, "overlapping clicks must keep one create request");
+  creates[0].resolve(json({ id: "s2", title: "s2" }));
+  await until(() => ui.get("chatTitle").textContent === "s2" && !ui.get("newSession").disabled, "first create settled");
+  assert.equal(creates.length, 1);
+
+  await ui.click("newSession");
+  await until(() => creates.length === 2, "second create request started");
+  assert.equal(ui.get("newSession").disabled, true);
+  creates[1].resolve(json({ id: "s3", title: "s3" }));
+  await until(() => ui.get("chatTitle").textContent === "s3" && !ui.get("newSession").disabled, "second create settled");
+  assert.equal(creates.length, 2);
+
+  for (const mode of ["http", "network"]) {
+    const failing = backend(), normal = failing.fetch.bind(failing);
+    let attempts = 0, fail = true;
+    failing.fetch = function (path, options = {}) {
+      if (path === "/api/chat/sessions" && options.method === "POST") {
+        attempts++;
+        if (!fail) return json({ id: "s2", title: "s2" });
+        if (mode === "http") return json({ error: "创建会话失败" }, 503);
+        return Promise.reject(new TypeError("offline create"));
+      }
+      return normal(path, options);
+    };
+    const page = await boot(failing);
+    await page.click("newSession");
+    await until(() => page.get("error").textContent === (mode === "http" ? "创建会话失败" : "offline create"),
+      "create failure shown: " + mode);
+    assert.equal(page.get("newSession").disabled, false);
+    assert.equal(page.get("quickNew").disabled, false);
+    assert.equal(page.get("chatTitle").textContent, "s1");
+    assert.equal(page.get("messages").querySelectorAll(".message").length, 0);
+    assert.ok(!page.get("sessionList").innerHTML.includes('data-session="s2"'));
+    fail = false;
+    await page.click("newSession");
+    await until(() => page.get("chatTitle").textContent === "s2" && !page.get("newSession").disabled,
+      "retry after create failure: " + mode);
+    assert.equal(attempts, 2);
+  }
+}
+
+async function emptyHistoryCreatesOneLoadingSession() {
+  const server = backend(), regular = server.fetch.bind(server);
+  const createGate = deferred();
+  let creates = 0, messageReads = 0;
+  server.sessions = [];
+  server.fetch = function (path, options = {}) {
+    if (path === "/api/chat/sessions" && options.method === "POST") {
+      creates++;
+      return createGate.promise;
+    }
+    if (path === "/api/chat/sessions/s2/messages") messageReads++;
+    return regular(path, options);
+  };
+  const ui = start(server);
+  await until(() => creates === 1, "automatic create started");
+  assert.equal(ui.get("newSession").disabled, true);
+  assert.equal(ui.get("quickNew").disabled, true);
+  const loading = ui.get("messages").querySelectorAll(".chat-loading");
+  assert.equal(loading.length, 1);
+  assert.match(loading[0].children.map((node) => node.textContent).join(" "), /正在新建对话/);
+  await ui.click("newSession");
+  await ui.click("quickNew");
+  assert.equal(creates, 1, "initial create must remain single-flight");
+  createGate.resolve(json({ id: "s2", title: "s2" }));
+  await ui.ready();
+  assert.equal(ui.get("chatTitle").textContent, "s2");
+  assert.equal(ui.get("messages").childElementCount, 0);
+  assert.equal(ui.get("newSession").disabled, false);
+  assert.equal(ui.get("quickNew").disabled, false);
+  assert.equal(creates, 1);
+  assert.equal(messageReads, 1);
+
+  const failing = backend(), normal = failing.fetch.bind(failing);
+  let attempts = 0, fail = true;
+  failing.sessions = [];
+  failing.fetch = function (path, options = {}) {
+    if (path === "/api/chat/sessions" && options.method === "POST") {
+      attempts++;
+      if (fail) return json({ error: "创建会话失败" }, 503);
+      return json({ id: "s2", title: "s2" });
+    }
+    return normal(path, options);
+  };
+  const page = start(failing);
+  await until(() => page.get("status").textContent === "暂时无法连接", "automatic create failed");
+  assert.equal(attempts, 1);
+  assert.equal(page.get("error").textContent, "创建会话失败");
+  assert.equal(page.get("newSession").disabled, true);
+  assert.equal(page.get("quickNew").disabled, true);
+  assert.equal(page.get("retryConnection").hidden, false);
+  assert.match(page.get("messages").querySelectorAll(".chat-loading")[0].children
+    .map((node) => node.textContent).join(" "), /暂时无法读取历史对话/);
+  fail = false;
+  await page.click("retryConnection");
+  await page.ready();
+  assert.equal(page.get("chatTitle").textContent, "s2");
+  assert.equal(attempts, 2);
+  assert.equal(page.get("newSession").disabled, false);
+}
+
+async function overlappingListRefreshKeepsCreatedSession() {
+  const server = backend(), regular = server.fetch.bind(server);
+  let createResolve, holdList = false, listResolve;
+  server.fetch = function (path, options = {}) {
+    if (path === "/api/chat/sessions" && options.method === "POST") {
+      return new Promise((resolve) => { createResolve = resolve; });
+    }
+    if (path === "/api/chat/sessions" && holdList) {
+      return new Promise((resolve) => { listResolve = () => resolve(json({ items: [{ id: "s1", title: "s1" }] })); });
+    }
+    return regular(path, options);
+  };
+  const ui = await boot(server);
+  await ui.click("newSession");
+  await until(() => !!createResolve, "create request started");
+  holdList = true;
+  const refresh = ui.window.dispatch("focus");
+  await until(() => !!listResolve, "overlapping session list refresh started");
+  createResolve(json({ id: "s2", title: "s2" }));
+  await until(() => ui.get("chatTitle").textContent === "s2" && !ui.get("newSession").disabled, "created session selected");
+  listResolve();
+  await refresh;
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(ui.get("chatTitle").textContent, "s2");
+  assert.ok(ui.get("sessionList").innerHTML.includes('data-session="s2"'));
+  assert.equal(ui.get("sessionList").innerHTML.includes('data-session="s2" aria-current="true"'), true);
+}
+
+async function newSessionAbortsOnAccountChange() {
+  const server = backend(), regular = server.fetch.bind(server);
+  let settle, aborted = false;
+  server.fetch = function (path, options = {}) {
+    if (path === "/api/chat/sessions" && options.method === "POST") {
+      return new Promise((resolve, reject) => {
+        settle = { resolve, reject };
+        options.signal.addEventListener("abort", () => {
+          aborted = true;
+          reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+        });
+      });
+    }
+    return regular(path, options);
+  };
+  const ui = await boot(server);
+  await ui.click("newSession");
+  await until(() => !!settle, "create request started");
+  assert.equal(ui.get("newSession").disabled, true);
+  await ui.window.dispatch("storage", {
+    key: "forge.auth.snapshot.v1",
+    newValue: JSON.stringify({ user: null }),
+  });
+  assert.equal(aborted, true);
+  assert.equal(ui.get("newSession").disabled, true);
+  assert.equal(ui.get("quickNew").disabled, true);
+  assert.equal(ui.get("messageInput").disabled, true);
+  assert.equal(ui.get("chatTitle").textContent, "学习助手");
+  assert.equal(ui.get("messages").childElementCount, 0);
+  assert.equal(ui.get("error").textContent, "");
+  assert.ok(!ui.get("sessionList").innerHTML.includes('data-session="s2"'));
+  settle.resolve(json({ id: "s2", title: "s2" }));
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(ui.get("chatTitle").textContent, "学习助手");
+  assert.ok(!ui.get("sessionList").innerHTML.includes('data-session="s2"'));
+
+  const other = backend(), otherRegular = other.fetch.bind(other);
+  let postResolve, followUps = 0;
+  other.fetch = function (path, options = {}) {
+    if (path === "/api/chat/sessions" && options.method === "POST") {
+      return new Promise((resolve) => { postResolve = resolve; });
+    }
+    if (path.startsWith("/api/chat/sessions/s2/")) followUps++;
+    return otherRegular(path, options);
+  };
+  const second = await boot(other);
+  await second.click("newSession");
+  await until(() => !!postResolve, "second create request started");
+  other.username = "bob";
+  postResolve(json({ id: "s2", title: "s2" }));
+  await until(() => second.get("status").textContent === "读取会话中…" && second.get("newSession").disabled,
+    "account mismatch discarded create");
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(followUps, 0);
+  assert.equal(second.get("chatTitle").textContent, "学习助手");
+  assert.equal(second.get("messageInput").disabled, true);
+  assert.equal(second.get("error").textContent, "");
+  assert.equal(second.get("messages").childElementCount, 0);
+  assert.ok(!second.get("sessionList").innerHTML.includes('data-session="s2"'));
+}
+
+async function delayedInitialLoadIgnoresAccountChange() {
+  for (const stage of ["list", "messages"]) {
+    const server = backend(), regular = server.fetch.bind(server);
+    const gate = deferred();
+    let listStarted = false, messagesStarted = 0;
+    server.fetch = function (path, options = {}) {
+      if (path === "/api/chat/sessions" && stage === "list") {
+        listStarted = true;
+        return gate.promise;
+      }
+      if (path === "/api/chat/sessions/s1/messages") {
+        messagesStarted++;
+        if (stage === "messages") return gate.promise;
+      }
+      return regular(path, options);
+    };
+    const ui = start(server);
+    if (stage === "list") await until(() => listStarted, "initial list started");
+    else await until(() => messagesStarted === 1, "initial messages started");
+    assert.equal(ui.get("newSession").disabled, true);
+    await ui.window.dispatch("storage", {
+      key: "forge.auth.snapshot.v1",
+      newValue: "null",
+    });
+    gate.resolve(stage === "list"
+      ? json({ items: [{ id: "s1", title: "s1" }] })
+      : json({
+        session: { id: "s1", title: "s1" },
+        items: [{ role: "assistant", content: "旧回复", session_id: "s1" }],
+      }));
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(ui.get("chatTitle").textContent, "学习助手");
+    assert.equal(ui.get("messages").childElementCount, 0);
+    assert.equal(ui.get("newSession").disabled, true);
+    assert.equal(ui.get("messageInput").disabled, true);
+    assert.equal(ui.get("error").textContent, "");
+    if (stage === "list") assert.equal(messagesStarted, 0);
+  }
+}
+
 async function explicitHintIntentOnly() {
   for (const [text, hint] of [
     ["为什么浏览器提示连接超时？请仔细解释。", false],
@@ -908,6 +1230,12 @@ async function lostActionReceiptsCanBeRetried() {
   await explicitHintIntentOnly();
   await firstConsentRefusalIsNotAnUnknownReceipt();
   await doubleClickCreatesOneSession();
+  await initialLoadingOrdersHistoryAndNew();
+  await emptyHistoryCreatesOneLoadingSession();
+  await newSessionSingleFlightAndRecovery();
+  await overlappingListRefreshKeepsCreatedSession();
+  await newSessionAbortsOnAccountChange();
+  await delayedInitialLoadIgnoresAccountChange();
   await editablePracticeReview();
   await explicitLargeAttachmentOnlyOnce();
   await lostDoneAndNewTurn();

@@ -24,6 +24,7 @@
     studyMode: "auto", autoFollow: true, scrollFrame: null,
     streamDiagnostics: { delta_count: 0, render_count: 0, max_render_ms: 0 }
   };
+  var sessionCreate = null;
   var STREAM_RENDER_INTERVAL = 100;
   // Keep split Markdown openers in the original text. They should not use
   // the first immediate render slot before the first content actually arrives.
@@ -34,6 +35,7 @@
   if (STREAM_DIAGNOSTICS_ENABLED) window.__interviewForgeStreamDiagnostics = state.streamDiagnostics;
   var list = document.getElementById("sessionList");
   var newSessionButton = document.getElementById("newSession");
+  var quickNewButton = document.getElementById("quickNew");
   var retryConnection = document.getElementById("retryConnection");
   var sessionListSerial = 0, sessionListApplied = 0, selectionIntent = 0;
   var messages = document.getElementById("messages");
@@ -49,6 +51,7 @@
   });
   var teaching = window.ForgeTeaching && window.ForgeTeaching.attach(messages, document.getElementById("messageInput"),questions);
   var title = document.getElementById("chatTitle");
+  var welcome = typeof document.querySelector === "function" ? document.querySelector(".welcome") : null;
   var status = document.getElementById("status");
   var error = document.getElementById("error");
   var input = document.getElementById("messageInput");
@@ -219,6 +222,47 @@
     return problem;
   }
 
+  function renderChatPlaceholder(text, busy) {
+    var placeholder = document.createElement("div");
+    placeholder.className = "chat-loading";
+    placeholder.setAttribute("role", "status");
+    placeholder.setAttribute("aria-live", "polite");
+    if (busy) {
+      var spinner = document.createElement("span");
+      spinner.className = "app-pending-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      placeholder.appendChild(spinner);
+    }
+    var label = document.createElement("span");
+    label.textContent = text;
+    placeholder.appendChild(label);
+    if (welcome) welcome.hidden = true;
+    messages.replaceChildren(placeholder);
+    return placeholder;
+  }
+
+  function updateWelcome() {
+    if (!welcome) return;
+    welcome.hidden = !(state.phase === "ready" && !!state.current && !messages.childElementCount);
+  }
+
+  function sessionCreateAllowed() {
+    return !!state.account && !sessionCreate && state.phase !== "loading" && state.phase !== "connectionFailed";
+  }
+
+  function syncNewSessionButton() {
+    var disabled = !sessionCreateAllowed();
+    newSessionButton.disabled = disabled;
+    if (quickNewButton) quickNewButton.disabled = disabled;
+  }
+
+  function cancelSessionCreation() {
+    var run = sessionCreate;
+    if (!run) return;
+    sessionCreate = null;
+    try { run.controller.abort(); } catch (_) { }
+  }
+
   function clearTranscript() {
     chatApps?.close();
     planner?.sync(false, false);
@@ -252,6 +296,7 @@
 
   function setAccount(account) {
     if (state.account === account) return;
+    cancelSessionCreation();
     if (state.account) {
       if (teaching) teaching.prune(state.account, new Set());
       sessionListApplied = ++sessionListSerial;
@@ -265,7 +310,6 @@
       if (memoryDialog.open) memoryDialog.close();
       if (learningState) learningState.textContent = "";
       if (learningAccess) learningAccess.hidden = true;
-      newSessionButton.disabled = true;
     }
     state.drafts = Object.create(null);
     state.pendingBySession = Object.create(null);
@@ -273,6 +317,7 @@
     input.value = "";
     clearSearch();
     state.account = account;
+    syncNewSessionButton();
   }
 
   function showAuthGate() {
@@ -424,6 +469,8 @@
       examplePair.disabled = !ready;
       updateJump();
     }
+    updateWelcome();
+    syncNewSessionButton();
   }
   function resetStreamDiagnostics(event) {
     if (!STREAM_DIAGNOSTICS_ENABLED) return;
@@ -1336,6 +1383,7 @@
     messages.replaceChildren();
     setError("");
     setPhase("loading");
+    if (!state.pending) renderChatPlaceholder("正在加载对话…", true);
     renderSessions();
     try { sessionStorage.setItem(storageKey(), id); } catch (_) { }
     try { localStorage.setItem(storageKey(), id); } catch (_) { }
@@ -1349,7 +1397,10 @@
         await reloadCurrentSession();
         if (isSelected(id, serial)) setPhase("ready");
       } catch (err) {
-        if (isSelected(id, serial)) setPhase("loadFailed");
+        if (isSelected(id, serial)) {
+          setPhase("loadFailed");
+          renderChatPlaceholder("读取对话失败，请重新连接。", false);
+        }
         throw err;
       }
     }
@@ -1357,10 +1408,12 @@
 
   async function refreshSessionList() {
     var serial = ++sessionListSerial;
+    var owner = state.account;
     var payload = await api("/api/chat/sessions");
+    if (state.account !== owner) return false;
     // A newer in-flight request may fail. Only a newer applied list or an
     // explicit invalidation can supersede evidence of a removed session.
-    if (serial < sessionListApplied) return;
+    if (serial < sessionListApplied) return false;
     sessionListApplied = serial;
     // A create acknowledgement only proves the new session exists. It must
     // never invalidate a concurrent denial for a previously visible session.
@@ -1390,6 +1443,7 @@
       if (state.sessions.length) await selectSession(state.sessions[0].id);
       else { setPhase("ready"); setError("会话已停用。请新建会话。"); }
     }
+    return true;
   }
 
   var withdrawalSerial = 0;
@@ -1403,7 +1457,6 @@
       clearTranscript();
       state.sessions = [];
       renderSessions();
-      newSessionButton.disabled = true;
     }
     var epoch = withdrawalSerial;
     if (withdrawal && profile) profile.reset();
@@ -1419,7 +1472,6 @@
       if (!withdrawal && !id) return;
       await refreshSessionList();
       if (withdrawal && epoch === withdrawalSerial && owner === state.account && !state.current) {
-        newSessionButton.disabled = false;
         var restore = state.sessions.find(item => item.id === original) || state.sessions[0];
         if (restore) await selectSession(restore.id);
         else { setPhase("ready"); setError("会话已停用。请新建会话。"); }
@@ -1480,13 +1532,15 @@
   });
 
   async function loadSessions() {
+    var owner = state.account;
     await refreshSessionList();
-    newSessionButton.disabled = false;
-    if (!state.sessions.length) return newSession();
+    if (state.account !== owner) return;
+    if (!state.sessions.length) return newSession({ automatic: true });
     var saved = null;
     try { saved = sessionStorage.getItem(storageKey()); } catch (_) { }
     try { saved = saved || localStorage.getItem(storageKey()) || localStorage.getItem("forge-ai-session"); } catch (_) { }
     await selectSession(state.sessions.some(function (item) { return item.id === saved; }) ? saved : state.sessions[0].id);
+    if (state.account === owner) syncNewSessionButton();
   }
 
   function currentPageContext() {
@@ -1810,28 +1864,55 @@
   });
   if (window.matchMedia) window.matchMedia("(max-width: 760px)").addEventListener("change", closeDrawer);
 
-  async function newSession() {
-    if (newSessionButton.disabled) return;
-    newSessionButton.disabled = true;
+  async function newSession(options) {
+    var automatic = !!(options && options.automatic);
+    if (sessionCreate || !state.account) return null;
+    if (!automatic && !sessionCreateAllowed()) return null;
+    var owner = state.account;
     var intent = selectionIntent;
+    var controller = new AbortController();
+    var run = { controller: controller };
+    sessionCreate = run;
+    syncNewSessionButton();
+    if (automatic) renderChatPlaceholder("正在新建对话…", true);
     setError("");
     try {
-      var item = await api("/api/chat/sessions", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      var item = await api("/api/chat/sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+        signal: controller.signal
+      });
+      if (sessionCreate !== run || controller.signal.aborted || state.account !== owner) return null;
+      if (!item || typeof item.id !== "string" || !item.id) throw new Error("创建会话失败，请稍后重试。");
       // A list requested before this acknowledgement can omit the new conversation.
       item._createdAfter = sessionListSerial;
       if (!state.sessions.some(function (session) { return session.id === item.id; })) state.sessions.unshift(item);
       if (intent !== selectionIntent) {
         renderSessions();
-        return;
+        return item;
       }
       closeDrawer();
       await selectSession(item.id);
-      if (state.current === item.id && intent === selectionIntent) input.focus();
+      if (sessionCreate === run && state.account === owner && state.current === item.id &&
+          intent === selectionIntent && !controller.signal.aborted) input.focus();
+      return item;
     } catch (err) {
-      if (intent === selectionIntent) throw err;
+      if (controller.signal.aborted || state.account !== owner || intent !== selectionIntent ||
+          err.name === "AbortError" || err.code === "AUTH_REQUIRED") return null;
+      throw err;
     } finally {
-      newSessionButton.disabled = !state.account;
+      if (sessionCreate === run) {
+        sessionCreate = null;
+        syncNewSessionButton();
+      }
     }
+  }
+
+  function requestNewSession() {
+    if (!sessionCreateAllowed()) return;
+    clearSearch();
+    newSession().catch(function (err) { setError(err.message); });
   }
 
   async function readEvents(body, signal, onEvent) {
@@ -2453,9 +2534,7 @@
 
   if (hasChatControls) {
     sessionSearch.addEventListener("input", filterSessions);
-    document.getElementById("quickNew").addEventListener("click", function () {
-      if (!newSessionButton.disabled) newSessionButton.click();
-    });
+    if (quickNewButton) quickNewButton.addEventListener("click", requestNewSession);
     railToggle.addEventListener("click", function () {
       var collapsed = document.body.classList.toggle("rail-hidden");
       railToggle.setAttribute("aria-expanded", String(!collapsed));
@@ -2543,7 +2622,7 @@
     });
   }
 
-  newSessionButton.addEventListener("click", function () { clearSearch(); newSession().catch(function (err) { setError(err.message); }); });
+  newSessionButton.addEventListener("click", requestNewSession);
   memoryButton.addEventListener("click", function () { memoryDialog.showModal(); loadMemories().catch(function (err) { memoryList.textContent = err.message || "读取失败"; }); });
   memoryClose.addEventListener("click", function () { memoryDialog.close(); });
   memoryDialog.addEventListener("close", function () {
@@ -2634,21 +2713,24 @@
   async function connectChat() {
     setError("");
     setPhase("loading");
-    newSessionButton.disabled = true;
+    renderChatPlaceholder("正在加载历史对话…", true);
+    var owner = "";
     try {
       if (!(await ensureAuthenticated())) {
         list.innerHTML = '<div class="empty">登录后可查看 AI 会话。</div>';
         return;
       }
+      owner = state.account;
       await loadSessions();
     } catch (err) {
       if (err.code === "AUTH_REQUIRED") return;
+      if (owner && state.account !== owner) return;
       if (state.current && state.phase !== "loadFailed") return;
       setError(err.message || "读取会话失败");
       if (!state.current) {
-        newSessionButton.disabled = true;
         setPhase("connectionFailed");
         list.innerHTML = '<div class="empty">尚未载入会话。</div>';
+        renderChatPlaceholder("暂时无法读取历史对话，请重新连接。", false);
       }
     }
   }
