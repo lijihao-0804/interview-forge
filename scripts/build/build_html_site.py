@@ -3036,6 +3036,74 @@ def render_markdown(source: Path, *, output: Path | None = None, raw: str | None
     output.write_text(page, encoding="utf-8")
 
 
+REVIEW_CHECKLIST_SOURCE = ROOT / "books" / "hot100" / "00-总览" / "03-复习清单.md"
+REVIEW_CHECKLIST_ASSET_VERSION = "20261229-v1"
+_REVIEW_CHECKLIST_ITEM_RE = re.compile(
+    r'<li>\[ \]\s*(<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>)(.*?)</li>',
+    re.S,
+)
+
+
+def enhance_review_checklist_body(body: str) -> str:
+    """Turn generated task-list items into real checkbox/date controls."""
+    from urllib.parse import unquote, urlsplit
+
+    def replace_item(match: re.Match[str]) -> str:
+        anchor_html, href, title_html, description = match.groups()
+        title = html.unescape(re.sub(r"<[^>]+>", "", title_html)).strip()
+        href_path = unquote(urlsplit(html.unescape(href)).path)
+        key = Path(href_path).stem or title
+        safe_key = html.escape(key, quote=True)
+        safe_title = html.escape(title, quote=True)
+        return (
+            f'<li class="review-checklist-item" data-review-key="{safe_key}" data-review-title="{safe_title}">'
+            '<label class="review-check">'
+            f'<input type="checkbox" data-review-check aria-label="{safe_title}：已复习">'
+            '<span class="review-check-text" aria-hidden="true">已复习</span>'
+            '</label>'
+            '<div class="review-checklist-copy">'
+            f'{anchor_html}{description}'
+            '</div>'
+            '<div class="review-date-controls">'
+            '<div class="review-date-entry">'
+            '<label class="review-date-field">'
+            '<span class="review-date-label">复习日期</span>'
+            f'<input type="date" data-review-date aria-label="{safe_title}：选择复习日期">'
+            '</label>'
+            f'<button type="button" class="review-date-add" data-review-add-date '
+            f'aria-label="为「{safe_title}」添加复习日期" disabled>添加日期</button>'
+            '</div>'
+            '<ul class="review-date-history" data-review-date-history '
+            f'aria-label="「{safe_title}」的复习日期记录" hidden></ul>'
+            '</div>'
+            '</li>'
+        )
+
+    enhanced, item_count = _REVIEW_CHECKLIST_ITEM_RE.subn(replace_item, body)
+    if item_count == 0:
+        return body
+    enhanced = re.sub(
+        r'<ul>\s*(?=<li class="review-checklist-item")',
+        '<ul class="review-checklist">',
+        enhanced,
+    )
+    status = (
+        '<p class="review-checklist-status" role="status" aria-live="polite" '
+        'data-review-checklist-status>勾选与日期仅保存在当前浏览器；'
+        '日期通过「添加日期」逐条记录，取消勾选不会清空日期记录。</p>'
+    )
+    enhanced, status_count = re.subn(
+        r'(<p>勾选规则：.*?</p>)',
+        lambda match: match.group(1) + "\n" + status,
+        enhanced,
+        count=1,
+        flags=re.S,
+    )
+    if status_count == 0:
+        enhanced = status + "\n" + enhanced
+    return enhanced
+
+
 def render_markdown_page(source: Path, *, output: Path, raw: str | None = None,
                          collection: SolutionCollectionPage | None = None) -> str:
     """Render with links relative to the final output, before collection-specific edits."""
@@ -3054,6 +3122,9 @@ def render_markdown_page(source: Path, *, output: Path, raw: str | None = None,
         },
     )
     body = md.convert(raw)
+    is_review_checklist = source.resolve() == REVIEW_CHECKLIST_SOURCE.resolve()
+    if is_review_checklist:
+        body = enhance_review_checklist_body(body)
     has_language_panels = _html_has_class(body, "language-panel")
     # 题解页底部按钮：从正文提取，统一放到交互动画之后。
     bottom_nav = ""
@@ -3119,6 +3190,11 @@ def render_markdown_page(source: Path, *, output: Path, raw: str | None = None,
         js_href = js_href.split("?")[0] + "?v=20261118-collections"
     else:
         visual_embed = render_visual_embed(source, output, title)
+    article_class = "markdown-body"
+    if has_language_panels:
+        article_class += " hot100-solution"
+    if is_review_checklist:
+        article_class += " review-checklist-page"
     page = f"""<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -3142,7 +3218,7 @@ def render_markdown_page(source: Path, *, output: Path, raw: str | None = None,
       </nav>
     </header>
     <main id="main-content" class="reader-card">
-      <article class="markdown-body{' hot100-solution' if has_language_panels else ''}"{f' data-active-language="java"' if has_language_panels else ''}>
+      <article class="{article_class}"{f' data-active-language="java"' if has_language_panels else ''}>
         {breadcrumb_html}
         {page_heading}
         <details class="toc-box">
@@ -3162,6 +3238,25 @@ def render_markdown_page(source: Path, *, output: Path, raw: str | None = None,
 </body>
 </html>
 """
+    if is_review_checklist:
+        checklist_css_href = (
+            web_rel(output, ROOT / "assets" / "hot100-review-checklist.css")
+            + f"?v={REVIEW_CHECKLIST_ASSET_VERSION}"
+        )
+        checklist_js_href = (
+            web_rel(output, ROOT / "assets" / "hot100-review-checklist.js")
+            + f"?v={REVIEW_CHECKLIST_ASSET_VERSION}"
+        )
+        page = page.replace(
+            "</head>",
+            f'  <link rel="stylesheet" href="{html.escape(checklist_css_href)}">\n</head>',
+            1,
+        )
+        page = page.replace(
+            "</body>",
+            f'  <script src="{html.escape(checklist_js_href)}" defer></script>\n</body>',
+            1,
+        )
     # AI 机试题库：三栏在常见 1280/1440 桌面视口也显示左侧公司目录，
     # 而不是沿用题解页 <=1440 就隐藏左栏的阈值。
     if "ai-exam" in source.parts:

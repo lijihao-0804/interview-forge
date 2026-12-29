@@ -1392,7 +1392,7 @@ def render_overview_files() -> None:
     # 03 复习清单：先把题目按专题分组，再按 CATEGORIES 顺序逐题生成勾选项。
     for p in PROBLEMS:
         grouped[str(p["category"])].append(p)
-    checklist = ["# Hot 100 复习清单", "", "[返回总目录](../../../README.md)", "", "勾选规则：能闭卷写出主干并解释不变量才算完成。建议在行尾追加复习日期，例如 `2026-08-25 / 08-28 / 09-25`。", ""]
+    checklist = ["# Hot 100 复习清单", "", "[返回总目录](../../../README.md)", "", "勾选规则：能闭卷写出主干并解释不变量才算完成。交互页面可用每题后的日期控件添加、移除多次复习日期；直接阅读 Markdown 时，可在行尾手动追加日期，例如 `2026-08-25 / 08-28 / 09-25`。", ""]
     for folder, category, *_ in CATEGORIES:
         checklist.append(f"## {category}")
         checklist.append("")
