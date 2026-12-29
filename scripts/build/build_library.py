@@ -2284,10 +2284,11 @@ function score(entry,q){
 }
 function card(e){return `<article class="chapter-card"><div class="card-head"><h2><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></h2></div><div class="meta"><span class="pill">${esc(e.module_title)}</span></div></article>`}
 function renderHint(text){searchSummary.textContent=text;results.innerHTML=''}
-function renderSearchSummary(count,shownCount){
+function renderSearchSummary(count,truncated){
+  const shownCount=arguments[2];
   const total=Math.max(0,Number(count)||0);
-  const shown=Math.min(total,Math.max(0,Number(shownCount)||0));
-  searchSummary.textContent=total?`全书架多来源共 ${total} 个匹配${shown<total?`（当前显示前 ${shown} 条）`:''}`:'没有找到匹配章节，试试更短的关键词或其他说法。';
+  const shown=shownCount!==undefined?Math.min(total,Math.max(0,Number(shownCount)||0)):total;
+  searchSummary.textContent=total?`全书架多来源共 ${total} 个匹配${truncated||shown<total?`（当前显示前 ${shown} 条）`:''}`:'没有找到匹配章节，试试更短的关键词或其他说法。';
 }
 function renderGroups(items,q,total,canExpand){
   const groups={};
@@ -2309,7 +2310,7 @@ function renderLocal(keepMatches){
     allMatches=entries.map(e=>({e,s:score(e,q)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.e);
   }
   const hits=allMatches.slice(0,shownLimit);
-  renderSearchSummary(allMatches.length,hits.length);
+  renderSearchSummary(allMatches.length,hits.length<allMatches.length,hits.length);
   if(!hits.length){results.innerHTML='';return}
   renderGroups(hits,q,allMatches.length,true);
 }
@@ -2332,7 +2333,7 @@ async function searchServer(q,version){
     if(version!==queryVersion)return;
     const items=Array.isArray(d.items)?d.items:[];
     const count=Number.isFinite(Number(d.count))?Number(d.count):items.length;
-    renderSearchSummary(count,items.length);
+    renderSearchSummary(count,Boolean(d.has_more)||count>items.length,items.length);
     if(!items.length){results.innerHTML='';return}
     renderGroups(items,q,count,false);
     if(count>items.length){
