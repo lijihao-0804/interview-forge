@@ -21,6 +21,15 @@
     {id:"memory", label:"记忆与授权", detail:"查看记忆，管理个性化学习权限", control:"memoryButton",
       path:"m12 2 9 4v5c0 5-4 9-9 11-5-2-9-6-9-11V6ZM8 12l3 3 5-6"}
   ];
+  const deepLinkIds = ["repo", "pdf", "library", "interview", "practice"];
+  const pendingDeepLinks = ["library", "pdf"];
+  function deepLinkTarget() {
+    if (!location.hash.startsWith("#tool-")) return "";
+    const id = location.hash.slice(6);
+    return deepLinkIds.includes(id) ? id : "";
+  }
+  const bootTarget = deepLinkTarget();
+  if (pendingDeepLinks.includes(bootTarget)) document.documentElement.dataset.appPending = bootTarget;
   const pinPath = "m9 3 12 12m-10-10-4 6-4 1 9 9 1-4 6-4M7.5 16.5 2 22";
   const key = "if:chat:shortcuts:v1";
   const byId = id => document.getElementById(id);
@@ -58,27 +67,80 @@
     const pinned = preferences();
     const shortcuts = new Map(), rows = new Map();
     // A link from the cockpit may request a panel, never a submit action.
-    let requested = ["repo","pdf","library","interview","practice"].includes(location.hash.slice(6))
-      && location.hash.startsWith("#tool-") ? location.hash.slice(6) : "";
-    if (requested) history.replaceState(history.state, "", location.pathname + location.search);
+    let requested = deepLinkTarget();
+    let pendingRun = 0, pendingDestination = "";
+    if (requested) {
+      history.replaceState(history.state, "", location.pathname + location.search);
+      if (pendingDeepLinks.includes(requested)) beginPending(requested);
+    }
+
+    function showPending(destination) {
+      const app = apps.find(item => item.id === destination);
+      const panel = byId("appPending"), chat = panel?.closest(".chat");
+      pendingDestination = destination;
+      document.documentElement.dataset.appPending = destination;
+      if (!app || !panel) return;
+      const title = byId("appPendingTitle"), detail = byId("appPendingDetail");
+      if (title) title.textContent = "正在打开" + (/^[A-Z]/.test(app.label) ? " " : "") + app.label + "…";
+      if (detail) detail.textContent = "正在确认访问权限，完成后会自动打开。";
+      panel.dataset.destination = destination;
+      panel.hidden = false;
+      chat?.classList.add("app-pending");
+    }
+
+    function hidePending() {
+      pendingDestination = "";
+      document.documentElement.removeAttribute("data-app-pending");
+      const panel = byId("appPending"), chat = panel?.closest(".chat");
+      if (!panel) return;
+      delete panel.dataset.destination;
+      panel.hidden = true;
+      chat?.classList.remove("app-pending");
+    }
+
+    function beginPending(destination) {
+      pendingRun++;
+      showPending(destination);
+      return pendingRun;
+    }
+
+    function settlePending(run) {
+      if (run !== pendingRun) return;
+      pendingRun++;
+      hidePending();
+    }
+
+    function cancelPending() {
+      pendingRun++;
+      requested = "";
+      hidePending();
+    }
+
     const available = app => {
       const control = byId(app.control);
       return opts.ready() && control && !control.hidden && !control.disabled;
     };
 
-    function launch(app) {
-      if (!available(app)) return;
+    async function launch(app, fromDeepLink = false) {
+      if (!available(app)) return false;
       requested = "";
+      if (!fromDeepLink) cancelPending();
       if (catalog.open) catalog.close();
       if (drawer.open) drawer.close();
       const control = byId(app.control);
       if (app.id === "actions") {
         control.open = true;
         control.querySelector("summary").focus();
+        return true;
       } else if (app.control.startsWith("materials")) {
-        opts.browse(app.id);
+        if (fromDeepLink && pendingDeepLinks.includes(app.id)) {
+          return !!(opts.openDeepLink && await opts.openDeepLink(app.id));
+        }
+        opts.browse?.(app.id);
+        return true;
       } else {
         control.click();
+        return true;
       }
     }
 
@@ -115,10 +177,33 @@
       notice.hidden = ready;
       notice.textContent = ready ? "" : "对话就绪后即可打开应用。";
       if (ready && requested) {
+        const destination = requested;
         const app = apps.find(item => item.id === requested);
-        if (available(app)) {
+        if (app && available(app)) {
           requested = "";
-          queueMicrotask(() => { if (!document.querySelector("dialog[open]")) launch(app); });
+          if (pendingDeepLinks.includes(destination)) {
+            const run = pendingDestination === destination ? pendingRun : beginPending(destination);
+            queueMicrotask(async () => {
+              if (run !== pendingRun) return;
+              if (document.querySelector("dialog[open]")) {
+                settlePending(run);
+                return;
+              }
+              try {
+                await launch(app, true);
+              } catch (err) {
+                opts.unavailable?.(err?.message || "暂时无法打开应用，请稍后重试。");
+              }
+              settlePending(run);
+            });
+          } else {
+            queueMicrotask(() => {
+              if (document.querySelector("dialog[open]")) return;
+              launch(app, true).catch(function (err) {
+                opts.unavailable?.(err?.message || "暂时无法打开应用，请稍后重试。");
+              });
+            });
+          }
         }
       }
     }
@@ -161,7 +246,10 @@
       catalog.showModal();
       byId("appChoices").scrollTop = 0;
     };
-    const close = () => { if (catalog.open) catalog.close(); };
+    const close = () => {
+      cancelPending();
+      if (catalog.open) catalog.close();
+    };
     byId("appClose").onclick = close;
     catalog.addEventListener("click", event => { if (event.target === catalog) close(); });
     sync();
@@ -169,16 +257,20 @@
       // The voice capability is resolved asynchronously and can be disabled.
       const timeout = setTimeout(() => {
         if (requested === "interview") {
-          requested = "";
+          cancelPending();
           if (opts.ready()) opts.unavailable?.("当前无法使用模拟面试。你可以直接向学习助手描述想练习的岗位。");
         }
       }, 6000);
-      const cancel = () => { requested = ""; clearTimeout(timeout); };
+      const cancel = () => {
+        if (requested !== "interview") return;
+        clearTimeout(timeout);
+        cancelPending();
+      };
       document.addEventListener("pointerdown", cancel, {once:true});
       document.addEventListener("keydown", cancel, {once:true});
     }
     rail.hidden = compact.hidden = false;
-    return {sync, close};
+    return {sync, close, cancelPending};
   }
   window.ForgeChatApps = Object.freeze({mount});
 })();

@@ -276,6 +276,7 @@
   }
 
   function showAuthGate() {
+    chatApps?.cancelPending?.();
     setAccount("");
     if (document.getElementById("ai-auth-gate")) return;
     input.disabled = true;
@@ -1768,6 +1769,10 @@
   var chatApps = window.ForgeChatApps?.mount({
     unavailable:setError,
     ready:() => !!state.account && !!state.current && state.phase === "ready" && !state.pending,
+    openDeepLink(destination) {
+      if (!["library", "pdf"].includes(destination)) return Promise.resolve(false);
+      return materials?.preview ? materials.preview(destination) : Promise.resolve(false);
+    },
     browse(destination) {
       // Retained selections must go through the existing review and scope checks.
       if (!materials?.browse(destination)) document.getElementById("materialsOpen").click();
