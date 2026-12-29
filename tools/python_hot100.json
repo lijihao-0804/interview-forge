@@ -706,28 +706,28 @@
       "method": "可变窗口 + 已满足字符种类数",
       "time": "O(m + n)",
       "space": "O(Σ + ℓ)（含最终返回切片；不含则 O(Σ)）",
-      "invariant": "satisfied 记录窗口内频次已达到需求的字符种类数；它等于 len(need) 时，窗口覆盖 t。",
+      "invariant": "satisfied 记录窗口内频次已达到需求的字符种类数；它等于 required（t 中不同字符种类数）时，窗口覆盖 t。",
       "why_this_approach": "右端持续扩张直到覆盖 t，随后左端反复收缩，尽可能去掉多余字符；每个指针只向右移动。",
       "derivation": [
-        "用 Counter 统计 t 中每个字符需要多少次。",
-        "右端加入字符且某字符频次刚好达到 need 时，satisfied 增加。",
-        "覆盖后记录最短区间；删除左端字符，若其频次从刚好满足变为不足，则 satisfied 减少并退出收缩。"
+        "用长度为 128 的数组 need 统计 t 中每个 ASCII 字符的频次，并用 required 记录不同字符种类数。",
+        "右端加入目标字符且 window[idx] 刚好等于 need[idx] 时，satisfied 增加。",
+        "当 satisfied == required 时更新最短区间；移出左端目标字符，若其频次降到低于 need[idx]，则 satisfied 减少并退出收缩。"
       ],
       "api_hints": [
         {
-          "symbol": "Counter",
-          "syntax": "need = Counter(t)",
-          "use": "一次统计目标字符及其需求频次"
+          "symbol": "ord",
+          "syntax": "ord(ch)",
+          "use": "将英文字母转为 ASCII 码，直接下标访问 128 长度数组"
         },
         {
-          "symbol": "defaultdict",
-          "syntax": "window = defaultdict(int)",
-          "use": "处理缺失窗口字符时自动从 0 计数"
+          "symbol": "[0] * 128",
+          "syntax": "need = [0] * 128",
+          "use": "定长数组统计频次，免去哈希表查表开销"
         },
         {
-          "symbol": "len",
-          "syntax": "len(need)",
-          "use": "取得需要全部满足的不同字符种类数"
+          "symbol": "enumerate",
+          "syntax": "for right, ch in enumerate(s):",
+          "use": "同步遍历右指针下标与当前字符"
         }
       ],
       "pitfalls": [
@@ -736,7 +736,7 @@
         "最终用切片返回答案会复制字符串，不能把总空间只写成字符集大小。"
       ],
       "complexity_reason": "设 s 长为 m、t 长为 n、返回答案长为 ℓ。扫描 s 一遍、left 至多走 m 步，构建 need 用 n 步；返回切片复制 ℓ 个字符，频次表占 O(Σ)。",
-      "code": "from collections import Counter, defaultdict\n\n\nclass Solution:\n    def minWindow(self, s: str, t: str) -> str:\n        need = Counter(t)\n        window = defaultdict(int)\n        satisfied = 0\n        left = 0\n        best_start = 0\n        best_len = len(s) + 1\n        for right, ch in enumerate(s):\n            if ch in need:\n                window[ch] += 1\n                if window[ch] == need[ch]:\n                    satisfied += 1\n            while satisfied == len(need):\n                if right - left + 1 < best_len:\n                    best_start = left\n                    best_len = right - left + 1\n                leaving = s[left]\n                if leaving in need:\n                    if window[leaving] == need[leaving]:\n                        satisfied -= 1\n                    window[leaving] -= 1\n                left += 1\n        if best_len == len(s) + 1:\n            return \"\"\n        return s[best_start:best_start + best_len]\n",
+      "code": "class Solution:\n    def minWindow(self, s: str, t: str) -> str:\n        need = [0] * 128\n        window = [0] * 128\n        required = 0\n        for ch in t:\n            idx = ord(ch)\n            if need[idx] == 0:\n                required += 1\n            need[idx] += 1\n        satisfied = 0\n        left = 0\n        best_start = 0\n        best_len = len(s) + 1\n        for right, ch in enumerate(s):\n            idx = ord(ch)\n            if need[idx] > 0:\n                window[idx] += 1\n                if window[idx] == need[idx]:\n                    satisfied += 1\n                while satisfied == required:\n                    if right - left + 1 < best_len:\n                        best_len = right - left + 1\n                        best_start = left\n                    out_idx = ord(s[left])\n                    left += 1\n                    if need[out_idx] > 0:\n                        window[out_idx] -= 1\n                        if window[out_idx] < need[out_idx]:\n                            satisfied -= 1\n        return \"\" if best_len == len(s) + 1 else s[best_start:best_start + best_len]\n",
       "tests": [
         {
           "name": "样例",
@@ -755,10 +755,10 @@
           "compare": "equal"
         }
       ],
-      "teaching_markdown": "### 右端扩张到合法，左端再尽量收紧\n\nsatisfied 记录窗口里已经达到需求的字符种类数。右端不断加入字符，某个目标字符的频次刚好达到 need 时，让 satisfied 加一；等于 len(need) 时窗口覆盖 t。\n\n覆盖后先记录当前长度，再从左边删除字符。若删掉的是刚好达到需求的目标字符，窗口失去合法性，停止收缩并继续扩展右端。\n\n### 用 ADOBECODEBANC 找 ABC\n\n- 右端到下标 5 的 C，窗口 ADOBEC 第一次覆盖，长度 6。\n- 删除下标 0 的 A，A 从 1 变 0，satisfied 降为 2，窗口失效，left 变成 1。\n- 右端继续到下标 9，仍没有新增一种已满足字符；下标 10 的 A 进入后再次覆盖。\n- 这一轮收缩会依次移走 1 的 D、2 的 O、3 的 B、4 的 E；移除下标 5 的 C 后，C 不足，left 变成 6。\n- 右端到下标 12 的 C，窗口再次覆盖。收缩开头 O、D、E 后得到 BANC，长度 4；再移走 B 就失去覆盖。\n\n最终答案是 BANC。",
+      "teaching_markdown": "### 右端扩张到合法，左端再尽量收紧\n\nsatisfied 记录窗口里已经达到需求的字符种类数。右端不断加入字符，某个目标字符的频次刚好达到 need 时，让 satisfied 加一；等于 required 时窗口覆盖 t。\n\n覆盖后先记录当前长度，再从左边删除字符。若删掉的是刚好达到需求的目标字符，窗口失去合法性，停止收缩并继续扩展右端。\n\n### 用 ADOBECODEBANC 找 ABC\n\n- 右端到下标 5 的 C，窗口 ADOBEC 第一次覆盖，长度 6。\n- 删除下标 0 的 A，A 从 1 变 0，satisfied 降为 2，窗口失效，left 变成 1。\n- 右端继续到下标 9，仍没有新增一种已满足字符；下标 10 的 A 进入后再次覆盖。\n- 这一轮收缩会依次移走 1 的 D、2 的 O、3 的 B、4 的 E；移除下标 5 的 C 后，C 不足，left 变成 6。\n- 右端到下标 12 的 C，窗口再次覆盖。收缩开头 O、D、E 后得到 BANC，长度 4；再移走 B 就失去覆盖。\n\n最终答案是 BANC。",
       "explanation_markdown": "### satisfied 的加减条件\n\n- 加入字符后频次恰好等于 need 时，说明这个字符刚刚达标，satisfied 加一。\n- 频次超过需求时仍是同一个已满足种类，不能再次加一。\n- 删除字符前若频次恰好等于 need，删掉后会不足，先把 satisfied 减一。\n\n### 最短答案的记录\n\nbest_len 初始为 len(s) + 1。每次合法窗口都比当前答案短才更新 best_start；扫描结束后若长度未更新，返回空字符串。\n\n### 返回切片的空间\n\n设 s 长为 m、t 长为 n，返回字符串长为 ℓ。频次表占 O(Σ)，切片会另外复制 ℓ 个字符，所以包含返回值时空间是 O(Σ + ℓ)，不能把 ℓ 与 t 的长度混为一谈。",
       "source": "代码随想录（programmercarl.com）",
-      "source_note": "保留旧 Python 的滑动窗口与已满足种类计数，整理导入、变量和签名；算法未改变。",
+      "source_note": "采用定长 128 ASCII 数组 + 已满足种类计数（与 Java 写法一致），避免哈希查表并直接用 ord(ch) 下标计数。",
       "revision_notes": [
         "保留旧 Java 的“右扩直到满足、左缩直到不满足”与 satisfied 种类计数。",
         "主要沿用旧 Python 的 Counter/defaultdict 实现。",

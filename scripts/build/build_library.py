@@ -455,7 +455,7 @@ body.auth-checking .auth-private,body.is-guest .auth-private,body.auth-error .au
 .reader pre{color:var(--code-text);background:var(--code-bg)}
 .reader .codehilite .k,.reader .codehilite .kd,.reader .codehilite .kn,.reader .codehilite .kt{color:#c792ea}
 .reader .codehilite .s,.reader .codehilite .s1,.reader .codehilite .s2,.reader .codehilite .sb,.reader .codehilite .sc,.reader .codehilite .dl{color:#c3e88d}
-.reader .codehilite .c,.reader .codehilite .c1,.reader .codehilite .cm,.reader .codehilite .cs{color:#8b98b2;font-style:italic}
+.reader .codehilite .c,.reader .codehilite .c1,.reader .codehilite .cm,.reader .codehilite .cs,.reader .codehilite .sd{color:#8b98b2;font-style:italic}
 .reader .codehilite .n,.reader .codehilite .p,.reader .codehilite .w{color:#e9edf7}
 .reader .codehilite .na{color:#82aaff}
 .reader .codehilite .nf,.reader .codehilite .nn,.reader .codehilite .nc,.reader .codehilite .nb,.reader .codehilite .bp{color:#82aaff}

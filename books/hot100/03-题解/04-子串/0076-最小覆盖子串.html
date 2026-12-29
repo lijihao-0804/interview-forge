@@ -19,7 +19,7 @@
   document.documentElement.dataset.codeLanguage = lang;
 })();
 </script>
-<link href="../../../../assets/site.css?v=20261212-mobile-layout" rel="stylesheet"/>
+<link href="../../../../assets/site.css?v=20261228-mobile-reader" rel="stylesheet"/>
 <link data-interviewforge-ai="" href="../../../../assets/ai-launcher.css?v=7" rel="stylesheet"/>
 <script defer="" src="../../../../assets/navigation-policy.js?v=2"></script>
 <script defer="" src="../../../../assets/ui.js?v=20261112-guest-python"></script>
@@ -294,7 +294,7 @@
 <section class="language-panel" data-lang="python" data-lang-scope="true">
 <h2 id="python">Python 完整推导</h2>
 <h3 id="_8">右端扩张到合法，左端再尽量收紧</h3>
-<p>satisfied 记录窗口里已经达到需求的字符种类数。右端不断加入字符，某个目标字符的频次刚好达到 need 时，让 satisfied 加一；等于 len(need) 时窗口覆盖 t。</p>
+<p>satisfied 记录窗口里已经达到需求的字符种类数。右端不断加入字符，某个目标字符的频次刚好达到 need 时，让 satisfied 加一；等于 required 时窗口覆盖 t。</p>
 <p>覆盖后先记录当前长度，再从左边删除字符。若删掉的是刚好达到需求的目标字符，窗口失去合法性，停止收缩并继续扩展右端。</p>
 <h3 id="adobecodebanc-abc">用 ADOBECODEBANC 找 ABC</h3>
 <ul>
@@ -308,37 +308,39 @@
 <h3 id="python_1">Python 实现</h3>
 <blockquote>
 <p>参考来源：代码随想录（programmercarl.com）</p>
-<p>保留旧 Python 的滑动窗口与已满足种类计数，整理导入、变量和签名；算法未改变。</p>
+<p>采用定长 128 ASCII 数组 + 已满足种类计数（与 Java 写法一致），避免哈希查表并直接用 ord(ch) 下标计数。</p>
 </blockquote>
-<div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span><span class="p">,</span> <span class="n">defaultdict</span>
-
-
-<span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
+<div class="codehilite" data-lang="python"><pre><span></span><code><span class="k">class</span> <span class="nc">Solution</span><span class="p">:</span>
     <span class="k">def</span> <span class="nf">minWindow</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">s</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">t</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-        <span class="n">need</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
-        <span class="n">window</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
+        <span class="n">need</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">128</span>
+        <span class="n">window</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">128</span>
+        <span class="n">required</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">t</span><span class="p">:</span>
+            <span class="n">idx</span> <span class="o">=</span> <span class="nb">ord</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">need</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">required</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="n">need</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
         <span class="n">satisfied</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="n">left</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="n">best_start</span> <span class="o">=</span> <span class="mi">0</span>
         <span class="n">best_len</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
         <span class="k">for</span> <span class="n">right</span><span class="p">,</span> <span class="n">ch</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
-            <span class="k">if</span> <span class="n">ch</span> <span class="ow">in</span> <span class="n">need</span><span class="p">:</span>
-                <span class="n">window</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
-                <span class="k">if</span> <span class="n">window</span><span class="p">[</span><span class="n">ch</span><span class="p">]</span> <span class="o">==</span> <span class="n">need</span><span class="p">[</span><span class="n">ch</span><span class="p">]:</span>
+            <span class="n">idx</span> <span class="o">=</span> <span class="nb">ord</span><span class="p">(</span><span class="n">ch</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">need</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                <span class="n">window</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">if</span> <span class="n">window</span><span class="p">[</span><span class="n">idx</span><span class="p">]</span> <span class="o">==</span> <span class="n">need</span><span class="p">[</span><span class="n">idx</span><span class="p">]:</span>
                     <span class="n">satisfied</span> <span class="o">+=</span> <span class="mi">1</span>
-            <span class="k">while</span> <span class="n">satisfied</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">need</span><span class="p">):</span>
-                <span class="k">if</span> <span class="n">right</span> <span class="o">-</span> <span class="n">left</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="n">best_len</span><span class="p">:</span>
-                    <span class="n">best_start</span> <span class="o">=</span> <span class="n">left</span>
-                    <span class="n">best_len</span> <span class="o">=</span> <span class="n">right</span> <span class="o">-</span> <span class="n">left</span> <span class="o">+</span> <span class="mi">1</span>
-                <span class="n">leaving</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="n">left</span><span class="p">]</span>
-                <span class="k">if</span> <span class="n">leaving</span> <span class="ow">in</span> <span class="n">need</span><span class="p">:</span>
-                    <span class="k">if</span> <span class="n">window</span><span class="p">[</span><span class="n">leaving</span><span class="p">]</span> <span class="o">==</span> <span class="n">need</span><span class="p">[</span><span class="n">leaving</span><span class="p">]:</span>
-                        <span class="n">satisfied</span> <span class="o">-=</span> <span class="mi">1</span>
-                    <span class="n">window</span><span class="p">[</span><span class="n">leaving</span><span class="p">]</span> <span class="o">-=</span> <span class="mi">1</span>
-                <span class="n">left</span> <span class="o">+=</span> <span class="mi">1</span>
-        <span class="k">if</span> <span class="n">best_len</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:</span>
-            <span class="k">return</span> <span class="s2">""</span>
-        <span class="k">return</span> <span class="n">s</span><span class="p">[</span><span class="n">best_start</span><span class="p">:</span><span class="n">best_start</span> <span class="o">+</span> <span class="n">best_len</span><span class="p">]</span>
+                <span class="k">while</span> <span class="n">satisfied</span> <span class="o">==</span> <span class="n">required</span><span class="p">:</span>
+                    <span class="k">if</span> <span class="n">right</span> <span class="o">-</span> <span class="n">left</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">&lt;</span> <span class="n">best_len</span><span class="p">:</span>
+                        <span class="n">best_len</span> <span class="o">=</span> <span class="n">right</span> <span class="o">-</span> <span class="n">left</span> <span class="o">+</span> <span class="mi">1</span>
+                        <span class="n">best_start</span> <span class="o">=</span> <span class="n">left</span>
+                    <span class="n">out_idx</span> <span class="o">=</span> <span class="nb">ord</span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="n">left</span><span class="p">])</span>
+                    <span class="n">left</span> <span class="o">+=</span> <span class="mi">1</span>
+                    <span class="k">if</span> <span class="n">need</span><span class="p">[</span><span class="n">out_idx</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+                        <span class="n">window</span><span class="p">[</span><span class="n">out_idx</span><span class="p">]</span> <span class="o">-=</span> <span class="mi">1</span>
+                        <span class="k">if</span> <span class="n">window</span><span class="p">[</span><span class="n">out_idx</span><span class="p">]</span> <span class="o">&lt;</span> <span class="n">need</span><span class="p">[</span><span class="n">out_idx</span><span class="p">]:</span>
+                            <span class="n">satisfied</span> <span class="o">-=</span> <span class="mi">1</span>
+        <span class="k">return</span> <span class="s2">""</span> <span class="k">if</span> <span class="n">best_len</span> <span class="o">==</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">else</span> <span class="n">s</span><span class="p">[</span><span class="n">best_start</span><span class="p">:</span><span class="n">best_start</span> <span class="o">+</span> <span class="n">best_len</span><span class="p">]</span>
 </code></pre></div>
 <h3 id="satisfied">satisfied 的加减条件</h3>
 <ul>
@@ -549,9 +551,9 @@
 </aside>
 <footer class="site-footer">Interview Forge · 在线学习站</footer>
 </div>
-<script defer="" src="../../../../assets/site.js?v=20261212-mobile-layout"></script>
-<script data-interviewforge-ai="" defer="" src="../../../../assets/ai-page-context.js?v=4"></script>
-<script data-interviewforge-ai="" defer="" src="../../../../assets/ai-launcher.js?v=7"></script>
+<script defer="" src="../../../../assets/site.js?v=20261228-reader-code"></script>
+<script data-interviewforge-ai="" defer="" src="../../../../assets/ai-page-context.js?v=6"></script>
+<script data-interviewforge-ai="" defer="" src="../../../../assets/ai-launcher.js?v=9"></script>
 <script>
 (function () {
   "use strict";

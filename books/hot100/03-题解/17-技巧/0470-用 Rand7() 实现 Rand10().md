@@ -42,8 +42,6 @@
 
 - 你能否尽量少调用 `rand7()` ?
 
-[🔗 前往力扣原题验证 →](https://leetcode.cn/problems/implement-rand10-using-rand7/)
-
 [🔗 前往力扣原题验证 →](https://leetcode.cn/problems/implement-rand10-using-rand7/?envType=study-plan-v2&envId=top-100-liked)
 
 <section class="legacy-solution-panel java-solution-panel" data-hide-in-language="python" data-legacy-scope="true" markdown="1">

@@ -991,6 +991,11 @@ def render_problem_pages(original: dict[int, list[tuple[str, str, str]]]) -> Non
             f"[🔗 前往力扣原题验证 →]({LEETCODE_BASE.format(slug=slug)})"
             if slug else ""
         )
+        statement = re.sub(
+            r"(?:\r?\n)*\[[^\]]*前往力扣原题验证[^\]]*\]\([^)]+\)\s*",
+            "\n",
+            statement,
+        ).strip()
         statement_section = f"## 题目与约束\n\n{statement}"
         if leetcode_link:
             statement_section += f"\n\n{leetcode_link}"
