@@ -7,6 +7,7 @@
 <title>学习记录 · InterviewForge</title>
 <script src="../assets/time-utils.js?v=2"></script>
 <script src="../assets/ui.js?v=1"></script>
+<script src="../assets/learning-record.js?v=1"></script>
 <link rel="stylesheet" href="../assets/workspace-layout.css?v=20261118-study">
 <link rel="stylesheet" href="../assets/forge-view.css?v=2">
 <script src="../assets/forge-session.js?v=1"></script>
@@ -137,13 +138,16 @@ async function loadHistory(current){
     const data=await dashboardResponse.json();
     const manifest=await manifestResponse.json();
     if (!current()) return;
+    const manifestUrl=manifestResponse.url||new URL('../library/manifest.json',location.href).href;
     const hotModule=(manifest.modules||[]).find(module=>module.id==='hot100');
     const byKey=new Map((hotModule?.chapters||[]).map(chapter=>[chapter.id,chapter]));
-    const problemInfo=(pid)=>{
-      const key=`hot100:${String(pid).padStart(4,'0')}`;
-      const chapter=byKey.get(key);
+    const learningRecord=window.InterviewForgeLearningRecord;
+    const problemInfo=(record)=>{
+      const key=learningRecord.problemKey(record?.problem_id)||learningRecord.problemKey(record?.content_id);
+      const chapter=key?byKey.get(key):null;
       if(!chapter)return null;
-      return {title:chapter.title,url:chapter.url.replace(/^\.\.\//,'')};
+      const url=learningRecord.normalizeHot100Path(chapter.url,manifestUrl);
+      return url?{title:chapter.title,url}:null;
     };
     const summary=data.summary||{};
     document.getElementById('todayViewed').textContent=summary.today_viewed||0;
@@ -154,14 +158,14 @@ async function loadHistory(current){
     renderDays(allDays);
     const events=(data.recent||[]).slice(0,20);
     eventList.innerHTML=events.length?events.map(event=>{
-      const info=problemInfo(event.problem_id);
+      const info=problemInfo(event);
       const name=info?`<a href="${esc(info.url)}" target="_blank" rel="noopener noreferrer">${esc(info.title)}</a>`:`题号 ${esc(event.problem_id)}`;
       const action=event.action==='complete'?`完成第 ${event.round_no} 轮`:'打开题解';
       return `<li><div class="event-title">${name}</div><div class="muted">${esc(action)} · ${localTime(event.studied_at)}</div></li>`;
     }).join(''):'<li class="empty">打开题解后会自动记录</li>';
     const submits=(data.recent_submissions||[]);
     submitList.innerHTML=submits.length?submits.map(item=>{
-      const info=problemInfo(item.problem_id);
+      const info=problemInfo(item);
       const name=info?`<a href="${esc(info.url)}" target="_blank" rel="noopener noreferrer">${esc(info.title)}</a>`:`题号 ${esc(item.problem_id)}`;
       const status=String(item.status||'').toUpperCase();
       return `<li><div class="event-title">${name}</div><div class="submit-meta"><span class="status-pill ${esc(status.toLowerCase())}">${esc(status)}</span><span class="muted">${esc(item.lang||'')} · ${localTime(item.submitted_at)}</span></div></li>`;
