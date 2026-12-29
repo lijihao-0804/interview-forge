@@ -14,8 +14,8 @@
     var style = document.createElement('style');
     style.id = 'search-target-style';
     style.textContent =
-      '.search-target-hit{background:transparent;color:inherit;border-radius:3px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone;animation:search-target-fade 2.6s ease-out forwards}' +
-      '@keyframes search-target-fade{0%,55%{background:#ffe08a}100%{background:transparent}}';
+      '.search-target-hit{background:#ffe08a;color:#1b2234!important;border-radius:3px;padding:0 3px;box-shadow:0 0 0 1px rgba(180,118,0,.35);box-decoration-break:clone;-webkit-box-decoration-break:clone;animation:search-target-fade 12s ease-out forwards}' +
+      '@keyframes search-target-fade{0%,82%{background:#ffe08a;color:#1b2234}100%{background:transparent;color:inherit;box-shadow:none}}';
     document.head.appendChild(style);
   }
 
@@ -80,9 +80,9 @@
     if (!root) return;
     var hit = highlight(root);
     if (!hit) return;
-    // 高亮只做短暂的定位提示：稍微停留后淡出并移除 mark，避免全页常亮。
+    // 高亮停留足够时间便于定位，之后再淡出清理；按 Esc 可提前清除。
     if (!cleanupTimer) {
-      cleanupTimer = setTimeout(clearHighlights, 3000);
+      cleanupTimer = setTimeout(clearHighlights, 12500);
     }
     // Search navigation intentionally wins over resume-last-position.
     window.__readingPosRestoreUntil = 0;

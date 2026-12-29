@@ -5,12 +5,13 @@
 <main id="results" class="chapter-grid" aria-live="polite"></main>
 </div>
 <script>
-let entries=[],ready=false,serverMode=true;
+let entries=[],ready=false,serverMode=true,allMatches=[],shownLimit=60;
 let searchTimer=null,queryVersion=0,searchController=null;
 const input=document.getElementById('searchInput');
 const results=document.getElementById('results');
 const searchSummary=document.getElementById('searchSummary');
 function escHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function plainText(s){return String(s||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim()}
 function hl(text,q){const i=text.toLowerCase().indexOf(q.toLowerCase());if(i<0)return escHtml(text);
 return escHtml(text.slice(0,i))+'<mark>'+escHtml(text.slice(i,i+q.length))+'</mark>'+escHtml(text.slice(i+q.length))}
 document.addEventListener('keydown',e=>{
@@ -18,39 +19,50 @@ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();input.f
 if(e.key==='/'&&document.activeElement!==input&&!e.metaKey&&!e.ctrlKey){e.preventDefault();input.focus()}});
 function esc(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]))}
 function score(entry,q){
-  const title=entry.title.toLowerCase(),mod=entry.module_title.toLowerCase(),text=(entry.text||'').toLowerCase();
+  const title=entry.title.toLowerCase(),mod=entry.module_title.toLowerCase(),text=plainText(entry.text).toLowerCase();
   if(title.includes(q))return 3;
   if(mod.includes(q))return 2;
   return text.includes(q)?1:0;
 }
 function card(e){return `<article class="chapter-card"><div class="card-head"><h2><a href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">${esc(e.title)}</a></h2></div><div class="meta"><span class="pill">${esc(e.module_title)}</span></div></article>`}
-function renderHint(text){results.innerHTML='<p class="empty">'+text+'</p>'}
-function renderSearchSummary(count,truncated){
+function renderHint(text){searchSummary.textContent=text;results.innerHTML=''}
+function renderSearchSummary(count,shownCount){
   const total=Math.max(0,Number(count)||0);
-  searchSummary.textContent=total?`共 ${total} 个章节匹配${truncated?'，当前显示前 60 条':''}`:'没有找到匹配章节，试试更短的关键词或其他说法。';
+  const shown=Math.min(total,Math.max(0,Number(shownCount)||0));
+  searchSummary.textContent=total?`全书架多来源共 ${total} 个匹配${shown<total?`（当前显示前 ${shown} 条）`:''}`:'没有找到匹配章节，试试更短的关键词或其他说法。';
 }
-function renderLocal(){
-  const q=input.value.trim().toLowerCase();
-  if(!q){results.innerHTML='<p class="empty">输入关键词开始搜索。</p>';searchSummary.textContent='输入关键词开始搜索。';return}
-  const matches=entries.map(e=>({e,s:score(e,q)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s);
-  const hits=matches.slice(0,60);
-  renderSearchSummary(matches.length,matches.length>hits.length);
-  if(!hits.length){results.innerHTML='<p class="empty">没有找到匹配章节，试试更短的关键词或其他说法。</p>';return}
+function renderGroups(items,q,total,canExpand){
   const groups={};
-  hits.forEach(({e})=>{const m=e.module_title||'其他';(groups[m]=groups[m]||[]).push(e)});
+  items.forEach(e=>{const m=e.module_title||'其他';(groups[m]=groups[m]||[]).push(e)});
+  const moreHtml=canExpand&&items.length<total
+    ?'<div class="search-more-wrap" style="grid-column:1/-1;text-align:center;margin:12px 0"><button type="button" id="searchLoadMore" class="round-button">显示更多（剩余 '+(total-items.length)+' 条）</button></div>'
+    :'';
   results.innerHTML=Object.keys(groups).map(m=>
     '<div class="search-group"><div class="search-group-title">'+escHtml(m)+' · '+groups[m].length+'</div>'+
-    groups[m].map(e=>cardHl(e,q)).join('')+'</div>').join('');
+    groups[m].map(e=>cardHl(e,q)).join('')+'</div>').join('')+moreHtml;
+  const moreBtn=document.getElementById('searchLoadMore');
+  if(moreBtn)moreBtn.addEventListener('click',()=>{shownLimit+=60;renderLocal(true)});
+}
+function renderLocal(keepMatches){
+  const q=input.value.trim().toLowerCase();
+  if(!q){renderHint('输入关键词开始搜索。');return}
+  if(!keepMatches){
+    shownLimit=60;
+    allMatches=entries.map(e=>({e,s:score(e,q)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.e);
+  }
+  const hits=allMatches.slice(0,shownLimit);
+  renderSearchSummary(allMatches.length,hits.length);
+  if(!hits.length){results.innerHTML='';return}
+  renderGroups(hits,q,allMatches.length,true);
 }
 function cardHl(e,q){
-  const text=String(e.snippet||e.text||'').replace(/\s+/g,' ').trim();
+  const text=plainText(e.snippet||e.text||'');
   const lower=text.toLowerCase(),at=lower.indexOf(q.toLowerCase());
   const excerpt=at<0?'':(at>0?'…':'')+hl(text.slice(Math.max(0,at-46),Math.min(text.length,at+q.length+66)),q)+(at+q.length+66<text.length?'…':'');
-  return '<article class="chapter-card"><div class="card-head"><h2><a href="'+escHtml(e.url)+'" target="_blank" rel="noopener noreferrer">'+hl(e.title,q)+'</a></h2></div><div class="meta"><span class="pill">'+escHtml(e.module_title)+'</span></div>'+(excerpt?'<p class="search-snippet">'+excerpt+'</p>':'')+'</article>';
+  return '<article class="chapter-card is-clickable" style="cursor:pointer"><div class="card-head"><h2><a href="'+escHtml(e.url)+'" target="_blank" rel="noopener noreferrer">'+hl(e.title,q)+'</a></h2></div><div class="meta"><span class="pill">'+escHtml(e.module_title)+'</span></div>'+(excerpt?'<p class="search-snippet">'+excerpt+'</p>':'')+'</article>';
 }
 async function searchServer(q,version){
-  searchSummary.textContent='正在搜索…';
-  renderHint('搜索中…');
+  renderHint('正在搜索…');
   if(searchController)searchController.abort();
   const controller=new AbortController();
   searchController=controller;
@@ -62,17 +74,25 @@ async function searchServer(q,version){
     if(version!==queryVersion)return;
     const items=Array.isArray(d.items)?d.items:[];
     const count=Number.isFinite(Number(d.count))?Number(d.count):items.length;
-    renderSearchSummary(count,Boolean(d.has_more)||count>items.length);
-    if(!items.length){results.innerHTML='<p class="empty">没有找到匹配章节，试试更短的关键词或其他说法。</p>';return}
-    const groups={};
-    items.forEach(e=>{const m=e.module_title||'其他';(groups[m]=groups[m]||[]).push(e)});
-    results.innerHTML=Object.keys(groups).map(m=>
-      '<div class="search-group"><div class="search-group-title">'+escHtml(m)+' · '+groups[m].length+'</div>'+
-      groups[m].map(e=>cardHl(e,q)).join('')+'</div>').join('');
+    renderSearchSummary(count,items.length);
+    if(!items.length){results.innerHTML='';return}
+    renderGroups(items,q,count,false);
+    if(count>items.length){
+      const wrap=document.createElement('div');
+      wrap.style.cssText='grid-column:1/-1;text-align:center;margin:12px 0';
+      const btn=document.createElement('button');
+      btn.type='button';btn.className='round-button';
+      btn.textContent='展开全部结果（共 '+count+' 条）';
+      btn.addEventListener('click',async()=>{
+        btn.disabled=true;btn.textContent='正在加载完整索引…';
+        try{await loadIndex();shownLimit=Math.max(120,count);renderLocal(false)}catch(_){btn.textContent='加载失败，请重试';btn.disabled=false}
+      });
+      wrap.append(btn);results.append(wrap);
+    }
   }catch(e){
     if(e.name==='AbortError'||version!==queryVersion)return;
     serverMode=false;                       // 服务端不可用 → 回退静态索引模式
-    try{await loadIndex();if(version===queryVersion)renderLocal()}catch(err){if(version===queryVersion)renderHint('索引加载失败，请稍后重试。')}
+    try{await loadIndex();if(version===queryVersion)renderLocal(false)}catch(err){if(version===queryVersion)renderHint('索引加载失败，请稍后重试。')}
   }finally{clearTimeout(timeout)}
 }
 async function loadIndex(){
@@ -92,7 +112,16 @@ input.addEventListener('input',()=>{
   if(searchTimer)clearTimeout(searchTimer);
   if(searchController)searchController.abort();
   if(!q){renderHint('输入关键词开始搜索。');return}
-  if(serverMode){searchTimer=setTimeout(()=>searchServer(q,version),200)}else{searchTimer=setTimeout(()=>loadIndex().then(()=>{if(version===queryVersion)renderLocal()}).catch(()=>{if(version===queryVersion)renderHint('索引加载失败，请稍后重试。')}),200)}
+  renderHint('正在搜索…');
+  if(serverMode){searchTimer=setTimeout(()=>searchServer(q,version),200)}else{searchTimer=setTimeout(()=>loadIndex().then(()=>{if(version===queryVersion)renderLocal(false)}).catch(()=>{if(version===queryVersion)renderHint('索引加载失败，请稍后重试。')}),200)}
+});
+results.addEventListener('click',e=>{
+  if(e.target.closest('a,button'))return;
+  const sel=window.getSelection&&window.getSelection().toString();
+  if(sel&&sel.trim())return;
+  const cardEl=e.target.closest('.chapter-card');
+  const link=cardEl&&cardEl.querySelector('h2 a');
+  if(link)link.click();
 });
 // URL 携带 ?q= 时（如从书架/搜索入口跳转）自动执行一次搜索
 const initialQ=new URLSearchParams(location.search).get('q')||'';

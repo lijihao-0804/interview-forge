@@ -75,8 +75,13 @@
     return indexPromise;
   }
 
+  function plainText(raw) {
+    return String(raw || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
   function score(entry, query) {
-    const at = entry.text.toLowerCase().indexOf(query);
+    const clean = plainText(entry.text);
+    const at = clean.toLowerCase().indexOf(query);
     return (entry.title.toLowerCase().includes(query) ? 60 : 0) +
       (entry.module_title.toLowerCase().includes(query) ? 20 : 0) +
       (at < 0 ? 0 : 30 + Math.max(0, 10 - Math.floor(at / 200)));
@@ -92,30 +97,50 @@
 
   function showGroup(name, entries, query) {
     if (!entries.length) return;
+    const PAGE = 30;
+    let shown = 0;
     const group = document.createElement('div');
     group.className = 'hit-group';
     const heading = document.createElement('h2');
-    heading.textContent = name + ' · ' + entries.length +
-      (entries.length > 30 ? '（显示前 30 条）' : '');
+    const moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.className = 'hit-more-btn';
+    moreBtn.style.cssText = 'margin:10px 0 4px;padding:7px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--brand);font:inherit;font-size:13px;font-weight:600;cursor:pointer';
     group.append(heading);
-    for (const entry of entries.slice(0, 30)) {
-      const link = document.createElement('a');
-      link.href = entry.url;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.className = 'hit-item';
-      const title = document.createElement('span');
-      title.className = 'hit-title';
-      highlight(title, entry.title, query);
-      const detail = document.createElement('span');
-      detail.className = 'hit-snip';
-      const at = entry.text.toLowerCase().indexOf(query);
-      const snippet = at < 0 ? '' : ' · ' + (at > 40 ? '…' : '') +
-        entry.text.slice(Math.max(0, at - 40), at + query.length + 70);
-      highlight(detail, entry.module_title + snippet, query);
-      link.append(title, detail);
-      group.append(link);
+    function appendNext() {
+      const slice = entries.slice(shown, shown + PAGE);
+      for (const entry of slice) {
+        const link = document.createElement('a');
+        link.href = entry.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.className = 'hit-item';
+        const title = document.createElement('span');
+        title.className = 'hit-title';
+        highlight(title, entry.title, query);
+        const detail = document.createElement('span');
+        detail.className = 'hit-snip';
+        const clean = plainText(entry.text);
+        const at = clean.toLowerCase().indexOf(query);
+        const snippet = at < 0 ? '' : ' · ' + (at > 40 ? '…' : '') +
+          clean.slice(Math.max(0, at - 40), at + query.length + 70);
+        highlight(detail, entry.module_title + snippet, query);
+        link.append(title, detail);
+        group.insertBefore(link, moreBtn.parentNode === group ? moreBtn : null);
+      }
+      shown += slice.length;
+      const remain = entries.length - shown;
+      heading.textContent = name + ' · ' + entries.length +
+        (remain > 0 ? `（已显示 ${shown} 条）` : '');
+      if (remain > 0) {
+        moreBtn.textContent = `显示更多（剩余 ${remain} 条）`;
+        if (moreBtn.parentNode !== group) group.append(moreBtn);
+      } else if (moreBtn.parentNode === group) {
+        moreBtn.remove();
+      }
     }
+    moreBtn.addEventListener('click', appendNext);
+    appendNext();
     hits.append(group);
   }
 
@@ -205,7 +230,9 @@
     }
     picker.value = category;
     if (query) {
-      const scope = globalSearch ? '全书架搜索' : '当前分类 · ' + selected;
+      const scope = globalSearch
+        ? (selected ? `全书架搜索（可勾选仅搜「${selected}」）` : '全书架搜索')
+        : '当前分类 · ' + selected;
       result.textContent = scope + ' · 匹配书籍 ' + books + ' 本';
       if (modules.size) {
         result.textContent += '，正在搜索章节和题目…';
