@@ -951,7 +951,7 @@ def mock_page(study):
   .mk-dialog-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:20px}
   .mk-dialog-actions button{min-height:42px;border:1px solid var(--line);border-radius:9px;padding:9px 15px;font:inherit;font-size:14px;cursor:pointer}
   .mk-dialog-actions .mk-continue{background:var(--panel);color:var(--text)}
-  .mk-dialog-actions .mk-end-confirm{border-color:var(--brand);background:var(--brand);color:#fff;font-weight:650}
+  .mk-dialog-actions .mk-end-confirm{border-color:var(--brand);background:var(--brand-soft);color:var(--text);font-weight:650}
 @media(max-width:640px){.mk-wrap{padding:10px}.mk-panel,.mk-q{padding:16px}}
   @media(max-width:400px){.mk-dialog{padding:16px}.mk-dialog-actions{flex-direction:column}.mk-dialog-actions button{width:100%}}
 </style>""" + STUDY_CSS + """</head>
