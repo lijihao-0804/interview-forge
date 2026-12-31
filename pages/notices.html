@@ -30,8 +30,10 @@ body{margin:0;background:var(--bg);color:var(--text);
 .shell{width:min(100% - 28px,1420px);margin:auto;padding:22px 0 calc(64px + env(safe-area-inset-bottom))}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 .top h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.01em}
-.layout{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:16px;align-items:stretch;
+.layout{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr);gap:16px;align-items:start;
   min-height:calc(100vh - 190px)}
+.layout.is-wide{grid-template-columns:minmax(0,1fr)}
+.layout.is-wide>aside{display:none}
 .card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:var(--radius-4);
   background:var(--panel);box-shadow:var(--shadow);min-width:0}
 .side-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 16px 10px}
@@ -115,6 +117,7 @@ body{margin:0;background:var(--bg);color:var(--text);
           <span id="frameMeta"></span>
         </div>
         <div class="frame-actions">
+          <button type="button" id="btnWide" aria-pressed="false">宽屏阅读</button>
           <button type="button" id="btnReload">刷新</button>
           <button type="button" id="btnNew">新标签打开</button>
         </div>
@@ -331,6 +334,16 @@ body{margin:0;background:var(--bg);color:var(--text);
     }
   }
 
+  function fitFrameHeight() {
+    try {
+      var doc = frame.contentDocument;
+      if (!doc || !doc.body) return;
+      var h = Math.max(doc.documentElement ? doc.documentElement.scrollHeight : 0, doc.body.scrollHeight || 0, 520);
+      frame.style.height = (h + 24) + "px";
+      frameWrap.style.minHeight = (h + 24) + "px";
+    } catch (e) {}
+  }
+
   frame.addEventListener("load", function () {
     var marker = null;
     try {
@@ -339,7 +352,21 @@ body{margin:0;background:var(--bg);color:var(--text);
     if (!marker || marker.getAttribute("content") !== String(loadToken)) return;
     if (frameWrap.getAttribute("data-state") !== "loading") return;
     setFrameState("ready");
+    fitFrameHeight();
+    setTimeout(fitFrameHeight, 250);
   });
+
+  var layoutEl = document.querySelector(".layout");
+  var btnWide = document.getElementById("btnWide");
+  if (btnWide && layoutEl) {
+    btnWide.addEventListener("click", function () {
+      var wide = layoutEl.classList.toggle("is-wide");
+      btnWide.setAttribute("aria-pressed", wide ? "true" : "false");
+      btnWide.textContent = wide ? "显示清单" : "宽屏阅读";
+      setTimeout(fitFrameHeight, 60);
+    });
+  }
+  window.addEventListener("resize", fitFrameHeight);
 
   filterEl.addEventListener("input", function () { render(filterEl.value); });
 

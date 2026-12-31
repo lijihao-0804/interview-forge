@@ -134,8 +134,8 @@
 
   function calendar(card, days) {
     card.innerHTML = `<div class="ci-head"><h2>年度学习热力图</h2>
-      <div class="ci-scale">少 ${["0","1–2","3–5","6–9","10 以上"].map((v,i) =>
-        `<i data-level="${i}" title="浏览、完成与提交合计 ${v}"></i>`).join("")} 多</div></div>`;
+      <div class="ci-scale" role="group" aria-label="活跃度图例">少 ${["0","1–2","3–5","6–9","10 以上"].map((v,i) =>
+        `<i data-level="${i}" role="img" aria-label="活跃度 ${i} 级：浏览、完成与提交合计 ${v}" title="浏览、完成与提交合计 ${v}"></i>`).join("")} 多</div></div>`;
     if (!days.length) {
       card.insertAdjacentHTML("beforeend", '<div class="ci-empty">暂无学习记录</div>');
       return;
@@ -143,12 +143,14 @@
     const start = (new Date(days[0].date).getUTCDay() + 6) % 7;
     const active = days.filter(d => d.volume).length;
     card.insertAdjacentHTML("beforeend", `
+      <p class="ci-scroll-hint">左右滑动查看完整 53 周学习热力图</p>
       <div class="ci-calendar">
         <div class="ci-week"><span>一</span><span>三</span><span>五</span><span>日</span></div>
         <div class="ci-scroll" dir="rtl" tabindex="-1"><div class="ci-days" dir="ltr" role="group" aria-label="学习日期，左右切换周，上下切换天"></div></div>
       </div>
       <div class="ci-footer"><span>${active ? `近一年学习了 <b>${active}</b> 天` : "近一年暂无学习记录"}</span>
-        <div role="status"></div></div>`);
+        <div role="status"></div></div>
+      <p class="ci-cal-note">口径说明：热力图按滚动 365 天统计每日浏览、完成轮次与提交次数合计；年度报告按自然年统计首次通过与复习完成事件。</p>`);
     const grid = card.querySelector(".ci-days"), detail = card.querySelector('[role="status"]');
     const cells = [];
     let selected = days.length - 1;

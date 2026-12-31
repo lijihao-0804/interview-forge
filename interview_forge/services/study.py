@@ -1479,13 +1479,61 @@ def set_setting(key: str, value: str, db_path: Path = DB_PATH) -> dict[str, str]
 
 
 def valid_content_id(content_id: str) -> bool:
-    """仅校验 content_id 是否存在于书架（不区分模块），set_mark 打章节标记时用。"""
+    """仅校验 content_id 是否存在于书架或公司题解目录（不区分模块），set_mark 打章节标记时用。"""
+    from interview_forge.services.catalog import company_solution_content_ids
+
+    if content_id in company_solution_content_ids():
+        return True
     manifest = server_runtime.load_library_manifest()
     return any(
         str(chapter.get("id")) == content_id
         for module in manifest.get("modules", [])
         for chapter in module.get("chapters", [])
     )
+
+
+def company_solution_progress(problem_id: int, db_path: Path = DB_PATH) -> dict[str, object]:
+    """读取公司题解页（books/company-solutions）的独立学习进度、标记与复习历史。"""
+    content_id = f"company-solutions:{int(problem_id):04d}"
+    if not server_runtime.valid_content("company-solutions", content_id):
+        raise ValueError("未知公司题解")
+    with closing(server_runtime.connect(db_path)) as connection:
+        row = connection.execute(
+            """SELECT COUNT(*) AS rounds, MAX(studied_at) AS last_activity_at
+               FROM library_events
+               WHERE content_id = ? AND action = 'complete'""",
+            (content_id,),
+        ).fetchone()
+        mark_row = connection.execute(
+            "SELECT mark FROM marks WHERE target_type = 'content' AND target_id = ?",
+            (content_id,),
+        ).fetchone()
+        card_row = connection.execute(
+            "SELECT due_date FROM review_cards WHERE target_type = 'content' AND target_id = ?",
+            (content_id,),
+        ).fetchone()
+        history = [
+            dict(r)
+            for r in connection.execute(
+                """SELECT action, studied_at, '' AS language
+                   FROM library_events
+                   WHERE content_id = ?
+                   ORDER BY studied_at DESC LIMIT 50""",
+                (content_id,),
+            )
+        ]
+    return {
+        "problem_id": int(problem_id),
+        "module_id": "company-solutions",
+        "content_id": content_id,
+        "rounds": int((row["rounds"] if row else 0) or 0),
+        "submits": 0,
+        "ac_submits": 0,
+        "mark": str(mark_row["mark"]) if mark_row and mark_row["mark"] else "",
+        "next_due": str(card_row["due_date"]) if card_row and card_row["due_date"] else "",
+        "last_activity_at": str(row["last_activity_at"]) if row and row["last_activity_at"] else "",
+        "history": history,
+    }
 
 
 def set_mark(target_type: str, target_id: str, mark: str, db_path: Path = DB_PATH) -> dict[str, str]:

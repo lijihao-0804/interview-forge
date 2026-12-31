@@ -644,11 +644,11 @@ border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .chapter-shell .reader-body{width:100%;min-width:0;max-width:none}
 .chapter-shell .sol-rail-right .toc ul{list-style:none;margin:0;padding:0}
 .chapter-shell .sol-rail-right .toc li{margin:3px 0}
-.chapter-shell .sol-rail-right .toc a{display:block;padding:3px 8px;border-radius:6px;color:var(--muted);font-size:12.5px;overflow-wrap:anywhere}
+.chapter-shell .sol-rail-right .toc a{display:block;padding:5px 8px;border-radius:6px;color:var(--muted);font-size:13.5px;line-height:1.5;overflow-wrap:anywhere}
 .chapter-shell .sol-rail-right .toc a:hover{color:var(--text);background:var(--soft);text-decoration:none}
 .chapter-shell .sol-rail-right .toc a.active{color:var(--brand);background:var(--brand-soft);font-weight:650}
-.chapter-shell .sol-rail-right .toc li.lv3 a{padding-left:20px;font-size:12px}.chapter-shell .sol-rail-right .toc li.lv4 a{padding-left:34px;font-size:12px}
-.chapter-shell .toc-empty{padding:4px 8px;color:var(--muted);font-size:12px}
+.chapter-shell .sol-rail-right .toc li.lv3 a{padding-left:20px;font-size:13px}.chapter-shell .sol-rail-right .toc li.lv4 a{padding-left:34px;font-size:12.5px}
+.chapter-shell .toc-empty{padding:4px 8px;color:var(--muted);font-size:13px}
 .reader-body video{width:auto}.reader-body img,.reader-body video{max-width:min(100%,680px);max-height:min(72vh,720px);object-fit:contain}
 @media(max-width:1440px){
  .chapter-shell.site-shell-cols{width:calc(100% - 100px);grid-template-columns:minmax(0,1fr) 232px}
@@ -2132,7 +2132,6 @@ def module_index_page(module: dict[str, object], page_chapters: list[dict[str, o
 <section class="guest-mode" id="guestMode" hidden aria-live="polite"><div><strong id="guestModeTitle">游客模式</strong><p id="guestModeCopy">本章节及所有公开题解均可直接阅读；登录后可记录轮次、收藏、安排复习并使用 AI。</p></div><div class="guest-mode-actions"><a id="guestLoginLink" href="../../pages/login.html">登录</a><a class="primary" id="guestRegisterLink" href="../../pages/register.html">注册</a></div></section>
 <div id="serverNotice" class="notice" hidden>暂时无法连接学习服务，当前仅可浏览内容；恢复连接后才能记录学习进度。<button id="serverRetry" type="button">重试</button></div>
 <section class="module-progress auth-private" aria-labelledby="progressLabel"><div class="progress-head"><span id="progressLabel">至少完成一轮的{unit}</span><strong id="progressText">— / {count}</strong></div><div id="progressBar" class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="{count}" aria-valuenow="0"><div id="progress"></div></div></section>
-<section id="moduleDue" class="module-due auth-private" aria-labelledby="moduleDueTitle"><div class="due-head"><h2 id="moduleDueTitle">本模块待复习</h2><span id="moduleDueSummary" class="due-summary">正在读取…</span></div><div id="moduleDueList" class="due-list"></div></section>
 <section class="module-controls" aria-label="筛选章节">
   <div class="field"><label for="search">搜索</label><input id="search" type="search" placeholder="标题、方法或简介" autocomplete="off"></div>
   <div class="field" id="topicWrap"><label for="topic">专题</label><select id="topic"><option value="">全部专题</option></select></div>
@@ -2140,6 +2139,7 @@ def module_index_page(module: dict[str, object], page_chapters: list[dict[str, o
 </section>
 <section class="chapter-grid" id="chapterGrid"></section>
 <div id="empty" class="empty" hidden>没有匹配的内容，请调整搜索词或筛选条件。<button type="button" id="resetModuleFilters" class="round-button" style="margin-left:10px">清除筛选</button></div>
+<section id="moduleDue" class="module-due auth-private" aria-labelledby="moduleDueTitle"><div class="due-head"><h2 id="moduleDueTitle">本模块待复习</h2><span id="moduleDueSummary" class="due-summary">正在读取…</span></div><div id="moduleDueList" class="due-list"></div></section>
 <div id="toast" class="toast" aria-live="polite"></div></div>
 {script}'''
 
@@ -2261,7 +2261,7 @@ def public_question_entries() -> list[dict[str, object]]:
 # ---------------------------------------------------------------------------
 def search_page(chapter_count: int) -> str:
     body = '''<div class="shell">__TOPBAR__
-<section class="hero"><h1>全文搜索</h1><p>跨全部书架模块（__CHAPTER_COUNT__ 个章节）搜索标题与正文，返回最多 60 条带摘要的结果，适合深度检索。</p><p class="search-note">只想快速定位某个课程或章节？<a href="index.html">回学习书架</a>用顶部搜索框，边搜边收窄范围更快。</p><p style="margin-top:6px"><span class="search-kbd">Ctrl</span> / <span class="search-kbd">⌘</span> + <span class="search-kbd">K</span> 快速聚焦搜索框</p></section>
+<section class="hero"><h1>全文搜索</h1><p>跨全部书架模块（__CHAPTER_COUNT__ 个章节）搜索标题与正文，默认展示前 60 条带摘要结果并支持展开全部匹配，适合深度检索。</p><p class="search-note">只想快速定位某个课程或章节？<a href="index.html">回学习书架</a>用顶部搜索框，边搜边收窄范围更快。</p><p style="margin-top:6px"><span class="search-kbd">Ctrl</span> / <span class="search-kbd">⌘</span> + <span class="search-kbd">K</span> 快速聚焦搜索框</p></section>
 <div class="module-controls"><div class="field"><label for="searchInput">关键词</label><input id="searchInput" type="search" placeholder="输入关键词，如 循环依赖、MVCC、线程池、Kafka" autocomplete="off"></div></div>
 <p id="searchSummary" class="muted" role="status" aria-live="polite">输入关键词开始搜索。</p>
 <main id="results" class="chapter-grid" aria-live="polite"></main>

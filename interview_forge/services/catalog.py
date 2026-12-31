@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 from pathlib import Path
 
@@ -10,6 +11,23 @@ from interview_forge.core.paths import ROOT
 
 _MANIFEST_CACHE: tuple[float, dict[str, object]] | None = None
 _MANIFEST_LOCK = threading.Lock()
+_COMPANY_SOLUTION_IDS_CACHE: frozenset[str] | None = None
+_COMPANY_SOLUTION_RE = re.compile(r"^(\d{4})-")
+
+
+def company_solution_content_ids() -> frozenset[str]:
+    global _COMPANY_SOLUTION_IDS_CACHE
+    if _COMPANY_SOLUTION_IDS_CACHE is not None:
+        return _COMPANY_SOLUTION_IDS_CACHE
+    root = ROOT / "books" / "company-solutions"
+    ids: set[str] = set()
+    if root.is_dir():
+        for path in root.rglob("*.md"):
+            match = _COMPANY_SOLUTION_RE.match(path.stem)
+            if match:
+                ids.add(f"company-solutions:{int(match.group(1)):04d}")
+    _COMPANY_SOLUTION_IDS_CACHE = frozenset(ids)
+    return _COMPANY_SOLUTION_IDS_CACHE
 
 
 def load_library_manifest() -> dict[str, object]:
@@ -27,6 +45,8 @@ def load_library_manifest() -> dict[str, object]:
 
 
 def valid_content(module_id: str, content_id: str) -> bool:
+    if module_id == "company-solutions":
+        return content_id in company_solution_content_ids()
     manifest = load_library_manifest()
     return any(
         module.get("id") == module_id

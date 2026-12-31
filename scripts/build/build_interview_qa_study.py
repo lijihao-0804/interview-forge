@@ -208,7 +208,10 @@ QA_CSS = """<style>
 .qa-preview-title{font-weight:700;font-size:14px;color:var(--text);margin-bottom:6px}
 .qa-preview-snip{white-space:pre-line;overflow-wrap:anywhere;color:var(--muted);line-height:1.6;max-height:120px;overflow:auto}
 .qa-preview-open{display:inline-block;margin-top:8px;color:var(--brand);font-weight:600;text-decoration:none}
+.sol-rail-right .toc a{font-size:13.5px;line-height:1.55;padding:5px 8px}
 .sol-rail-right .toc li.q-p0>a{font-weight:700}
+.shell>#chapterGrid.chapter-grid{grid-template-columns:repeat(auto-fill,minmax(min(380px,100%),1fr));gap:16px;padding:14px 0;border:0;background:transparent}
+.shell>#chapterGrid.chapter-grid .chapter-card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:var(--panel)}
 @media(prefers-color-scheme:dark){.reader-body.qa-page{background:var(--bg)}.qa-priority.p0{background:#17382b;color:#79d8a8;border-color:#2c6b4c}.qa-priority.p1{background:#242a55;color:#b9c1f2;border-color:#3b45b5}.qa-priority.p2{background:#1c2431;color:#a7b2c4;border-color:#33405a}.qa-related.proj a{background:#3a2a12;color:#ffc474}}
 @media(max-width:640px){.qa-card{padding:16px 15px;border-radius:9px;margin:14px 0}.qa-title{font-size:18px}.reader-body.qa-page{padding:12px 10px 30px}.qa-toolbar{gap:10px}}
 </style>"""

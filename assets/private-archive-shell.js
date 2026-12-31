@@ -68,6 +68,28 @@
     back.href = '/library/index.html'; back.className = 'forge-archive-back'; back.textContent = '← 学习书架';
     actions.prepend(back);
   }
+  const dockMobileAI = () => {
+    const launcher = document.getElementById('if-ai-launcher');
+    if (!launcher) return false;
+    const host = document.querySelector('.topbar .actions, .topbar, .mast nav, .bar nav, .archive-actions');
+    if (!host) return false;
+    const narrow = window.matchMedia('(max-width: 640px)').matches;
+    if (narrow) {
+      launcher.classList.add('is-mobile-docked');
+      if (launcher.parentElement !== host) host.appendChild(launcher);
+    } else {
+      launcher.classList.remove('is-mobile-docked');
+      if (launcher.parentElement === host) document.body.appendChild(launcher);
+    }
+    return true;
+  };
+  if (!dockMobileAI()) {
+    const aiObserver = new MutationObserver(() => {
+      if (dockMobileAI()) aiObserver.disconnect();
+    });
+    aiObserver.observe(document.body, { childList: true });
+  }
+  window.matchMedia('(max-width: 640px)').addEventListener('change', dockMobileAI);
   // A restored history entry must reauthorize instead of showing a logged-out snapshot.
   addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
   const check = () => fetch('/api/private-archive-status', {credentials:'same-origin', cache:'no-store'})

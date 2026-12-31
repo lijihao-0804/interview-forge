@@ -6,8 +6,10 @@
   var problemId = Number(panel.getAttribute("data-problem-id"));
   var moduleId = panel.dataset.moduleId || "hot100";
   var supplement = moduleId === "hot200-extra";
+  var companySolution = moduleId === "company-solutions";
+  var contentBacked = supplement || companySolution;
   var official = document.querySelector('.reader-card a[href^="https://leetcode.cn/problems/"]');
-  if (official && problemId > 0) {
+  if (official && problemId > 0 && !companySolution) {
     var practice = document.createElement("a");
     practice.href = "/books/ai-exam/acm-playground.html?id=" + (supplement ? "hot200-" : "hot100-") + problemId;
     var language = new URLSearchParams(location.search).get("lang");
@@ -16,9 +18,11 @@
     practice.dataset.navigationPolicy = "user-preference";
     official.after(document.createTextNode(" · "), practice);
   }
-  var targetType = supplement ? "content" : "problem";
+  var targetType = contentBacked ? "content" : "problem";
   var targetId = panel.dataset.contentId || String(problemId);
-  var progressPath = (supplement ? "/api/hot200-extra/problem/" : "/api/problem/") + problemId + "/progress";
+  var progressPath = companySolution
+    ? "/api/company-solutions/problem/" + problemId + "/progress"
+    : (supplement ? "/api/hot200-extra/problem/" : "/api/problem/") + problemId + "/progress";
   var summary = document.getElementById("solutionProgressSummary");
   var due = document.getElementById("solutionProgressDue");
   var markSelect = document.getElementById("solutionProgressMark");
@@ -197,11 +201,13 @@
     Array.prototype.forEach.call(ratingButtons, function (item) { item.disabled = true; });
     notify("正在保存本次复习评分…", "");
     try {
-      var response = await protectedFetch(supplement ? "/api/content/complete" : "/api/complete", {
+      var response = await protectedFetch(contentBacked ? "/api/content/complete" : "/api/complete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(supplement
-          ? { module_id: moduleId, content_id: targetId, rating: rating, language: language }
+        body: JSON.stringify(contentBacked
+          ? (supplement
+            ? { module_id: moduleId, content_id: targetId, rating: rating, language: language }
+            : { module_id: moduleId, content_id: targetId, rating: rating })
           : { problem_id: problemId, rating: rating, lang: language })
       }, "记录本题复习评分");
       var result = await response.json().catch(function () { return {}; });
@@ -247,7 +253,7 @@
 
   async function loadSubmissionHistory() {
     var request = progressRequest;
-    if (supplement) {
+    if (contentBacked) {
       var history = (progress && progress.history) || [];
       var list = document.createElement("ul");
       var labels = {complete: "完成复习", view: "阅读题解", ac: "AC", wa: "提交未通过"};
@@ -335,7 +341,7 @@
             target_type: targetType,
             target_id: targetId,
             module_id: moduleId,
-            module_title: supplement ? "Hot 200 补充 100 题" : "Hot 100 算法刷题",
+            module_title: supplement ? "Hot 200 补充 100 题" : (companySolution ? "公司高频题解" : "Hot 100 算法刷题"),
             title: titleEl ? titleEl.textContent.trim() : ("题目 " + problemId),
             url: location.pathname + location.search
           })
@@ -377,7 +383,7 @@
   new MutationObserver(paintLanguage).observe(document.documentElement, {
     attributes: true, attributeFilter: ["data-code-language"]
   });
-  if (supplement && historyButton) historyButton.textContent = "学习记录";
+  if (contentBacked && historyButton) historyButton.textContent = "学习记录";
   paintLanguage();
   getAuthClient().then(function (auth) { return auth.ready; }).then(applyEntryLanguage).catch(function () {});
   document.addEventListener("interviewforge:auth-change", function (event) {

@@ -72,11 +72,19 @@ def due_after_content(completed_at: str, round_no: int) -> str:
 
 
 def valid_content(module_id: str, content_id: str) -> bool:
+    from interview_forge.services.catalog import company_solution_content_ids
+
+    if module_id == "company-solutions":
+        return content_id in company_solution_content_ids()
     manifest = load_library_manifest()
     return any(module.get("id") == module_id and any(ch.get("id") == content_id for ch in module.get("chapters", [])) for module in manifest.get("modules", []))
 
 
 def valid_content_id(content_id: str) -> bool:
+    from interview_forge.services.catalog import company_solution_content_ids
+
+    if content_id in company_solution_content_ids():
+        return True
     return any(chapter.get("id") == content_id for module in load_library_manifest().get("modules", []) for chapter in module.get("chapters", []))
 
 

@@ -106,8 +106,13 @@ def _integrate_reader(request: Request, body: bytes) -> bytes:
     embedded = request.query_params.get("embedded") == "1" or request.headers.get("sec-fetch-dest") == "iframe"
     widgets = b"" if embedded else private_reader_widget_tags(body)
     if widgets:
-        # Ordinary mobile pages put AI inside the account pill. Project books use a standalone button.
-        widgets += b'<style>@media(max-width:640px){#if-ai-launcher:not([hidden]){display:inline-flex!important}}</style>'
+        # Ordinary mobile pages put AI inside the account pill. Project books dock it in-flow on narrow viewports so it never covers content.
+        widgets += (
+            b'<style>@media(max-width:640px){'
+            b'#if-ai-launcher:not([hidden]){display:inline-flex!important}'
+            b'#if-ai-launcher.is-mobile-docked{position:static!important;right:auto!important;bottom:auto!important;box-shadow:none!important;min-height:34px;padding:4px 10px;font-size:12px}'
+            b'}</style>'
+        )
     if widgets and request.url.path.startswith("/api/private-archive/"):
         # The bundled and imported history viewers absolutely position all iframes.
         widgets += b'<style>.if-ai-drawer iframe{position:static;height:auto}</style>'

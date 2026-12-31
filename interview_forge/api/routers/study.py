@@ -585,6 +585,13 @@ def hot200_progress(request: Request, problem_id: int):
     return _hot200_read(request, lambda db: hot200_service.progress(db, problem_id))
 
 
+@router.get("/api/company-solutions/problem/{problem_id}/progress")
+def company_solution_progress_route(request: Request, problem_id: int):
+    from interview_forge.services.study import company_solution_progress
+
+    return _hot200_read(request, lambda db: company_solution_progress(problem_id, db))
+
+
 @router.get("/api/hot200-extra/plan")
 def hot200_plan(request: Request):
     return _hot200_read(request, lambda db: hot200_service.plan(db,request.query_params.get("random")=="1"))

@@ -325,9 +325,35 @@
 
   // Use the source text for copying, regardless of line wrapping or font size.
   // Mobile book chapters also have an inline copy button inside <pre>.
+  function ensureWrappedLines(pre) {
+    const code = $("code", pre) || pre;
+    if (code.dataset.mrLinesWrapped === "1") return;
+    const html = code.innerHTML;
+    if (!html || !html.includes("\n")) return;
+    // Split on newlines outside tags while keeping span nesting valid per logical line.
+    const rawLines = html.split("\n");
+    const openStack = [];
+    const wrapped = rawLines.map(line => {
+      const prefix = openStack.join("");
+      const tagRe = /<\/?span\b[^>]*>/gi;
+      let m;
+      while ((m = tagRe.exec(line)) !== null) {
+        if (m[0].startsWith("</")) openStack.pop();
+        else openStack.push(m[0]);
+      }
+      const suffix = openStack.slice().reverse().map(() => "</span>").join("");
+      return '<span class="mr-code-line">' + prefix + (line || " ") + suffix + "</span>";
+    });
+    code.innerHTML = wrapped.join("");
+    code.dataset.mrLinesWrapped = "1";
+  }
   function sourceText(pre) {
     const code=$("code",pre);
-    if(code) return code.textContent;
+    if(code) {
+      const lines = all(".mr-code-line", code);
+      if (lines.length) return lines.map(l => l.textContent).join("\n");
+      return code.textContent;
+    }
     const clone=pre.cloneNode(true);
     all("button",clone).forEach(b=>b.remove());
     return clone.textContent;
@@ -400,11 +426,13 @@
     const wrap=button("换行",()=>{
       const on=pre.classList.toggle("code-wrap");
       pre.classList.toggle("code-nowrap",!on);
+      if(on) ensureWrappedLines(pre);
       pre.scrollLeft=0;
       wrap.setAttribute("aria-pressed",String(on));
       wrap.textContent=on?"原样":"换行";
       if(!expanded) updateOverflow(pre);
     });
+    if(pre.classList.contains("code-wrap")) ensureWrappedLines(pre);
     wrap.setAttribute("aria-pressed",String(pre.classList.contains("code-wrap")));
     wrap.textContent=pre.classList.contains("code-wrap")?"原样":"换行";
     const copy=button("复制",()=>copySource(pre,copy));

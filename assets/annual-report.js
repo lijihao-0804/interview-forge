@@ -394,16 +394,20 @@
     page.inert=false;
     page.classList.add("here");
     page.scrollTop=0;
-    picker.value=String(n);
-    $("#chapterName").textContent=page.dataset.title;
-    $("#pageCount").innerHTML=`<b>${pad(n+1)}</b> / ${pad(pages.length)}`;
-    $("#pagePrev").disabled=!n;
-    $("#pageNext").disabled=n===pages.length-1;
-    $$("[data-page]").forEach((b,i)=>{
-      b.classList.toggle("past",i<n);
-      b.setAttribute("aria-current",String(i===n));
-    });
-    $("#announcement").textContent="第 "+(n+1)+" 章，"+page.dataset.title;
+    const syncMeta = () => {
+      picker.value=String(n);
+      $("#chapterName").textContent=page.dataset.title;
+      $("#pageCount").innerHTML=`<b>${pad(n+1)}</b> / ${pad(pages.length)}`;
+      $("#pagePrev").disabled=!n;
+      $("#pageNext").disabled=n===pages.length-1;
+      $$("[data-page]").forEach((b,i)=>{
+        b.classList.toggle("past",i<n);
+        b.setAttribute("aria-current",String(i===n));
+      });
+      $("#announcement").textContent="第 "+(n+1)+" 章，"+page.dataset.title;
+    };
+    if (still || !prev) syncMeta();
+    else requestAnimationFrame(syncMeta);
     sky?.scene(page.dataset.id,n>index,origin);
     index=n;
     countIn(page);

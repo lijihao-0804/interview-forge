@@ -660,7 +660,7 @@ font-size:12.5px;overflow-wrap:anywhere}
 .sol-rail-right .toc > ul > li > a{color:var(--text);font-weight:650}
 .sol-rail-right .toc ul ul{padding-left:12px}
 .sol-rail-right .toc li{margin:3px 0}
-.sol-rail-right .toc a{display:block;padding:3px 8px;border-radius:6px;font-size:12.5px}
+.sol-rail-right .toc a{display:block;padding:5px 8px;border-radius:6px;font-size:13.5px;line-height:1.5}
 .sol-rail-right .toc a:hover{background:var(--surface-soft);color:var(--text);text-decoration:none}
 @media(max-width:1440px){.site-shell-cols{grid-template-columns:minmax(0,1fr) 232px}.sol-rail-left{display:none}}
 @media(max-width:1150px){.site-shell-cols{grid-template-columns:1fr}.sol-rail{position:static;max-height:none}
@@ -2968,7 +2968,8 @@ def transform_solution_page(
             h1 = main_card.find("h1")
             if h1 is not None:
                 match = re.match(r"(\d{4})-", source.stem)
-                if collection is not None or (is_hot100_solution and match):
+                is_company_solution = "company-solutions" in source.parts and bool(match)
+                if collection is not None or (is_hot100_solution and match) or is_company_solution:
                     problem_id = collection.problem_id if collection else int(match.group(1))
                     progress_bar = (
                         '<section class="solution-progress" id="solutionProgress" '
@@ -3004,6 +3005,12 @@ def transform_solution_page(
                         main_card["data-page-type"] = "library/chapter"
                         body_node = main_card.find("article", class_="markdown-body")
                         body_node["data-solution-languages"] = collection.languages
+                    elif is_company_solution:
+                        company_cid = f"company-solutions:{problem_id:04d}"
+                        progress_markup.section["data-module-id"] = "company-solutions"
+                        progress_markup.section["data-content-id"] = company_cid
+                        main_card["data-module-id"] = "company-solutions"
+                        main_card["data-content-id"] = company_cid
                     h1.insert_after(progress_markup)
                     inserted_progress = True
                     progress_node = h1.find_next_sibling("section", id="solutionProgress")
@@ -3224,7 +3231,7 @@ def render_markdown_page(source: Path, *, output: Path, raw: str | None = None,
   <a class="skip-link" href="#main-content">跳到正文</a>
   <div class="site-shell">
     <header class="site-topbar">
-      <a class="site-brand" href="{html.escape(root_href)}">Hot 100 深度学习库</a>
+      <a class="site-brand" href="{html.escape(root_href)}">{'AI 手写题库' if collection and collection.collection_id == 'ai-handwriting' else 'Hot 100 深度学习库'}</a>
       <nav class="site-nav" aria-label="主导航">
         {navigation_html}
       </nav>

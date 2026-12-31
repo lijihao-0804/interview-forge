@@ -131,9 +131,11 @@ window.handwritingReady.then(ctx => {
       const raw = [data.status, data.stdout, data.stderr, data.error].filter(Boolean).join('\n');
       let hint = '';
       if (/NotImplementedError/.test(raw)) {
-        const lineMatch = raw.match(/line\s+(\d+)/i);
-        const where = lineMatch ? `（第 ${lineMatch[1]} 行）` : '';
+        const lineMatches = [...raw.matchAll(/line\s+(\d+)/gi)];
+        const where = lineMatches.length ? `（第 ${lineMatches[lineMatches.length - 1][1]} 行）` : '';
         hint = `提示：当前模板尚未实现目标方法${where}，请先在上方代码区补全实现后再运行。\n\n`;
+      } else if (!check && !data.stdout && !data.stderr && !data.error) {
+        hint = '提示：当前未勾选「运行样例」且代码没有打印输出；可勾选「运行样例」验证方法签名，或在代码末尾添加 print(...)。\n';
       }
       result.textContent = hint + (raw || '运行结束，无标准输出。');
     } catch (e) { result.textContent = e.message || '请检查网络与沙箱状态。'; }
@@ -160,8 +162,19 @@ window.handwritingReady.then(ctx => {
       };
     }
     const inputEl = $('#input');
-    if (inputEl && !inputEl.placeholder) {
-      inputEl.placeholder = '可选：自定义 stdin；勾选「运行样例」时会直接按方法签名执行内置用例';
+    if (inputEl) {
+      const sigs = (code.value.match(/^\s*def\s+[a-zA-Z_]\w*\([^)]*\)/gm) || []).map(s => s.trim());
+      const sigText = sigs.length ? `方法签名：${sigs.join('；')}。` : '';
+      inputEl.placeholder = `${sigText}可选：自定义 stdin；勾选「运行样例」时会直接按方法签名执行内置用例`;
+      if (!document.getElementById('hwInputHint')) {
+        const note = document.createElement('p');
+        note.id = 'hwInputHint';
+        note.className = 'muted';
+        note.style.cssText = 'margin:6px 0 8px;font-size:13px;line-height:1.6';
+        const sampleLine = ($('#examples')?.textContent || '').trim().split('\n').find(l => l.trim() && !l.trim().startsWith('#')) || '';
+        note.textContent = `${sigText}勾选「运行样例」可直接验证内置测试${sampleLine ? `（示例调用：${sampleLine.trim().slice(0, 80)}）` : ''}；也可在此填写自定义 stdin。`;
+        inputEl.before(note);
+      }
     }
     const questionHead = document.querySelector('#question h1, .reader h1');
     if (questionHead && $('#editor') && !$('#jumpToEditor')) {
