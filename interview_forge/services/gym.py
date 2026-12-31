@@ -924,20 +924,38 @@ def create_job(target_date: str, slots: list[str], created_by: str, venue: str =
             conn.close()
 
 
-def list_jobs(limit: int = 100, created_by: str | None = None) -> list[dict]:
-    """任务列表。传 created_by 时只返回该用户自己的任务——用户之间互不可见。"""
+def list_jobs(limit: int = 100, created_by: str | None = None, offset: int = 0) -> list[dict]:
+    """任务列表（支持分页 offset/limit）。传 created_by 时只返回该用户自己的任务——用户之间互不可见。"""
+    safe_limit = max(1, min(int(limit or 100), 500))
+    safe_offset = max(0, int(offset or 0))
     conn = connect()
     try:
         if created_by is None:
             rows = conn.execute(
-                "SELECT * FROM gym_jobs ORDER BY target_date DESC, id DESC LIMIT ?", (limit,)
+                "SELECT * FROM gym_jobs ORDER BY target_date DESC, id DESC LIMIT ? OFFSET ?",
+                (safe_limit, safe_offset),
             ).fetchall()
         else:
             rows = conn.execute(
                 "SELECT * FROM gym_jobs WHERE created_by = ?"
-                " ORDER BY target_date DESC, id DESC LIMIT ?", (created_by, limit)
+                " ORDER BY target_date DESC, id DESC LIMIT ? OFFSET ?",
+                (created_by, safe_limit, safe_offset),
             ).fetchall()
         return [_row_to_dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def count_jobs(created_by: str | None = None) -> int:
+    conn = connect()
+    try:
+        if created_by is None:
+            row = conn.execute("SELECT COUNT(*) FROM gym_jobs").fetchone()
+        else:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM gym_jobs WHERE created_by = ?", (created_by,)
+            ).fetchone()
+        return int(row[0] if row else 0)
     finally:
         conn.close()
 

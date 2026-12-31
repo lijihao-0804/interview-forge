@@ -9,7 +9,7 @@ SITE_CSS_VERSION = INTERACTION_VERSION
 LIBRARY_CSS_VERSION = "20261229-diagram-viewport"
 LIBRARY_DIAGRAM_CSS_VERSION = LIBRARY_CSS_VERSION + "-compact-diagrams"
 LIBRARY_MERMAID_VERSION = "20261229-diagram-viewport"
-SOLUTION_PROGRESS_VERSION = "20261118-reader-progress"
+SOLUTION_PROGRESS_VERSION = "20270101-company-progress"
 SITE_JS_VERSION = "20261228-reader-code"
 DELIVERED_ASSET_VERSIONS = {
     "workspace-layout.css": INTERACTION_VERSION,
@@ -42,7 +42,7 @@ DELIVERED_ASSET_VERSIONS = {
     "practice-reference-overrides.css": INTERACTION_VERSION,
     "practice-reference.js": INTERACTION_VERSION,
 }
-SERVICE_WORKER_VERSION = "hot100-v67-site-tour"
+SERVICE_WORKER_VERSION = "hot100-v68-p1-p2"
 
 
 def library_style_version(previous: str) -> str:

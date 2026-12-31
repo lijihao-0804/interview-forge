@@ -330,6 +330,8 @@
     if (code.dataset.mrLinesWrapped === "1") return;
     const html = code.innerHTML;
     if (!html || !html.includes("\n")) return;
+    if (typeof code._mrOrigHtml !== "string") code._mrOrigHtml = html;
+    if (typeof code._mrOrigText !== "string") code._mrOrigText = code.textContent;
     // Split on newlines outside tags while keeping span nesting valid per logical line.
     const rawLines = html.split("\n");
     const openStack = [];
@@ -342,16 +344,21 @@
         else openStack.push(m[0]);
       }
       const suffix = openStack.slice().reverse().map(() => "</span>").join("");
-      return '<span class="mr-code-line">' + prefix + (line || " ") + suffix + "</span>";
+      return '<span class="mr-code-line">' + prefix + line + suffix + "</span>";
     });
     code.innerHTML = wrapped.join("");
     code.dataset.mrLinesWrapped = "1";
   }
+  function restoreUnwrappedLines(pre) {
+    const code = $("code", pre) || pre;
+    if (code.dataset.mrLinesWrapped !== "1" || typeof code._mrOrigHtml !== "string") return;
+    code.innerHTML = code._mrOrigHtml;
+    delete code.dataset.mrLinesWrapped;
+  }
   function sourceText(pre) {
     const code=$("code",pre);
     if(code) {
-      const lines = all(".mr-code-line", code);
-      if (lines.length) return lines.map(l => l.textContent).join("\n");
+      if (typeof code._mrOrigText === "string") return code._mrOrigText;
       return code.textContent;
     }
     const clone=pre.cloneNode(true);
@@ -427,6 +434,7 @@
       const on=pre.classList.toggle("code-wrap");
       pre.classList.toggle("code-nowrap",!on);
       if(on) ensureWrappedLines(pre);
+      else restoreUnwrappedLines(pre);
       pre.scrollLeft=0;
       wrap.setAttribute("aria-pressed",String(on));
       wrap.textContent=on?"原样":"换行";

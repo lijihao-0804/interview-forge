@@ -33,7 +33,24 @@ def list_gym_jobs(request: Request):
     try:
         # 同步 handler 运行于线程池，直接调用阻塞的 SQLite 读取即可
         # 只列当前用户自己的任务：多个用户共用这个工具箱，彼此不互相可见。
-        return json_response({"items": gym.list_jobs(created_by=str(user["username"]))})
+        username = str(user["username"])
+        try:
+            limit = max(1, min(int(request.query_params.get("limit", "100")), 500))
+        except ValueError:
+            limit = 100
+        try:
+            offset = max(0, int(request.query_params.get("offset", "0")))
+        except ValueError:
+            offset = 0
+        items = gym.list_jobs(limit=limit, offset=offset, created_by=username)
+        total = gym.count_jobs(created_by=username)
+        return json_response({
+            "items": items,
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "has_more": (offset + len(items)) < total,
+        })
     except Exception as exc:  # noqa: BLE001
         denied = service_error(exc)
         return denied or error_response("读取任务失败", 500)

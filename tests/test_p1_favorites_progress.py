@@ -82,23 +82,24 @@ def test_private_qa_favorite_url_is_preserved_without_a_manifest(tmp_path, monke
     assert list_favorites(db_path=db)[0]["url"] == legacy_url
 
 
-def test_company_solution_pages_do_not_load_hot100_progress():
+def test_company_solution_pages_use_independent_company_progress():
     page_704 = (ROOT / "books/company-solutions/Array/0704-二分查找.html").read_text(encoding="utf-8")
     assert "704. 二分查找" in page_704
-    for token in ('id="solutionProgress"', "solution-progress.css", "solution-progress.js"):
-        assert token not in page_704
+    assert 'id="solutionProgress"' in page_704
+    assert 'data-module-id="company-solutions"' in page_704
+    assert 'data-content-id="company-solutions:0704"' in page_704
+    assert "solution-progress.js" in page_704
     for page in (ROOT / "books/company-solutions").rglob("*.html"):
         text = page.read_text(encoding="utf-8")
-        assert 'id="solutionProgress"' not in text, page
-        assert "solution-progress.css" not in text, page
-        assert "solution-progress.js" not in text, page
+        if 'id="solutionProgress"' in text:
+            assert 'data-module-id="company-solutions"' in text, page
 
     hot100 = (ROOT / "books/hot100/03-题解/17-技巧/0287-寻找重复数.html").read_text(encoding="utf-8")
     assert 'id="solutionProgress"' in hot100
     assert "solution-progress.js" in hot100
 
 
-def test_solution_progress_transform_only_applies_to_hot100_or_collection():
+def test_solution_progress_transform_applies_independent_module_for_company_solutions():
     base = (
         '<!doctype html><html><head><title>x</title></head><body>'
         '<div class="site-shell"><main class="reader-card"><article class="markdown-body">'
@@ -109,8 +110,10 @@ def test_solution_progress_transform_only_applies_to_hot100_or_collection():
     company = transform_solution_page(
         base, Path("books/company-solutions/Array/0704-二分查找.md"), "", css, js,
     )
-    assert 'id="solutionProgress"' not in company
-    assert "solution-progress.css" not in company and "solution-progress.js" not in company
+    assert 'id="solutionProgress"' in company
+    assert 'data-module-id="company-solutions"' in company
+    assert 'data-content-id="company-solutions:0704"' in company
+    assert "solution-progress.css" in company and "solution-progress.js" in company
     assert 'id="selftestBar"' in company
 
     hot100 = transform_solution_page(

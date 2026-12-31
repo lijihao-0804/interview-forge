@@ -163,7 +163,8 @@ window.handwritingReady.then(ctx => {
     }
     const inputEl = $('#input');
     if (inputEl) {
-      const sigs = (code.value.match(/^\s*def\s+[a-zA-Z_]\w*\([^)]*\)/gm) || []).map(s => s.trim());
+      const sigs = (code.value.match(/^\s*def\s+([a-zA-Z_]\w*)\([^)]*\)/gm) || []).map(s => s.trim());
+      const fnNames = sigs.map(s => (s.match(/def\s+([a-zA-Z_]\w*)/) || [])[1]).filter(Boolean);
       const sigText = sigs.length ? `方法签名：${sigs.join('；')}。` : '';
       inputEl.placeholder = `${sigText}可选：自定义 stdin；勾选「运行样例」时会直接按方法签名执行内置用例`;
       if (!document.getElementById('hwInputHint')) {
@@ -171,8 +172,11 @@ window.handwritingReady.then(ctx => {
         note.id = 'hwInputHint';
         note.className = 'muted';
         note.style.cssText = 'margin:6px 0 8px;font-size:13px;line-height:1.6';
-        const sampleLine = ($('#examples')?.textContent || '').trim().split('\n').find(l => l.trim() && !l.trim().startsWith('#')) || '';
-        note.textContent = `${sigText}勾选「运行样例」可直接验证内置测试${sampleLine ? `（示例调用：${sampleLine.trim().slice(0, 80)}）` : ''}；也可在此填写自定义 stdin。`;
+        const exLines = ($('#examples')?.textContent || '').trim().split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+        const callLine = exLines.find(l => fnNames.some(fn => l.includes(fn + '(')))
+          || exLines.find(l => !/^s\s*=\s*Solution\(\)/.test(l) && !/^import\s|^from\s/.test(l))
+          || exLines[0] || '';
+        note.textContent = `${sigText}勾选「运行样例」可直接验证内置测试${callLine ? `（输入示例：${callLine.slice(0, 96)}）` : ''}；也可在此填写自定义 stdin。`;
         inputEl.before(note);
       }
     }

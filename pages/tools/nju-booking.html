@@ -518,24 +518,41 @@ border-radius:var(--radius-3);padding:13px 17px}
       tr.appendChild(tdAction);
       body.appendChild(tr);
     });
-    if (lastJobItems.length > shown.length) {
+    var remaining = Math.max(0, Math.max(lastJobItems.length, jobsTotal) - shown.length);
+    if (remaining > 0) {
       var wrap = document.createElement("div");
       wrap.id = "jobs-more-wrap";
       wrap.className = "actions";
       var more = document.createElement("button");
       more.type = "button";
       more.className = "btn small";
-      more.textContent = "显示更多记录（剩余 " + (lastJobItems.length - shown.length) + " 条）";
+      more.textContent = "显示更多记录（剩余 " + remaining + " 条）";
       more.addEventListener("click", function () {
         jobsLimit += 20;
+        if (jobsLimit > lastJobItems.length && lastJobItems.length < jobsTotal) {
+          more.disabled = true;
+          more.textContent = "正在加载更早记录…";
+          api("/api/tools/gym/jobs?limit=100&offset=" + lastJobItems.length).then(function (res) {
+            var batch = (res.data && res.data.items) || [];
+            if (typeof res.data.total === "number") jobsTotal = res.data.total;
+            lastJobItems = lastJobItems.concat(batch);
+            renderJobs(lastJobItems);
+          }).catch(function () { more.disabled = false; renderJobs(lastJobItems); });
+          return;
+        }
         renderJobs(lastJobItems);
       });
       wrap.appendChild(more);
       body.closest(".jobs-wrap").after(wrap);
     }
   }
+  var jobsTotal = 0;
   function loadJobs() {
-    return api("/api/tools/gym/jobs").then(function (res) { renderJobs(res.data.items || []); })
+    return api("/api/tools/gym/jobs?limit=100&offset=0").then(function (res) {
+      var items = (res.data && res.data.items) || [];
+      jobsTotal = typeof (res.data && res.data.total) === "number" ? res.data.total : items.length;
+      renderJobs(items);
+    })
       .catch(function (error) {
         if (error.category === "unauthorized") return;
         var body = $("jobs-body");

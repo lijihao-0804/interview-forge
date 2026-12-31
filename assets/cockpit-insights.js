@@ -150,7 +150,7 @@
       </div>
       <div class="ci-footer"><span>${active ? `近一年学习了 <b>${active}</b> 天` : "近一年暂无学习记录"}</span>
         <div role="status"></div></div>
-      <p class="ci-cal-note">口径说明：热力图按滚动 365 天统计每日浏览、完成轮次与提交次数合计；年度报告按自然年统计首次通过与复习完成事件。</p>`);
+      <p class="ci-cal-note">口径说明：热力图按滚动 365 天统计每日浏览、完成轮次与提交次数合计；年度报告按自然年统计学习时长、全部提交（含未通过）、首次通过与复习日志。</p>`);
     const grid = card.querySelector(".ci-days"), detail = card.querySelector('[role="status"]');
     const cells = [];
     let selected = days.length - 1;

@@ -426,14 +426,14 @@ border-color:color-mix(in srgb,var(--success) 45%,var(--line));color:var(--succe
 .module-card .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .module-card .card-head h2{min-width:0}
 .module-due-badge[hidden]{display:none}
-.module-due{margin:0 0 22px;padding:16px;border:1px solid var(--line);border-radius:var(--radius-4);background:var(--panel);box-shadow:var(--shadow)}
+.module-due{margin:0 0 22px;padding:16px;border:1px solid var(--line);border-radius:var(--radius-4);background:var(--panel);box-shadow:var(--shadow);min-width:0;max-width:100%;overflow:hidden}
 .module-due h2{margin:0 0 10px;font-size:18px}
 .due-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .due-head h2{margin:0}
 .due-summary{color:var(--muted);font-size:13px;margin:0 0 10px}
 .due-summary strong{color:var(--warning)}
-.due-list{display:grid;gap:8px}.due-list.is-scrollable{max-height:164px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;overscroll-behavior:contain}.due-list.is-scrollable::-webkit-scrollbar{width:6px}.due-list.is-scrollable::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 40%,transparent);border-radius:999px}
-.due-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-2);background:var(--soft)}
+.due-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0}.due-list.is-scrollable{max-height:164px;overflow-y:auto;padding-right:6px;scrollbar-width:thin;overscroll-behavior:contain}.due-list.is-scrollable::-webkit-scrollbar{width:6px}.due-list.is-scrollable::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 40%,transparent);border-radius:999px}
+.due-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:var(--radius-2);background:var(--soft);min-width:0;max-width:100%;box-sizing:border-box}
 .due-item a{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);font-weight:650}
 .due-item a:hover{color:var(--brand)}
 .due-item .due-date{flex:0 0 auto;padding:2px 8px;border-radius:999px;font-size:12px;color:var(--success);background:var(--success-soft);font-variant-numeric:tabular-nums}
@@ -813,8 +813,9 @@ LIBRARY_CSS += r"""
   .shell:has(> #chapterGrid, > #moduleGrid) > :is(#shelfGuestMode,#guestMode) .guest-mode-actions .primary {background:var(--brand-soft);color:var(--text)}
   .shell:has(> #chapterGrid, > #moduleGrid) > :is(#shelfGuestMode,#guestMode) strong {font-size:14px;color:var(--muted)}
   .shell:has(> #chapterGrid) > :is(.module-progress,.module-due) {margin:8px 0;padding:10px;box-shadow:none}
-  #moduleDue .due-item {padding:0 8px}
-  #moduleDue .due-item a {flex:1;line-height:44px}
+  #moduleDue .due-item {padding:4px 8px;flex-wrap:wrap}
+  #moduleDue .due-item a {flex:1 1 140px;line-height:1.45;padding:8px 0;white-space:normal;overflow-wrap:anywhere}
+  .module-stats .stat strong,.progress-head strong{line-height:1.3;min-height:1.3em;white-space:nowrap}
   .module-controls {
     grid-template-columns:repeat(2,minmax(0,1fr));
     margin:0 0 8px;
