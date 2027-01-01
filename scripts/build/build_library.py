@@ -799,7 +799,7 @@ LIBRARY_CSS += r"""
     font-size:13px;
   }
   .module-hero .stat:not(:last-child) {display:none}
-  .module-hero #connection.online {margin:4px 8px 0 0;vertical-align:middle}
+  .module-hero #connection {margin:4px 8px 0 0;vertical-align:middle}
   body.is-guest .module-hero #connection, body.is-guest .shell:has(> #chapterGrid) #guestModeCopy {display:none}
   body.is-guest .shell:has(> #chapterGrid) #guestMode:not([hidden]) {
     margin:0 0 6px;

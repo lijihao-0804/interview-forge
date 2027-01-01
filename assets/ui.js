@@ -19,10 +19,10 @@
       compact.removeEventListener("change", load);
       var style = doc.createElement("link");
       style.rel = "stylesheet";
-      style.href = new URL("mobile-reader.css?v=20261228-1", uiSource).href;
+      style.href = new URL("mobile-reader.css?v=20270101-wrap", uiSource).href;
       var script = doc.createElement("script");
       script.id = "mobile-reader-source";
-      script.src = new URL("mobile-reader.js?v=20261228-1", uiSource).href;
+      script.src = new URL("mobile-reader.js?v=20270101-wrap", uiSource).href;
       doc.head.append(style, script);
     }
     compact.addEventListener("change", load);

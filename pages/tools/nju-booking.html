@@ -535,7 +535,14 @@ border-radius:var(--radius-3);padding:13px 17px}
           api("/api/tools/gym/jobs?limit=100&offset=" + lastJobItems.length).then(function (res) {
             var batch = (res.data && res.data.items) || [];
             if (typeof res.data.total === "number") jobsTotal = res.data.total;
-            lastJobItems = lastJobItems.concat(batch);
+            var seen = {};
+            lastJobItems.forEach(function (it) { if (it && it.id != null) seen[String(it.id)] = true; });
+            batch.forEach(function (it) {
+              if (!it || it.id == null || !seen[String(it.id)]) {
+                if (it && it.id != null) seen[String(it.id)] = true;
+                lastJobItems.push(it);
+              }
+            });
             renderJobs(lastJobItems);
           }).catch(function () { more.disabled = false; renderJobs(lastJobItems); });
           return;
@@ -548,13 +555,16 @@ border-radius:var(--radius-3);padding:13px 17px}
   }
   var jobsTotal = 0;
   function loadJobs() {
-    return api("/api/tools/gym/jobs?limit=100&offset=0").then(function (res) {
+    var fetchLimit = Math.max(100, Math.min(Math.max(lastJobItems.length, jobsLimit), 500));
+    return api("/api/tools/gym/jobs?limit=" + fetchLimit + "&offset=0").then(function (res) {
       var items = (res.data && res.data.items) || [];
       jobsTotal = typeof (res.data && res.data.total) === "number" ? res.data.total : items.length;
       renderJobs(items);
     })
       .catch(function (error) {
         if (error.category === "unauthorized") return;
+        var oldMore = $("jobs-more-wrap");
+        if (oldMore) oldMore.remove();
         var body = $("jobs-body");
         body.textContent = "";
         var tr = document.createElement("tr");

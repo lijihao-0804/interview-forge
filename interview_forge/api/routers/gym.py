@@ -39,7 +39,7 @@ def list_gym_jobs(request: Request):
         except ValueError:
             limit = 100
         try:
-            offset = max(0, int(request.query_params.get("offset", "0")))
+            offset = max(0, min(int(request.query_params.get("offset", "0")), 1_000_000))
         except ValueError:
             offset = 0
         items = gym.list_jobs(limit=limit, offset=offset, created_by=username)

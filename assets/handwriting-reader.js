@@ -180,6 +180,30 @@ window.handwritingReady.then(ctx => {
         inputEl.before(note);
       }
     }
+    const editorHost = $('#editor');
+    if (editorHost && !document.getElementById('hwConstraintRef')) {
+      const qItems = Array.from(document.querySelectorAll('#question li, #question p'))
+        .map(el => (el.textContent || '').trim())
+        .filter(t => /约束|限制|范围|复杂度|精度|要求|注意|eps|O\(|<=|>=|≤|≥/.test(t) && t.length <= 180)
+        .slice(0, 4);
+      if (qItems.length) {
+        const ref = document.createElement('details');
+        ref.id = 'hwConstraintRef';
+        ref.style.cssText = 'margin:0 0 8px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:12.5px;background:var(--panel-soft,var(--soft))';
+        const sum = document.createElement('summary');
+        sum.textContent = '题目约束速览（编辑时对照）';
+        sum.style.cssText = 'cursor:pointer;font-weight:600;color:var(--brand)';
+        const ul = document.createElement('ul');
+        ul.style.cssText = 'margin:6px 0 2px;padding-left:18px;line-height:1.55';
+        qItems.forEach(text => {
+          const li = document.createElement('li');
+          li.textContent = text;
+          ul.appendChild(li);
+        });
+        ref.append(sum, ul);
+        editorHost.prepend(ref);
+      }
+    }
     const questionHead = document.querySelector('#question h1, .reader h1');
     if (questionHead && $('#editor') && !$('#jumpToEditor')) {
       const jump = document.createElement('a');

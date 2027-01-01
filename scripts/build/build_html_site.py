@@ -601,6 +601,7 @@ transition:color .18s var(--ease-out),background-color .18s var(--ease-out),bord
 .language-panel{min-width:0}
 .python-topic-panel,.python-basic-panel,.python-template-panel,.python-solution-panel{margin-top:24px}
 html[data-code-language="python"] [data-hide-in-language="python"]{display:none!important}
+html[data-code-language]:not([data-code-language="java"]) .toc a[data-hide-in-language="python"],html[data-code-language]:not([data-code-language="java"]) .toc li:has(> a[data-hide-in-language="python"]){display:none!important}
 html[data-code-language="java"] [data-lang-scope][data-lang]:not([data-lang="java"]),
 html[data-code-language="python"] [data-lang-scope][data-lang]:not([data-lang="python"]),
 html[data-code-language="cpp"] [data-lang-scope][data-lang]:not([data-lang="cpp"]),

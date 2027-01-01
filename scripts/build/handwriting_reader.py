@@ -133,5 +133,5 @@ def problem(p: dict, items: list[dict], output: Path) -> str:
         }))
     soup.head.append(soup.new_tag("link", rel="stylesheet", href="../../assets/handwriting-reader.css?v=1"))
     scripts = "".join(f'<script defer src="../../assets/{src}"></script>\n'
-                      for src in ("guest-auth.js?v=3", "handwriting.js?v=2", "handwriting-reader.js?v=1"))
+                      for src in ("guest-auth.js?v=3", "handwriting.js?v=2", "handwriting-reader.js?v=20270101-hints"))
     return str(soup).replace("</body>", catalog_script(items) + "\n" + scripts + "</body>", 1)

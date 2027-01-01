@@ -6,7 +6,7 @@
 ASSET_VERSION = "20261112-guest-python"
 INTERACTION_VERSION = "20261228-mobile-reader"
 SITE_CSS_VERSION = INTERACTION_VERSION
-LIBRARY_CSS_VERSION = "20261229-diagram-viewport"
+LIBRARY_CSS_VERSION = "20270101-rag-toc"
 LIBRARY_DIAGRAM_CSS_VERSION = LIBRARY_CSS_VERSION + "-compact-diagrams"
 LIBRARY_MERMAID_VERSION = "20261229-diagram-viewport"
 SOLUTION_PROGRESS_VERSION = "20270101-company-progress"
@@ -42,7 +42,7 @@ DELIVERED_ASSET_VERSIONS = {
     "practice-reference-overrides.css": INTERACTION_VERSION,
     "practice-reference.js": INTERACTION_VERSION,
 }
-SERVICE_WORKER_VERSION = "hot100-v68-p1-p2"
+SERVICE_WORKER_VERSION = "hot100-v69-cache-bust"
 
 
 def library_style_version(previous: str) -> str:
